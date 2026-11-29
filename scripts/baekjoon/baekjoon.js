@@ -3,6 +3,7 @@ import { Toast } from '../toast.js';
 import { getStats, getToken, getHook, getSaveExamplesOption } from '../storage.js';
 import { versionUpdate, uploadUnlessSame } from '../upload.js';
 import { checkEnable } from '../enable.js';
+import { isLanguageInPath } from '../utils/directory.js';
 import './statusicons.js';
 import { RESULT_CATEGORY } from './variables.js';
 import { findUsername, parseProblemDescription, findUsernameOnUserInfoPage, isExistResultTable, findFromResultTable, findData, parseSampleData } from './parsing.js';
@@ -191,6 +192,8 @@ function injectManualUploadButtons(currentUsername) {
 async function injectSaveExamplesButton() {
   const enabled = await getSaveExamplesOption();
   if (!enabled) return;
+  // 문제 페이지에서는 푼 언어를 몰라 폴더를 만들 수 없다. 풀이 업로드가 예제를 같은 폴더에 올린다(#408)
+  if (await isLanguageInPath('baekjoon')) return;
   const samples = parseSampleData(document);
   if (samples.length === 0) return;
   const anchor = document.getElementById('sampleinput1') || document.querySelector('#sample-input-1')?.parentElement;
