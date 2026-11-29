@@ -2,7 +2,7 @@ import { isNull, isEmpty, filter, preProcessEmptyObj, toPathSegment, parseNumber
 import { buildDirectory } from '../utils/directory.js';
 import { RESULT_CATEGORY, getLanguageExtension } from './variables.js';
 import { fetchBoj } from './fetch.js';
-import { updateProblemsFromStats, getProblemFromStats, getSubmitCodeFromStats, updateSubmitCodeFromStats, getSolvedACFromStats, updateSolvedACFromStats } from './storage.js';
+import { PROBLEM_CACHE_FORMAT, updateProblemsFromStats, getProblemFromStats, getSubmitCodeFromStats, updateSubmitCodeFromStats, getSolvedACFromStats, updateSolvedACFromStats } from './storage.js';
 import { convertResultTableHeader, convertImageTagAbsoluteURL, selectBestSubmissionList } from './util.js';
 
 /*
@@ -103,7 +103,7 @@ export function buildBojDirectory(problemId, title, level, language) {
  */
 async function makeDetailMessageAndReadme(data) {
   const { problemId, submissionId, result, title, level, problem_tags,
-    problem_description, problem_input, problem_output, submissionTime,
+    problem_description, problem_input, problem_output, sections, submissionTime,
     code, language, memory, runtime, samples, deleted } = data;
   const score = parseNumberFromString(result);
   const directory = await buildBojDirectory(problemId, title, level, langVersionRemove(language));
@@ -118,7 +118,8 @@ async function makeDetailMessageAndReadme(data) {
     + `[문제 링크](https://acmicpc.net/problem/${problemId}) \n\n`
     + `### 성능 요약\n\n`
     + `메모리: ${memory} KB, `
-    + `시간: ${runtime} ms\n\n`
+    + `시간: ${runtime} ms, `
+    + `언어: ${language}\n\n`
     + `### 분류\n\n`
     + `${category || "Empty"}\n\n`
     + (deleted
@@ -132,6 +133,7 @@ async function makeDetailMessageAndReadme(data) {
               + `### 문제 설명\n\n${problem_description}\n\n`
               + `### 입력 \n\n ${problem_input}\n\n`
               + `### 출력 \n\n ${problem_output}\n\n`
+              + (sections || []).map((section) => `### ${section.title}\n\n${section.html}\n\n`).join('')
             : ''));
   // prettier-ignore-end
   return {
@@ -193,10 +195,10 @@ function parsingResultTableList(doc) {
         case 'submissionTime':
           const el = x.querySelector('a.show-date');
           if (isNull(el)) return null;
-          /* 화면에 그려진 표에서는 백준의 툴팁 스크립트가 제출 시각을 data-original-title 에 둔다(예: 2026년 11월 20일 11:38:30).
-             전체 업로드가 fetch 로 받은 표에는 그 값이 없어 README 의 제출 일자가 올린 시각이 됐다. 그때는 data-timestamp(초)로 같은 모양을 만든다. */
+          /* 화면에 그려진 표의 data-original-title(백준 툴팁, 월에 0 을 채우지 않음)은 fetch 로 받은 표에는 없다.
+             단건·전체 업로드의 제출 일자 형식이 같도록 data-timestamp(초)가 있으면 항상 그것으로 만든다. */
           const timestamp = Number(el.getAttribute('data-timestamp'));
-          return el.getAttribute('data-original-title') || (timestamp ? getDateString(new Date(timestamp * 1000)) : null);
+          return timestamp ? getDateString(new Date(timestamp * 1000)) : el.getAttribute('data-original-title') || null;
         case 'problemId':
           const a = x.querySelector('a.problem_title');
           if (isNull(a)) return null;
@@ -254,18 +256,39 @@ export function findFromResultTable() {
 export function parseProblemDescription(doc = document) {
   const descEl = doc.getElementById('problem_description');
   if (isNull(descEl)) return {};
-  convertImageTagAbsoluteURL(descEl); //이미지에 상대 경로가 있을 수 있으므로 이미지 경로를 절대 경로로 전환 합니다.
   const problemId = doc.getElementsByTagName('title')[0]?.textContent?.split(':')[0]?.replace(/[^0-9]/, '') || '';
-  const problem_description = unescapeHtml(descEl.innerHTML.trim());
-  const problem_input = unescapeHtml(doc.getElementById('problem_input')?.innerHTML.trim() ?? '') || 'Empty';
-  const problem_output = unescapeHtml(doc.getElementById('problem_output')?.innerHTML.trim() ?? '') || 'Empty';
+  const title = doc.getElementById('problem_title')?.textContent?.trim() ?? '';
+  // innerHTML 을 그대로 쓴다: 글자 < 는 &lt; 로 나오는데 디코드하면 GitHub 이 태그로 읽는다
+  const html = (el) => {
+    if (isNull(el)) return '';
+    convertImageTagAbsoluteURL(el);
+    removeIndent(el);
+    return el.innerHTML.trim();
+  };
+  const problem_description = html(descEl);
+  const problem_input = html(doc.getElementById('problem_input')) || 'Empty';
+  const problem_output = html(doc.getElementById('problem_output')) || 'Empty';
+  // 인터랙션·구현·서브태스크 같은 추가 영역. 제목은 그 영역의 h2 다
+  const sections = Array.from(doc.querySelectorAll('.problem-text[id^="problem_custom_"], .problem-text[id^="problem_subtask"]'), (el) => ({
+    title: el.closest('section')?.querySelector('h2')?.textContent?.trim() || el.id,
+    html: html(el),
+  })).filter((section) => section.html);
   const samples = parseSampleData(doc);
-  if (problemId && problem_description) {
-    log(`문제번호 ${problemId}의 내용을 저장합니다.`);
-    updateProblemsFromStats({ problemId, problem_description, problem_input, problem_output, samples});
-    return { problemId, problem_description, problem_input, problem_output, samples};
-  }
+  if (problemId && problem_description) return { problemId, title, problem_description, problem_input, problem_output, sections, samples };
   return {};
+}
+
+/** 제목: solved.ac 제목, 없으면 백준 페이지의 제목, 그것도 없으면 `문제 번호`. NFD 한글이 폴더·파일 이름이 되지 않게 NFC 로 맞춘다. */
+export function pickProblemTitle(problemId, solvedTitle, pageTitle) {
+  return (solvedTitle || pageTitle || `문제 ${problemId}`).normalize('NFC');
+}
+
+/** pre·code·textarea 밖의 글에서 줄바꿈 뒤 들여쓰기를 지운다: 빈 줄 다음의 탭·공백 4칸은 Markdown 에서 코드 블록이 된다. */
+function removeIndent(node) {
+  for (const child of node.childNodes) {
+    if (child.nodeType === 3) child.data = child.data.replace(/\n[ \t]+/g, '\n');
+    else if (!/^(PRE|CODE|TEXTAREA)$/.test(child.tagName)) removeIndent(child);
+  }
 }
 
 async function fetchProblemDescriptionById(problemId) {
@@ -279,6 +302,7 @@ async function fetchProblemDescriptionById(problemId) {
       problem_description: '',
       problem_input: '',
       problem_output: '',
+      sections: [],
       samples: [],
     };
   }
@@ -301,7 +325,8 @@ async function fetchSolvedACById(problemId) {
 
 async function getProblemDescriptionById(problemId) {
   let problem = await getProblemFromStats(problemId);
-  if (isNull(problem)) {
+  // 형식 표식이 다른 항목(예전 버전이 저장한 디코드·화면 DOM 설명, src="" 그림, 추가 영역·제목 없음)은 다시 받는다
+  if (isNull(problem) || problem.format !== PROBLEM_CACHE_FORMAT) {
     problem = await fetchProblemDescriptionById(problemId);
     if (problem && problem.problemId && problem.problem_description) {
       updateProblemsFromStats(problem); // not await
@@ -348,13 +373,13 @@ async function findProblemInfoAndSubmissionCode(problemId, submissionId) {
   const problem_tags = Array.isArray(safeSolved.tags)
     ? safeSolved.tags.flatMap((tag) => tag.displayNames).filter((tag) => tag.language === 'ko').map((tag) => tag.name)
     : [];
-  const title = safeSolved.titleKo || `문제 ${problemId}`;
+  const title = pickProblemTitle(problemId, safeSolved.titleKo, description?.title);
   const level = solvedTierName(safeSolved.level);
 
-  const { problem_description, problem_input, problem_output, samples, deleted } = description || {};
+  const { problem_description, problem_input, problem_output, sections, samples, deleted } = description || {};
   return {
     problemId, submissionId, title, level, code,
-    problem_description, problem_input, problem_output, problem_tags,
+    problem_description, problem_input, problem_output, sections: sections || [], problem_tags,
     samples: samples || [],
     deleted: Boolean(deleted),
   };
