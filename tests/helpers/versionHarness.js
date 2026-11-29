@@ -94,7 +94,8 @@ class FakeGithub {
     if (method === 'POST' && apiPath === '/git/trees') {
       const files = new Map(this.commits[body.base_tree].files);
       for (const item of body.tree) {
-        if (item.content !== undefined) files.set(item.path, this.storeBlob(item.content));
+        if (item.sha === null) files.delete(item.path);
+        else if (item.content !== undefined) files.set(item.path, this.storeBlob(item.content));
         else if (this.blobs.has(item.sha)) files.set(item.path, item.sha);
         else return jsonResponse(422, { message: `unknown blob ${item.sha}` });
       }

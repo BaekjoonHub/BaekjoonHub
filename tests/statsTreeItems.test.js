@@ -72,6 +72,31 @@ describe('recordTreeItemsInStats — 업로드한 항목만 캐시에 기록', (
   });
 });
 
+describe('문제 폴더의 실제 경로 기록 (#415)', () => {
+  test('올린 파일의 폴더를 정규화한 키로 기록하고, 키는 같고 경로만 다른 폴더(lv1 → 1)는 옛 경로로 돌려준다', async () => {
+    const { sandbox, store } = await load();
+    await sandbox.recordUploadInStats(HOOK, 'main', [
+      { path: '프로그래머스/lv1/42862. 체육복/체육복.py', mode: '100644', type: 'blob', sha: 'sha-a' },
+      { path: 'README.md', mode: '100644', type: 'blob', sha: 'sha-root' },
+    ]);
+    assert.deepEqual(Object.values(store.get('stats').folders), ['프로그래머스/lv1/42862. 체육복']);
+    assert.equal(await sandbox.getMovedFromFolder(HOOK, '프로그래머스/1/42862. 체육복'), '프로그래머스/lv1/42862. 체육복');
+    assert.equal(await sandbox.getMovedFromFolder(HOOK, '프로그래머스/lv1/42862. 체육복'), null, '같은 폴더');
+    assert.equal(await sandbox.getMovedFromFolder(HOOK, '프로그래머스/1/42863. 다른 문제'), null, '다른 문제');
+  });
+
+  test('재구축은 트리의 실제 폴더를 기록한다', async () => {
+    const server = new FakeGithub({ files: { '프로그래머스/lv1/42862. 체육복/체육복.py': 'a', 'README.md': 'r' } });
+    server.route = ((route) => async (req) => (req.url.includes('/git/trees/HEAD?recursive=1')
+      ? { status: 200, ok: true, json: async () => ({ truncated: false, tree: [...server.commits.c0.files].map(([path, sha]) => ({ path, sha, type: 'blob' })) }) }
+      : route(req)))(server.route);
+    const loaded = loadPlatform(server, 'swexpertacademy');
+    await settle();
+    await loaded.sandbox.updateLocalStorageStats();
+    assert.equal(await loaded.sandbox.getMovedFromFolder(HOOK, '프로그래머스/1/42862. 체육복'), '프로그래머스/lv1/42862. 체육복');
+  });
+});
+
 describe('updateObjectDatafromPath·getObjectDatafromPath — 파일/디렉토리 키 충돌 (#346)', () => {
   test('문자열(파일 sha) 노드를 디렉토리 키가 관통해도 크래시 없이 디렉토리로 바꿔 기록한다', async () => {
     const { updateObjectDatafromPath } = (await load()).sandbox;
