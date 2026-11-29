@@ -22,10 +22,25 @@ function applyDirectoryTemplate(template, variables) {
   });
 }
 
+// 경로 템플릿을 저장하는 플랫폼 (welcome.js 의 TEMPLATE_PLATFORMS 와 같은 키)
+export const TEMPLATE_PLATFORMS = ['baekjoon', 'programmers', 'swea', 'jungol', 'doj'];
+
 // 플랫폼별 템플릿 저장/조회
-async function getDirectoryTemplate(platform) {
+export async function getDirectoryTemplate(platform) {
   const key = `BaekjoonHub_dirTemplate_${platform}`;
   return await getObjectFromLocalStorage(key);
+}
+
+// 조각이 정확히 `${language}` 인 자리(0부터), 없으면 -1. `${language}-solutions` 같은 혼합 조각은 폴더 이름만 바꿔 옮길 수 없어 뺀다
+export function languageSegmentIndex(template) {
+  return typeof template === 'string' ? template.split('/').indexOf('${language}') : -1;
+}
+
+/** 이 플랫폼의 풀이 경로에 언어가 들어가는가: 템플릿이 있으면 `${language}` 포함 여부, 없으면 언어별 정리 옵션 */
+export async function isLanguageInPath(platform) {
+  const template = await getDirectoryTemplate(platform);
+  if (template) return template.includes('${language}');
+  return (await getOrgOption()) === 'language';
 }
 
 export async function buildDirectory(platform, variables) {
