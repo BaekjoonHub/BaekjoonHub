@@ -1,6 +1,3 @@
-// Set to true to enable console log
-const debug = false;
-
 /*
   정올 문제 페이지에서 제출하면 채점 결과 대화상자가 뜬다. 그 대화상자를 MutationObserver 로 바로 알아채고,
   2초 폴링은 옵저버가 놓친 경우(스크립트가 들어오기 전에 이미 떠 있던 대화상자 등)를 위해 둔다. (SWEA 와 같은 방식)
@@ -80,7 +77,7 @@ async function handleResult(dialog, problemId) {
       const url = `https://github.com/${hook}/tree/${branches[hook]}/${directory.split('/').map(encodeURIComponent).join('/')}`;
       showStatus(dialog, 'done', committed ? 'BaekjoonHub: GitHub 에 올렸습니다.' : 'BaekjoonHub: 같은 코드가 이미 GitHub 에 올라가 있습니다.', url);
       if (committed) new Toast(`정올 ${bojData.problemId}번 풀이를 GitHub 에 올렸습니다.`, ToastType.Succes, 5000);
-    });
+    }, uploadOneSolveProblemOnGit);
   } catch (error) {
     console.error('[BaekjoonHub] 정올 업로드 중 오류가 발생했습니다.', error);
     const reason = uploadFailureReason(error);

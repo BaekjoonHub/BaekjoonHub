@@ -1,6 +1,3 @@
-// Set to true to enable console log
-const debug = false;
-
 /*
   DOJ 는 제출하면 내 제출 목록(/<언어>/submissions)으로 옮겨 가고, 채점 결과가 나오면 window 에 doj:submissions-updated 이벤트를 낸다.
   그 두 때에 내 제출 목록을 받아, 방금 맞은 풀이를 GitHub 에 올린다.
@@ -111,7 +108,7 @@ async function uploadSubmission(submission, locale) {
     log('bojData', bojData);
     await uploadUnlessSame(bojData, (branches, directory, committed) => {
       if (committed) new Toast(`DOJ ${bojData.problemId}번 풀이를 GitHub 에 올렸습니다.`, ToastType.Succes, 5000);
-    });
+    }, uploadOneSolveProblemOnGit);
   } catch (error) {
     console.error('[BaekjoonHub] DOJ 업로드 중 오류가 발생했습니다.', error);
     const reason = uploadFailureReason(error);

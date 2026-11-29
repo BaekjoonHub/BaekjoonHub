@@ -29,7 +29,6 @@ const settle = async () => { for (let i = 0; i < 10; i += 1) await new Promise((
 function loadParsing(respond, cachedCode = {}) {
   const state = { clock: 1_000_000, waits: [], requested: [] };
   const context = vm.createContext({
-    debug: false,
     console: { ...console, warn: () => {} },
     TextEncoder,
     Date: { now: () => state.clock },
@@ -321,7 +320,6 @@ async function loadCaches() {
     set: (values, done) => { const copy = structuredClone(values); setImmediate(() => { Object.assign(stored, copy); if (done) done(); }); },
   };
   const context = vm.createContext({
-    debug: false,
     console: { log: () => {}, warn: console.warn, error: console.error },
     TextEncoder,
     normalizePath,

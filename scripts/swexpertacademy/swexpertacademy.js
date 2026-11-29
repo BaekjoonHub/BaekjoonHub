@@ -1,6 +1,3 @@
-// Set to true to enable console log
-const debug = false;
-
 /*
   문제 제출 맞음 여부를 확인하는 함수
   MutationObserver로 결과 팝업을 즉시 감지하고, 2초 폴링은 fallback으로 유지
@@ -284,7 +281,7 @@ async function beginUpload(bojData) {
       markUploadFailedCSS();
       return;
     }
-    await uploadUnlessSame(bojData, markUploadedCSS);
+    await uploadUnlessSame(bojData, markUploadedCSS, uploadOneSolveProblemOnGit);
   } else {
     console.error('[BaekjoonHub] SWEA 파싱 결과가 비어 있어 업로드를 진행하지 않습니다.');
   }

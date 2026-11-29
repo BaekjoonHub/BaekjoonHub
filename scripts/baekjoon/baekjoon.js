@@ -1,6 +1,3 @@
-// Set to true to enable console log
-const debug = false;
-
 /* 
   문제 제출 맞음 여부를 확인하는 함수
   2초마다 문제를 파싱하여 확인
@@ -101,7 +98,7 @@ async function beginUpload(bojData) {
   bojData = preProcessEmptyObj(bojData);
   log('bojData', bojData);
   if (!isNull(bojData) && isNotEmpty(bojData.code) && isNotEmpty(bojData.readme) && isNotEmpty(bojData.directory)) {
-    await uploadUnlessSame(bojData, markUploadedCSS);
+    await uploadUnlessSame(bojData, markUploadedCSS, uploadOneSolveProblemOnGit);
   }
 }
 

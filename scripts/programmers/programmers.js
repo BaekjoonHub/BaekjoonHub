@@ -1,6 +1,3 @@
-// Set to true to enable console log
-const debug = false;
-
 /*
   문제 제출 맞음 여부를 확인하는 함수
   2초마다 문제를 파싱하여 확인하고, 결과 모달이 닫히면 감지를 재무장해 재제출도 처리한다
@@ -166,7 +163,7 @@ function isResultModalOpen() {
 async function beginUpload(bojData, attempt) {
   log('bojData', bojData);
   if (isNotEmpty(bojData)) {
-    await uploadUnlessSame(bojData, (branches, directory) => markUploadedCSS(branches, directory, attempt));
+    await uploadUnlessSame(bojData, (branches, directory) => markUploadedCSS(branches, directory, attempt), uploadOneSolveProblemOnGit);
   } else {
     console.error('[BaekjoonHub] 프로그래머스 파싱 결과가 비어 있어 업로드하지 않습니다.', bojData);
     markUploadFailedCSS(attempt);

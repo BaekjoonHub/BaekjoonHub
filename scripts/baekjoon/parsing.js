@@ -21,18 +21,6 @@ function parseSampleData(doc = document) {
   return samples;
 }
 
-function samplesToFileEntries(samples) {
-  if (samples.length === 0) return [];
-  const entries = [];
-  const useNumber = samples.length > 1;
-  samples.forEach((sample, idx) => {
-    const suffix = useNumber ? (idx + 1) : '';
-    entries.push({ filename: `input${suffix}.txt`, content: sample.input });
-    entries.push({ filename: `output${suffix}.txt`, content: sample.output });
-  });
-  return entries;
-}
-
 /*
   bojData를 초기화하는 함수로 문제 요약과 코드를 파싱합니다.
 

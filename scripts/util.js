@@ -307,6 +307,9 @@ function uploadFailureReason(error) {
   return error?.name === 'TokenExpiredError' ? 'GitHub 토큰이 만료되었습니다. BaekjoonHub 설정에서 다시 로그인해 주세요.' : error?.message || `${error}`;
 }
 
+// true 로 바꾸면 log() 가 콘솔에 남긴다
+const debug = false;
+
 function log(...args) {
   if (debug) console.log(...args)
 }

@@ -37,7 +37,6 @@ function loadGithub(route) {
     AbortSignal: { timeout: (ms) => { const signal = { aborted: false, timeoutMs: ms }; signals.push(signal); return signal; } },
     // 재시도 대기는 기록만 하고 즉시 흘려보낸다
     setTimeout: (fn, ms) => { delays.push(ms); fn(); return 0; },
-    debug: false, // util.js 의 log() 가 읽는다
     fetch: async (url, init = {}) => {
       const req = { url, method: (init.method || 'GET').toUpperCase(), body: init.body ? JSON.parse(init.body) : null, init };
       requests.push(req);

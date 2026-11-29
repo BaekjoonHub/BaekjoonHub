@@ -39,7 +39,6 @@ function load() {
     '/status': '<table id="status-table"></table>',
   };
   const context = vm.createContext({
-    debug: false,
     console,
     URL,
     setTimeout, // 요청 사이의 간격(fetchBoj)
