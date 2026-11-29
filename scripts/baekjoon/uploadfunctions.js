@@ -5,7 +5,7 @@ import { getToken, getHook } from '../storage.js';
 import { recordUploadInStats } from '../stats.js';
 import { uploadWithSavedAuth, upload, samplesToFileEntries } from '../upload.js';
 import { uploadAllSolved } from '../uploadAll.js';
-import { findUsername, findUniqueResultTableListByUsername, findDataOfSubmission, parseProblemDescription, getSolvedACById, buildBojDirectory } from './parsing.js';
+import { findUsername, findUniqueResultTableListByUsername, findDataOfSubmission, parseProblemDescription, getSolvedACById, buildBojDirectory, pickProblemTitle } from './parsing.js';
 
 /**
  * 맞은 풀이 하나를 GitHub 에 올립니다. (uploadWithSavedAuth · upload: scripts/upload.js)
@@ -53,11 +53,11 @@ export async function uploadExamplesFromProblemPage(samples) {
     console.error('token or hook is null', token, hook);
     return;
   }
-  const { problemId } = parseProblemDescription();
+  const { problemId, title: pageTitle } = parseProblemDescription();
   if (!problemId) throw new Error('문제 번호를 파싱할 수 없습니다.');
   const solvedJson = await getSolvedACById(problemId);
-  const title = solvedJson.titleKo;
-  const level = solvedTierName(solvedJson.level);
+  const title = pickProblemTitle(problemId, solvedJson?.titleKo, pageTitle);
+  const level = solvedTierName(solvedJson?.level);
   const directory = await buildBojDirectory(problemId, title, level, '');
   const commitMessage = `[${level}] Title: ${title} - 예제 입출력 -BaekjoonHub`;
 

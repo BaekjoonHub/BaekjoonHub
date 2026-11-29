@@ -23,10 +23,11 @@ function fakeDocument(html) {
   const byId = (id) => {
     const m = html.match(new RegExp(`<(\\w+)[^>]*\\bid="${id}"[^>]*>([\\s\\S]*?)</\\1>`));
     // rows: 제출 표 파싱은 이 테스트의 대상이 아니라서 머리글만 있는 빈 표로 둔다
-    return m && { tagName: m[1].toUpperCase(), innerHTML: m[2], innerText: m[2], rows: [{ cells: [] }], getElementsByTagName: () => [], getAttribute: (name) => (m[0].match(new RegExp('\\b' + name + '="([^"]*)"')) || [])[1] };
+    return m && { tagName: m[1].toUpperCase(), innerHTML: m[2], innerText: m[2], rows: [{ cells: [] }], childNodes: [], querySelectorAll: () => [], getElementsByTagName: () => [], getAttribute: (name) => (m[0].match(new RegExp('\\b' + name + '="([^"]*)"')) || [])[1] };
   };
   return {
     getElementById: byId,
+    querySelectorAll: () => [],
     querySelector: (selector) => byId(selector.slice(1)),
     getElementsByTagName: (tag) => (html.match(new RegExp(`<${tag}>([^<]*)</${tag}>`)) || []).slice(1).map((textContent) => ({ textContent })),
   };

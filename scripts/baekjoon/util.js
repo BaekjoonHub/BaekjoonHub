@@ -169,11 +169,18 @@ export function convertResultTableHeader(header) {
 
 export function convertImageTagAbsoluteURL(doc = document) {
   if(isNull(doc)) return;
-  // img tag replace Relative URL to Absolute URL.
-  Array.from(doc.getElementsByTagName('img'), (x) => {
-    x.setAttribute('src', x.currentSrc);
-    return x;
-  });
+  // img src 와 a href 의 상대 경로를 절대 주소로 바꾼다. currentSrc 는 DOMParser 문서에서 항상 빈 문자열이라 속성값을 읽는다.
+  for (const [selector, attribute] of [['img[src]', 'src'], ['a[href]', 'href']]) {
+    for (const x of doc.querySelectorAll(selector)) {
+      const raw = x.getAttribute(attribute);
+      if (!raw || raw.startsWith('#')) continue; // 페이지 안 링크는 그대로 둔다
+      try {
+        x.setAttribute(attribute, new URL(raw, location.origin).href);
+      } catch (e) {
+        // 주소로 읽을 수 없는 값은 그대로 둔다
+      }
+    }
+  }
 }
 
 /**

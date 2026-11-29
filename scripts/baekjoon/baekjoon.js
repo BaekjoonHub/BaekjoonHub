@@ -5,7 +5,7 @@ import { versionUpdate, uploadUnlessSame } from '../upload.js';
 import { checkEnable } from '../enable.js';
 import './statusicons.js';
 import { RESULT_CATEGORY } from './variables.js';
-import { findUsername, parseProblemDescription, findUsernameOnUserInfoPage, isExistResultTable, findFromResultTable, findData, parseSampleData } from './parsing.js';
+import { findUsername, findUsernameOnUserInfoPage, isExistResultTable, findFromResultTable, findData, parseSampleData } from './parsing.js';
 import { injectPageScript, insertUploadAllButton, noticeBlockedUploads, startUpload, markUploadedCSS } from './util.js';
 import { uploadOneSolveProblemOnGit, uploadAllSolvedProblem, uploadExamplesFromProblemPage } from './uploadfunctions.js';
 
@@ -28,7 +28,6 @@ const username = findUsername();
 if (!isNull(username)) {
   if (['status', `user_id=${username}`, 'problem_id', 'from_mine=1'].every((key) => currentUrl.includes(key))) startLoader();
   else if (currentUrl.match(/\.net\/problem\/\d+/) !== null) {
-    parseProblemDescription();
     injectSaveExamplesButton();
   }
   else if (currentUrl.includes('.net/user') && findUsernameOnUserInfoPage() === username) {
