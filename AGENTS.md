@@ -1,15 +1,15 @@
 # BaekjoonHub: map for agents
 
 A Chrome extension (Manifest V3) that uploads accepted solutions from algorithm judge sites to a GitHub repository.
-There is no bundler and there are no modules. Every script runs in the global scope, and the order in which `manifest.json` loads the files is the dependency order.
+There is no bundler and there are no modules. Every script runs in the global scope, so load order is the dependency order: `manifest.json` sets it for the content-script bundles, and the `<script>` tags in `popup.html` and `welcome.html` set it for the extension pages.
 
 ## Where things are
 
 | Location | Role |
 | --- | --- |
-| `manifest.json` | The bundles (one `content_scripts` entry per site) and their order. **This file is the source of truth for the file lists** |
+| `manifest.json` | The content-script bundles (one `content_scripts` entry per site) and their order. **This file is the source of truth for what each bundle loads** |
 | `scripts/background.js` | Service worker: solved.ac lookups, opening the welcome page after sign-in |
-| `scripts/util.js`, `Github.js`, `storage.js`, `upload.js`, `toast.js`, `enable.js`, `authorize.js`, `scripts/utils/*` | Shared code that every platform bundle loads |
+| `scripts/util.js`, `Github.js`, `storage.js`, `upload.js`, `toast.js`, `enable.js`, `authorize.js`, and in `scripts/utils/`: `pathNormalize.js`, `languageMigration.js`, `languageExtension.js`, `solutionVersions.js` | Shared code that every platform bundle loads |
 | `scripts/<platform>/` | BOJ (`baekjoon`), Programmers (`programmers`), SWEA (`swexpertacademy`), JUNGOL (`jungol`), DOJ (`doj`) |
 | `popup.html` + `popup.js`, `welcome.html` + `welcome.js` | Extension pages. Only these load `scripts/i18n.js`, `scripts/oauth2.js` and `scripts/utils/repoInput.js` |
 | `scripts/baekjoon/statusrefresh.js`, `submitfilter.js` | Injected into the BOJ page's own JS world as `<script>` elements (`injectPageScript`). They are not content scripts and must be listed in `web_accessible_resources` |
@@ -27,7 +27,7 @@ There is no bundler and there are no modules. Every script runs in the global sc
 
 ## Rules to keep
 
-- **Same name, different implementation**: `uploadOneSolveProblemOnGit`, `uploadAllSolvedProblem`, `beginUpload`, `startUpload`, `markUploadedCSS`, `markUploadFailedCSS`, `startLoader` and `makeData` are defined once per bundle. A bundle loads one platform only, so they never collide. A search by name returns several definitions, so check the folder.
+- **Same name, different implementation**: each platform bundle that needs one of these functions defines its own copy. `uploadOneSolveProblemOnGit` and `startLoader` exist in all five. `uploadAllSolvedProblem`, `beginUpload`, `startUpload`, `markUploadedCSS` and `markUploadFailedCSS` exist in BOJ, Programmers and SWEA only. `makeData` exists in every platform except BOJ. A bundle loads one platform only, so they never collide. A search by name returns several definitions, so check the folder.
 - The per-platform icon code is kept separate on purpose. Programmers tracks state per attempt, BOJ and SWEA use the global `uploadState`, and the timeouts that count as a failure differ.
 - If two files in one bundle declare the same top-level `const`, `let` or `class` name, the later file does not run at all. `tests/bundleGuards.test.js` checks this for every bundle.
 - When you move or rename a file, also update `manifest.json`, `tests/bundleGuards.test.js`, `tests/helpers/versionHarness.js` and every test that reads that file by path. The tests load files by path with `vm` and call functions by their global names.
