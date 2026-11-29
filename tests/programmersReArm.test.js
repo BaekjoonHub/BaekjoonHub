@@ -361,7 +361,7 @@ describe('업로드 아이콘과 워치독 (programmers/util.js, 시도 단위)'
       getElementById: (id) => created.filter((elem) => elem.id === id).pop() || null,
       querySelector: () => null,
     };
-    const sandbox = { isNull, document, window: { location: {} }, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout };
+    const sandbox = { isNull, uploadedTreeUrl: () => 'https://github.com/', document, window: { location: {} }, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout };
     vm.createContext(sandbox);
     vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'scripts', 'programmers', 'util.js'), 'utf8'), sandbox, { filename: 'util.js' });
     return { sandbox, clock };

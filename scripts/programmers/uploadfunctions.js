@@ -24,7 +24,7 @@ async function uploadOneSolveProblemOnGit(bojData, cb) {
 /**
  * 프로그래머스에서 맞은 문제 전체를 GitHub에 일괄 업로드합니다. (uploadAllSolved: scripts/upload.js)
  */
-function uploadAllSolvedProblemProgrammers() {
+function uploadAllSolvedProblem() {
   return uploadAllSolved({
     folder: '프로그래머스',
     zipName: 'programmers',

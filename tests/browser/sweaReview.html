@@ -55,7 +55,7 @@ window.chrome = { runtime: { id: 'local-regression-test' } };
   window.JSZip = class { constructor() {this.files={};} folder() {return this;} file() {return this;} };
   window.recordUploadInStats = async () => {};
   window.getSaveExamplesOption = async () => false;
-  await uploadAllSolvedProblemSWEA();
+  await uploadAllSolvedProblem();
   assert(committed.length === 1 && committed[0].length === 2, 'partial commit');
   assert(committed[0][0].content === rawCode, 'committed source changed');
   const report = document.querySelector('dialog[open]').textContent;

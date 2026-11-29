@@ -194,7 +194,7 @@ function parsingResultTableList(doc) {
         case 'result':
           return { result: x.innerText.trim(), resultCategory: x.firstChild.getAttribute('data-color').replace('-eng', '').trim() };
         case 'language':
-          return x.innerText.unescapeHtml().replace(/\/.*$/g, '').trim();
+          return unescapeHtml(x.innerText).replace(/\/.*$/g, '').trim();
         case 'submissionTime':
           const el = x.querySelector('a.show-date');
           if (isNull(el)) return null;
@@ -262,8 +262,8 @@ function parseProblemDescription(doc = document) {
   convertImageTagAbsoluteURL(descEl); //이미지에 상대 경로가 있을 수 있으므로 이미지 경로를 절대 경로로 전환 합니다.
   const problemId = doc.getElementsByTagName('title')[0]?.textContent?.split(':')[0]?.replace(/[^0-9]/, '') || '';
   const problem_description = unescapeHtml(descEl.innerHTML.trim());
-  const problem_input = doc.getElementById('problem_input')?.innerHTML.trim?.().unescapeHtml?.() || 'Empty';
-  const problem_output = doc.getElementById('problem_output')?.innerHTML.trim?.().unescapeHtml?.() || 'Empty';
+  const problem_input = unescapeHtml(doc.getElementById('problem_input')?.innerHTML.trim() ?? '') || 'Empty';
+  const problem_output = unescapeHtml(doc.getElementById('problem_output')?.innerHTML.trim() ?? '') || 'Empty';
   const samples = parseSampleData(doc);
   if (problemId && problem_description) {
     log(`문제번호 ${problemId}의 내용을 저장합니다.`);

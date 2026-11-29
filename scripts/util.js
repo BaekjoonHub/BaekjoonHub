@@ -92,11 +92,6 @@ function unescapeHtml(text) {
   });
 }
 
-/** 문자열을 unescape 하여 반환합니다. */
-String.prototype.unescapeHtml = function () {
-  return unescapeHtml(this);
-};
-
 /** 일반 특수문자를 전각문자로 변환하는 함수
  * @param {string} text - 변환할 문자열
  * @returns {string} - 전각문자로 변환된 문자열
@@ -291,6 +286,16 @@ function tierName(tier) {
 /** tierName 에 31 = Master 를 더한 이름. solved.ac(백준)와 정올이 31 을 Master 로 쓴다. */
 function solvedTierName(tier) {
   return tier === 31 ? 'Master' : tierName(tier);
+}
+
+/**
+ * 올린 풀이 폴더의 GitHub 주소입니다. 완료 아이콘을 누르면 여기로 간다.
+ * @param {object} branches - 브랜치 정보 ('userName/repositoryName': 'branchName')
+ * @param {string} directory - 디렉토리 정보 ('백준/Gold/1. 문제이름')
+ */
+function uploadedTreeUrl(branches, directory) {
+  const [hook, branch] = Object.entries(branches)[0];
+  return `https://github.com/${hook}/tree/${branch}/${directory}`;
 }
 
 function log(...args) {
