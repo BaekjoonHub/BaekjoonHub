@@ -1,25 +1,15 @@
 /**
- * 맞은 풀이 하나를 GitHub 에 올립니다. (upload: scripts/upload.js)
+ * 맞은 풀이 하나를 GitHub 에 올립니다. (uploadWithSavedAuth · upload: scripts/upload.js)
+ * 토큰 만료와 GitHub 요청 한도 초과는 토스트로 알린다.
  * @param {object} bojData - 파싱 결과 { code, readme, directory, fileName, message, samples }
  * @param {function} cb - 업로드 뒤 완료 표시 콜백 (branches, directory)
  */
 async function uploadOneSolveProblemOnGit(bojData, cb) {
-  const token = await getToken();
-  const hook = await getHook();
-  if (isNull(token) || isNull(hook)) {
-    console.error('token or hook is null', token, hook);
-    return;
-  }
   try {
-    return await upload(token, hook, bojData, cb);
+    return await uploadWithSavedAuth(upload, bojData, cb, () => {
+      if (typeof Toast !== 'undefined') Toast.raiseToast('GitHub 토큰이 만료되었습니다. BaekjoonHub 설정에서 토큰을 새로고침해주세요.');
+    });
   } catch (e) {
-    if (e.name === 'TokenExpiredError') {
-      console.error('GitHub 토큰이 만료되었거나 유효하지 않습니다.', e);
-      if (typeof Toast !== 'undefined') {
-        Toast.raiseToast('GitHub 토큰이 만료되었습니다. BaekjoonHub 설정에서 토큰을 새로고침해주세요.');
-      }
-      return;
-    }
     if (e.name === 'GitHubRateLimitError' && typeof Toast !== 'undefined') Toast.raiseToast(e.message);
     throw e;
   }

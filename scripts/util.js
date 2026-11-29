@@ -298,6 +298,15 @@ function uploadedTreeUrl(branches, directory) {
   return `https://github.com/${hook}/tree/${branch}/${directory}`;
 }
 
+/**
+ * 업로드 실패를 알릴 때 보여 줄 이유입니다(정올·DOJ). 토큰 만료는 고치는 방법으로 알린다.
+ * @param {any} error
+ * @returns {string}
+ */
+function uploadFailureReason(error) {
+  return error?.name === 'TokenExpiredError' ? 'GitHub 토큰이 만료되었습니다. BaekjoonHub 설정에서 다시 로그인해 주세요.' : error?.message || `${error}`;
+}
+
 function log(...args) {
   if (debug) console.log(...args)
 }

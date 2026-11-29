@@ -31,13 +31,7 @@ if (currentUrl.includes('/main/solvingProblem/solvingProblem.do')) {
 
 if (currentUrl.includes('/main/userpage/code/userCode.do')) {
   (async () => {
-    const enable = await checkEnable();
-    if (!enable) return;
-    const stats = await getStats();
-    if (isNull(stats)) return;
-    if (stats.version !== getVersion()) {
-      await versionUpdate();
-    }
+    if (!(await prepareUploadAllPage())) return;
     insertUploadAllButton();
   })();
 }
@@ -208,7 +202,7 @@ function startLoader() {
 
   // 옵저버가 놓치는 경우(스크립트 주입 전에 이미 팝업이 떠 있는 경우 등)를 위한 fallback 폴링
   loader = setInterval(async () => {
-    if (!chrome.runtime?.id) { stopLoader(); return; }
+    // 기능이 꺼져 있거나 확장 컨텍스트가 무효면(checkEnable 이 false 를 준다) 멈춘다
     const enable = await checkEnable();
     if (!enable) { stopLoader(); return; }
     handleSolvedResult();

@@ -18,13 +18,7 @@ if (currentUrl.includes('/learn/courses/30') && currentUrl.includes('lessons')) 
 
 if (currentUrl.includes('/learn/challenges')) {
   (async () => {
-    const enable = await checkEnable();
-    if (!enable) return;
-    const stats = await getStats();
-    if (isNull(stats)) return;
-    if (stats.version !== getVersion()) {
-      await versionUpdate();
-    }
+    if (!(await prepareUploadAllPage())) return;
     // SPA이므로 div.total이 렌더링될 때까지 대기
     const waitForElement = (selector, timeout = 10000) => new Promise((resolve) => {
       const el = document.querySelector(selector);
@@ -128,13 +122,7 @@ function rearmAfterModalClose() {
 
 function startLoader() {
   loader = setInterval(async () => {
-    /* 확장 컨텍스트가 무효화된 경우(확장 업데이트/재설치) 감지를 중단한다.
-       가드가 없으면 checkEnable의 storage 접근이 2초마다 계속 reject된다. */
-    if (!chrome.runtime?.id) {
-      stopLoader();
-      return;
-    }
-    // 기능 Off시 작동하지 않도록 함
+    // 기능 Off시, 또는 확장 컨텍스트가 무효화된 경우(확장 업데이트/재설치: checkEnable 이 false 를 준다) 감지를 중단한다
     const enable = await checkEnable();
     if (!enable) {
       stopLoader();

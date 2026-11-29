@@ -1,5 +1,6 @@
 /* 모든 플랫폼이 함께 쓰는 업로드 흐름. manifest 의 각 번들에서 storage.js 뒤, 플랫폼 스크립트 앞에 로드한다.
-   uploadOneSolveProblemOnGit 은 각 플랫폼의 uploadfunctions.js 가 정의한다(토큰 만료 때 할 일이 플랫폼마다 다르다). */
+   uploadOneSolveProblemOnGit 은 각 플랫폼의 uploadfunctions.js 가 정의한다(토큰 만료 때 할 일이 플랫폼마다 다르다).
+   백준·프로그래머스·SWEA 의 것은 같은 부분을 uploadWithSavedAuth 에 맡긴다. */
 
 /* 버전은 재구축과 같은 저장에 기록한다(레포 파일 목록을 읽지 못했으면 기록하지 않아 다음에 다시 재구축한다).
    재구축 결과를 받아 버전을 붙여 다시 저장하면, 그 사이 다른 탭이 남긴 업로드 기록을 덮는다. */
@@ -40,6 +41,30 @@ async function uploadUnlessSame(bojData, markUploaded) {
     }
   }
   await uploadOneSolveProblemOnGit(bojData, markUploaded);
+}
+
+/**
+ * 저장된 토큰과 저장소로 풀이 하나를 올립니다. 백준·프로그래머스·SWEA 의 uploadOneSolveProblemOnGit 이 함께 쓴다.
+ * 연결이 없거나 토큰이 만료됐으면 콘솔에만 남기고 조용히 끝난다. 그 밖의 실패는 던진다.
+ * @param {function(string, string, object, function): Promise} commit - 커밋하는 함수 (token, hook, bojData, cb). upload 나 SWEA 의 uploadSWEA
+ * @param {object} bojData - 플랫폼의 파싱 결과
+ * @param {function} cb - 업로드 뒤 완료 표시 콜백
+ * @param {function(): void} [onTokenExpired] - 토큰이 만료됐을 때 플랫폼이 더 할 일 (토스트, 실패 아이콘)
+ */
+async function uploadWithSavedAuth(commit, bojData, cb, onTokenExpired) {
+  const token = await getToken();
+  const hook = await getHook();
+  if (isNull(token) || isNull(hook)) {
+    console.error('token or hook is null', token, hook);
+    return;
+  }
+  try {
+    return await commit(token, hook, bojData, cb);
+  } catch (e) {
+    if (e.name !== 'TokenExpiredError') throw e;
+    console.error('GitHub 토큰이 만료되었거나 유효하지 않습니다.', e);
+    if (onTokenExpired) onTokenExpired();
+  }
 }
 
 /**
@@ -190,6 +215,37 @@ function finishMultiLoader(message, options = {}) {
   const { modal } = multiloader;
   multiloader.modal = null;
   modal?.finish(message, { ...options, onClose: multiloader.reload ? () => location.reload() : null });
+}
+
+/**
+ * 전체 업로드 버튼을 붙이기 전에 부릅니다(프로그래머스·SWEA). 캐시 버전이 다르면 레포 파일 목록으로 다시 만든다.
+ * @returns {Promise<boolean>} 기능이 꺼져 있거나 stats 가 없으면 false (버튼을 붙이지 않는다)
+ */
+async function prepareUploadAllPage() {
+  if (!(await checkEnable())) return false;
+  const stats = await getStats();
+  if (isNull(stats)) return false;
+  if (stats.version !== getVersion()) await versionUpdate();
+  return true;
+}
+
+/**
+ * 전체 업로드 버튼의 아이콘(SVG)입니다. 버튼을 붙이는 자리와 모양은 플랫폼이 정한다.
+ * @param {number} size - 가로·세로 크기(px)
+ * @param {string} [style] - svg 요소의 style
+ * @returns {string} HTML
+ */
+function uploadAllIcon(size, style) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"${style ? ` style="${style}"` : ''}><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z" fill="currentColor"/></svg>`;
+}
+
+/**
+ * 전체 업로드를 시작할지 묻습니다.
+ * @param {string} [detail] - 질문 아래에 보여 줄 안내
+ * @returns {Promise<boolean>}
+ */
+function confirmUploadAll(detail) {
+  return confirmModal('GitHub에 전체 제출을 업로드하시겠습니까?', detail);
 }
 
 /**

@@ -114,7 +114,7 @@ async function uploadSubmission(submission, locale) {
     });
   } catch (error) {
     console.error('[BaekjoonHub] DOJ 업로드 중 오류가 발생했습니다.', error);
-    const reason = error?.name === 'TokenExpiredError' ? 'GitHub 토큰이 만료되었습니다. BaekjoonHub 설정에서 다시 로그인해 주세요.' : error?.message || `${error}`;
+    const reason = uploadFailureReason(error);
     Toast.raiseToast(`DOJ 풀이를 GitHub 에 올리지 못했습니다: ${reason}`);
   }
 }

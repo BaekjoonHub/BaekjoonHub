@@ -53,7 +53,8 @@ test('전체 업로드 버튼은 SWEA 검색 폼(searchForm)을 제출하지 않
     confirmModal: async () => true,
     uploadAllSolvedProblem: () => { uploads += 1; },
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '../scripts/swexpertacademy/util.js'), 'utf8'), ctx);
+  // 버튼의 아이콘과 확인 질문은 upload.js 의 uploadAllIcon · confirmUploadAll 이 만든다
+  for (const file of ['upload.js', 'swexpertacademy/util.js']) vm.runInContext(fs.readFileSync(path.join(__dirname, '../scripts', file), 'utf8'), ctx);
   ctx.insertUploadAllButton();
   assert.equal(button.type, 'button');
   await onClick({ preventDefault: () => { prevented = true; } });

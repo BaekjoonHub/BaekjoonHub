@@ -23,11 +23,14 @@ There is no bundler and there are no modules. Every script runs in the global sc
 - `util.js`: code that adds icons and buttons to the site's DOM (BOJ, Programmers, SWEA). `storage.js`: platform-specific cache (BOJ, SWEA).
 - `uploadfunctions.js`: a thin adapter that calls the shared flow. `<platform>.js`: the entry point. It detects an accepted submission and starts the upload.
 - The shared upload flow is in `scripts/upload.js`: `uploadUnlessSame` (skips identical code), then the platform's `uploadOneSolveProblemOnGit`, then `upload` (commit and cache record). Bulk upload is `uploadAllSolved`.
+- The BOJ, Programmers and SWEA copies of `uploadOneSolveProblemOnGit` share the token and repository check and the `TokenExpiredError` handling through `uploadWithSavedAuth` (`scripts/upload.js`). What a platform does on a failure (toast, console only, failure icon) stays in its own copy. JUNGOL and DOJ throw instead and do not use it.
+- The upload-all button takes its icon and its confirm question from `uploadAllIcon` and `confirmUploadAll` (`scripts/upload.js`). Where the button goes and how it looks stay in each platform's `insertUploadAllButton`.
 - Only SWEA commits through its own `uploadSWEA` instead of `upload` (it makes fewer API calls so that it finishes before the result dialog closes).
 
 ## Rules to keep
 
 - **Same name, different implementation**: each platform bundle that needs one of these functions defines its own copy. `uploadOneSolveProblemOnGit` and `startLoader` exist in all five. `uploadAllSolvedProblem`, `beginUpload`, `startUpload`, `markUploadedCSS` and `markUploadFailedCSS` exist in BOJ, Programmers and SWEA only. `makeData` exists in every platform except BOJ. A bundle loads one platform only, so they never collide. A search by name returns several definitions, so check the folder.
+- `checkEnable` (`scripts/enable.js`) also returns false once the extension context is invalidated (`chrome.runtime?.id` is empty), so a polling loader that stops on a false result needs no guard of its own. Code that touches the page or queues work before it calls `checkEnable` (JUNGOL `check`, DOJ `schedule`, SWEA `handleSolvedResult`, the re-arm timers) keeps its own guard.
 - The per-platform icon code is kept separate on purpose. Programmers tracks state per attempt, BOJ and SWEA use the global `uploadState`, and the timeouts that count as a failure differ.
 - If two files in one bundle declare the same top-level `const`, `let` or `class` name, the later file does not run at all. `tests/bundleGuards.test.js` checks this for every bundle.
 - When you move or rename a file, also update `manifest.json`, `tests/bundleGuards.test.js`, `tests/helpers/versionHarness.js` and every test that reads that file by path. The tests load files by path with `vm` and call functions by their global names.
