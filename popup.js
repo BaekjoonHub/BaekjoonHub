@@ -1,13 +1,23 @@
 I18N.init();
 
+const el = (id) => document.getElementById(id);
+const toggle = el('onffbox');
+
 const WELCOME_URL = chrome.runtime.getURL('welcome.html');
-$('#welcome_URL').attr('href', WELCOME_URL);
-$('#status_action').attr('href', WELCOME_URL);
+el('welcome_URL').href = WELCOME_URL;
+el('status_action').href = WELCOME_URL;
+
+/* #status_text 와 #status_action 은 인라인 display 로 숨긴다 (이유는 popup.html 의 주석) */
+function setStatusVisible(visible) {
+  el('status_text').style.display = visible ? '' : 'none';
+  el('status_action').style.display = visible ? '' : 'none';
+}
 
 function showStatus(textKey, actionKey) {
-  $('#commit_mode').hide();
-  I18N.bind($('#status_text').show()[0], textKey, null, 'text');
-  I18N.bind($('#status_action').show()[0], actionKey, null, 'text');
+  el('commit_mode').hidden = true;
+  setStatusVisible(true);
+  I18N.bind(el('status_text'), textKey, null, 'text');
+  I18N.bind(el('status_action'), actionKey, null, 'text');
 }
 
 function render(data) {
@@ -17,9 +27,10 @@ function render(data) {
   } else if (data.mode_type !== 'commit' || !hook) {
     showStatus('popup.status.needRepo', 'popup.action.pickRepo');
   } else {
-    $('#status_text, #status_action').hide();
-    $('#repo_link').attr('href', `https://github.com/${hook}`).text(hook);
-    $('#commit_mode').show();
+    setStatusVisible(false);
+    el('repo_link').href = `https://github.com/${hook}`;
+    el('repo_link').textContent = hook;
+    el('commit_mode').hidden = false;
   }
 }
 
@@ -42,21 +53,17 @@ chrome.storage.local.get(['BaekjoonHub_token', 'mode_type', 'BaekjoonHub_hook'],
 });
 
 function showToggleState() {
-  I18N.bind($('#toggle_state')[0], $('#onffbox').is(':checked') ? 'popup.toggle.on' : 'popup.toggle.off', null, 'text');
+  I18N.bind(el('toggle_state'), toggle.checked ? 'popup.toggle.on' : 'popup.toggle.off', null, 'text');
 }
 
-/*
-  초기에 활성화 데이터가 존재하는지 확인, 없으면 새로 생성, 있으면 있는 데이터에 맞게 버튼 조정
- */
-chrome.storage.local.get('bjhEnable', (data4) => {
-  $('#onffbox').prop('checked', data4.bjhEnable === undefined ? true : data4.bjhEnable);
-  chrome.storage.local.set({ 'bjhEnable': $('#onffbox').is(':checked') }, () => { });
+/* 스위치(bjhEnable) 값이 아직 없으면 켠 상태로 저장한다 */
+chrome.storage.local.get('bjhEnable', (data) => {
+  toggle.checked = data.bjhEnable === undefined ? true : data.bjhEnable;
+  chrome.storage.local.set({ bjhEnable: toggle.checked });
   showToggleState();
 });
-/*
-  활성화 버튼 클릭 시 storage에 활성 여부 데이터를 저장.
- */
-$('#onffbox').on('change', () => {
-  chrome.storage.local.set({ 'bjhEnable': $('#onffbox').is(':checked') }, () => { });
+
+toggle.addEventListener('change', () => {
+  chrome.storage.local.set({ bjhEnable: toggle.checked });
   showToggleState();
 });

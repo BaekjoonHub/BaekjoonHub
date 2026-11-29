@@ -1,4 +1,4 @@
-/* 토스트 알림 (scripts/toast.js). 정올과 DOJ 번들이 함께 쓴다.
+/* 토스트 알림 (scripts/toast.js). 백준을 뺀 번들이 함께 쓴다 (백준은 css/baekjoon/inject.css 에 자체 규칙이 있다).
    사이트 스타일과 겹치지 않도록 하위 선택자는 .toast-notification 아래로 한정하고,
    사이트 헤더·모달 위에 보이도록 z-index 를 높게 둔다. */
 .toast-notification * {
