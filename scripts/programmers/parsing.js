@@ -1,4 +1,4 @@
-import { convertSingleCharToDoubleChar, getDateString, isNull } from '../util.js';
+import { convertSingleCharToDoubleChar, toPathSegment, getDateString, isNull } from '../util.js';
 import { extensionFromFileLabel } from '../utils/languageExtension.js';
 import { buildDirectory } from '../utils/directory.js';
 
@@ -87,13 +87,13 @@ async function makeData(origin) {
     platform: '프로그래머스',
     level,
     id: problemId,
-    title: convertSingleCharToDoubleChar(title),
+    title: toPathSegment(title),
     language,
-    _defaultDir: `프로그래머스/${level}/${problemId}. ${convertSingleCharToDoubleChar(title)}`,
+    _defaultDir: `프로그래머스/${level}/${problemId}. ${toPathSegment(title)}`,
   });
   const levelWithLv = `${level}`.includes('lv') ? level : `lv${level}`.replace('lv', 'level ');
   const message = `[${levelWithLv}] Title: ${title}, Time: ${runtime}, Memory: ${memory} -BaekjoonHub`;
-  const fileName = `${convertSingleCharToDoubleChar(title)}.${language_extension}`;
+  const fileName = `${toPathSegment(title)}.${language_extension}`;
   const dateInfo = getDateString(new Date(Date.now()));
   // prettier-ignore
   const readme =

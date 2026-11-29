@@ -1,4 +1,4 @@
-import { log, isNull, b64EncodeUnicode, toWellFormedText } from './util.js';
+import { log, isNull, b64EncodeUnicode, toWellFormedText, encodePath } from './util.js';
 
 export class GitHubApiError extends Error {
   constructor(message, status) {
@@ -317,8 +317,7 @@ async function getTreeWithTruncation(hook, token, ref = 'HEAD') {
  * @return {Promise<Array<{name: string, sha: string}>>} - 파일 항목. 디렉토리가 없으면 []
  */
 async function listDirectory(hook, token, path, ref) {
-  const encoded = path.split('/').filter((part) => part !== '').map(encodeURIComponent).join('/');
-  const data = await githubRequest(`https://api.github.com/repos/${hook}/contents/${encoded}?ref=${encodeURIComponent(ref)}`, {
+  const data = await githubRequest(`https://api.github.com/repos/${hook}/contents/${encodePath(path)}?ref=${encodeURIComponent(ref)}`, {
     method: 'GET',
     headers: { Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json' },
   }, { notFoundAsNull: true });
@@ -332,7 +331,7 @@ async function listDirectory(hook, token, path, ref) {
  * @param {string} path - the file path
  */
 export async function getFile(hook, token, path) {
-  return githubRequest(`https://api.github.com/repos/${hook}/contents/${path}`, {
+  return githubRequest(`https://api.github.com/repos/${hook}/contents/${encodePath(path)}`, {
     method: 'GET',
     headers: {
       Authorization: `token ${token}`,

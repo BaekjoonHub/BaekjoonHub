@@ -1,4 +1,4 @@
-import { isNull, isEmpty, filter, preProcessEmptyObj, convertSingleCharToDoubleChar, parseNumberFromString, getDateString, unescapeHtml, log, solvedTierName } from '../util.js';
+import { isNull, isEmpty, filter, preProcessEmptyObj, toPathSegment, parseNumberFromString, getDateString, unescapeHtml, log, solvedTierName } from '../util.js';
 import { buildDirectory } from '../utils/directory.js';
 import { RESULT_CATEGORY, getLanguageExtension } from './variables.js';
 import { fetchBoj } from './fetch.js';
@@ -84,7 +84,7 @@ export async function findDataOfSubmission(data) {
  */
 export function buildBojDirectory(problemId, title, level, language) {
   const tier = level.replace(/ .*/, '');
-  const safeTitle = convertSingleCharToDoubleChar(title);
+  const safeTitle = toPathSegment(title);
   return buildDirectory('baekjoon', {
     platform: '백준',
     level: tier,
@@ -111,7 +111,7 @@ async function makeDetailMessageAndReadme(data) {
     + ((isNaN(score)) ? ' ' : `, Score: ${score} point `) // 서브 태스크가 있는 문제로, 점수가 있는 경우 점수까지 커밋 메시지에 표기
     + `-BaekjoonHub`;
   const category = problem_tags.join(', ');
-  const fileName = `${convertSingleCharToDoubleChar(title)}.${getLanguageExtension(language)}`;
+  const fileName = `${toPathSegment(title)}.${getLanguageExtension(language)}`;
   const dateInfo = submissionTime ?? getDateString(new Date(Date.now()));
   // prettier-ignore-start
   const readme = `# [${level}] ${title} - ${problemId} \n\n`

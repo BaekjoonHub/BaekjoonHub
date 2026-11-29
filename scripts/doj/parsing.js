@@ -1,4 +1,4 @@
-import { isNull, convertSingleCharToDoubleChar, tierName, getDateString } from '../util.js';
+import { isNull, toPathSegment, tierName, getDateString } from '../util.js';
 import { buildDirectory } from '../utils/directory.js';
 import { DOJ_FRESH_MS, dojLanguage } from './variables.js';
 
@@ -149,7 +149,7 @@ export async function makeData(submission, problem, code) {
   const problemId = `${submission.problemDisplayId}`;
   /* 제목은 화면 표시 언어와 상관없이 한국어 → 영어 → 그 밖의 순으로 고른다 (표시 언어를 바꿔도 같은 폴더에 올라가도록) */
   const title = problem.titles?.ko ?? problem.titles?.en ?? Object.values(problem.titles ?? {})[0] ?? submission.problemTitle;
-  const safeTitle = convertSingleCharToDoubleChar(title);
+  const safeTitle = toPathSegment(title);
   const [language, extension] = dojLanguage(submission.language);
   const levelFull = tierName(problem.difficulty); // 0 = Unrated, -1 = Not Ratable 도 'Unrated' 다
   const level = levelFull.split(' ')[0];

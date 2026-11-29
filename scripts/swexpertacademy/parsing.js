@@ -1,4 +1,4 @@
-import { isNull, isEmpty, log, convertSingleCharToDoubleChar, getDateString } from '../util.js';
+import { isNull, isEmpty, log, toPathSegment, getDateString } from '../util.js';
 import { resolveLanguageExtension } from '../utils/languageExtension.js';
 import { buildDirectory } from '../utils/directory.js';
 import { updateProblemData, getProblemData, getProblemDataByContestProbId } from './storage.js';
@@ -227,12 +227,12 @@ async function makeData(origin) {
     platform: 'SWEA',
     level,
     id: problemId,
-    title: convertSingleCharToDoubleChar(title),
+    title: toPathSegment(title),
     language: lang,
-    _defaultDir: `SWEA/${level}/${problemId}. ${convertSingleCharToDoubleChar(title)}`,
+    _defaultDir: `SWEA/${level}/${problemId}. ${toPathSegment(title)}`,
   });
   const message = `[${level}] Title: ${title}, Time: ${runtime}, Memory: ${memory} -BaekjoonHub`;
-  const fileName = `${convertSingleCharToDoubleChar(title)}.${extension}`;
+  const fileName = `${toPathSegment(title)}.${extension}`;
   const dateInfo = isEmpty(submissionTime) ? getDateString(new Date(Date.now())) : submissionTime;
   // prettier-ignore
   const readme =

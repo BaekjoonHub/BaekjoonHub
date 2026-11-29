@@ -1,4 +1,4 @@
-import { isNull, isNotEmpty, log, uploadFailureReason } from '../util.js';
+import { isNull, isNotEmpty, log, uploadFailureReason, encodePath } from '../util.js';
 import { Toast, ToastType } from '../toast.js';
 import { getHook } from '../storage.js';
 import { uploadUnlessSame } from '../upload.js';
@@ -82,7 +82,7 @@ async function handleResult(dialog, problemId) {
     log('bojData', bojData);
     const hook = await getHook();
     await uploadUnlessSame(bojData, (branches, directory, committed) => {
-      const url = `https://github.com/${hook}/tree/${branches[hook]}/${directory.split('/').map(encodeURIComponent).join('/')}`;
+      const url = `https://github.com/${hook}/tree/${branches[hook]}/${encodePath(directory)}`;
       showStatus(dialog, 'done', committed ? 'BaekjoonHub: GitHub 에 올렸습니다.' : 'BaekjoonHub: 같은 코드가 이미 GitHub 에 올라가 있습니다.', url);
       if (committed) new Toast(`정올 ${bojData.problemId}번 풀이를 GitHub 에 올렸습니다.`, ToastType.Succes, 5000);
     }, uploadOneSolveProblemOnGit);
