@@ -14,7 +14,7 @@ window.chrome = { runtime: { id: 'local-regression-test' } };
 (async () => {
   // 소스는 ES 모듈이다. Node 테스트(tests/helpers/source.js)처럼 import 문과 export 키워드를 걷어 낸 classic script 로 올려,
   // 아래 검증이 함수를 전역 이름으로 부르고 바꿔 끼울 수 있게 한다.
-  for (const file of ['util.js', 'toast.js', 'upload.js', 'swexpertacademy/util.js', 'swexpertacademy/parsing.js', 'swexpertacademy/uploadfunctions.js', 'swexpertacademy/swexpertacademy.js']) {
+  for (const file of ['util.js', 'toast.js', 'upload.js', 'uploadAll.js', 'swexpertacademy/util.js', 'swexpertacademy/parsing.js', 'swexpertacademy/uploadfunctions.js', 'swexpertacademy/swexpertacademy.js']) {
     const script = document.createElement('script');
     script.textContent = (await (await fetch(`/scripts/${file}`)).text()).split('\n')
       .filter((line) => !/^import (?:\{ [\w$]+(?:, [\w$]+)* \} from )?'\.{1,2}\/[\w./-]+\.js';$/.test(line.trimEnd()))

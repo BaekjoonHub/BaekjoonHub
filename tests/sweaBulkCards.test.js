@@ -1,4 +1,4 @@
-// SWEA 전체 업로드: 제출 목록 카드·제출 이력·코드 상세 파싱과 공통 흐름(upload.js 의 uploadAllSolved)까지 실제 코드로 돌린다.
+// SWEA 전체 업로드: 제출 목록 카드·제출 이력·코드 상세 파싱과 공통 흐름(uploadAll.js 의 uploadAllSolved)까지 실제 코드로 돌린다.
 // 전체 업로드의 일시정지와 성공 뒤 새로 고침은 일부러 검증하지 않는다 (업로드 결과와 무관한 화면 동작).
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -51,8 +51,8 @@ test('전체 업로드 버튼은 SWEA 검색 폼(searchForm)을 제출하지 않
     isNull: (value) => value == null,
     confirmModal: async () => true,
   });
-  // 버튼의 아이콘과 확인 질문은 upload.js 의 uploadAllIcon · confirmUploadAll 이 만든다
-  for (const file of ['upload.js', 'swexpertacademy/util.js']) vm.runInContext(readSource(`scripts/${file}`), ctx);
+  // 버튼의 아이콘과 확인 질문은 uploadAll.js 의 uploadAllIcon · confirmUploadAll 이 만든다
+  for (const file of ['uploadAll.js', 'swexpertacademy/util.js']) vm.runInContext(readSource(`scripts/${file}`), ctx);
   ctx.insertUploadAllButton(() => { uploads += 1; });
   assert.equal(button.type, 'button');
   await onClick({ preventDefault: () => { prevented = true; } });
@@ -175,7 +175,7 @@ test('내 Pass가 없으면 상세 요청 없이 건너뛰고(skipped), 실제 �
   }
 });
 
-/** 전체 업로드의 공통 흐름(upload.js 의 uploadAllSolved)까지 실제 코드로 돌린다. 결과는 진행 모달의 finish 로 받는다. */
+/** 전체 업로드의 공통 흐름(uploadAll.js 의 uploadAllSolved)까지 실제 코드로 돌린다. 결과는 진행 모달의 finish 로 받는다. */
 function bulkContext(results) {
   const commits = [];
   const recorded = [];
@@ -202,7 +202,7 @@ function bulkContext(results) {
     }),
     location: { reload() {} },
   });
-  for (const file of ['util.js', 'upload.js', 'swexpertacademy/uploadfunctions.js']) vm.runInContext(readSource(`scripts/${file}`), ctx);
+  for (const file of ['util.js', 'upload.js', 'uploadAll.js', 'swexpertacademy/uploadfunctions.js']) vm.runInContext(readSource(`scripts/${file}`), ctx);
   return { ctx, commits, recorded, finished, progress: () => progress };
 }
 

@@ -1,6 +1,6 @@
 import { isNull, isEmpty, log, convertSingleCharToDoubleChar, getDateString } from '../util.js';
 import { resolveLanguageExtension } from '../utils/languageExtension.js';
-import { buildDirectory } from '../storage.js';
+import { buildDirectory } from '../utils/directory.js';
 import { updateProblemData, getProblemData, getProblemDataByContestProbId } from './storage.js';
 import { languages } from './variables.js';
 import { getNickname } from './util.js';

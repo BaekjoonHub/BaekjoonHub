@@ -1,5 +1,5 @@
 import { isNull, convertSingleCharToDoubleChar, solvedTierName, getDateString } from '../util.js';
-import { buildDirectory } from '../storage.js';
+import { buildDirectory } from '../utils/directory.js';
 import { jungolLanguage } from './variables.js';
 
 /*

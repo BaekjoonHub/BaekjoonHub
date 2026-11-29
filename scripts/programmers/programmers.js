@@ -1,5 +1,6 @@
 import { log, isNull, isNotEmpty } from '../util.js';
-import { prepareUploadAllPage, uploadUnlessSame } from '../upload.js';
+import { uploadUnlessSame } from '../upload.js';
+import { prepareUploadAllPage } from '../uploadAll.js';
 import { checkEnable } from '../enable.js';
 import { uploadState } from './variables.js';
 import { insertUploadAllButton, startUpload, markUploadFailedCSS, startUploadCountDown, markUploadedCSS } from './util.js';

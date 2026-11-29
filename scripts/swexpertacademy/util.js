@@ -1,5 +1,5 @@
 import { isNull, uploadedTreeUrl } from '../util.js';
-import { uploadAllIcon, confirmUploadAll } from '../upload.js';
+import { uploadAllIcon, confirmUploadAll } from '../uploadAll.js';
 import { uploadState } from './variables.js';
 
 /**

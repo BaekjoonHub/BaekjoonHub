@@ -1,7 +1,7 @@
 import { uploadedTreeUrl, parseNumberFromString, isNull, maxValuesGroupBykey } from '../util.js';
 import { Toast } from '../toast.js';
 import { getStats, getHook } from '../storage.js';
-import { uploadAllIcon, confirmUploadAll, extractUploadedProblemIds } from '../upload.js';
+import { uploadAllIcon, confirmUploadAll, extractUploadedProblemIds } from '../uploadAll.js';
 import { uploadState } from './variables.js';
 
 /**

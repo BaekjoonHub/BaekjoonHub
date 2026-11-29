@@ -1,5 +1,5 @@
 import { isNull, convertSingleCharToDoubleChar, tierName, getDateString } from '../util.js';
-import { buildDirectory } from '../storage.js';
+import { buildDirectory } from '../utils/directory.js';
 import { DOJ_FRESH_MS, dojLanguage } from './variables.js';
 
 /*

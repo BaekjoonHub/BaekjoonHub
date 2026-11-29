@@ -1,4 +1,5 @@
-import { uploadWithSavedAuth, upload, uploadAllSolved } from '../upload.js';
+import { uploadWithSavedAuth, upload } from '../upload.js';
+import { uploadAllSolved } from '../uploadAll.js';
 import { findAllSolvedProblems, fetchProblemCodeAndData } from './parsing.js';
 
 /**
@@ -12,7 +13,7 @@ export async function uploadOneSolveProblemOnGit(bojData, cb) {
 }
 
 /**
- * 프로그래머스에서 맞은 문제 전체를 GitHub에 일괄 업로드합니다. (uploadAllSolved: scripts/upload.js)
+ * 프로그래머스에서 맞은 문제 전체를 GitHub에 일괄 업로드합니다. (uploadAllSolved: scripts/uploadAll.js)
  */
 export function uploadAllSolvedProblem() {
   return uploadAllSolved({

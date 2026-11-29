@@ -4,7 +4,7 @@
 // - e686e20 회귀: createTree 응답의 tree 는 루트 한 단계 목록이라, 그것으로 캐시를 갱신하면 최상위 폴더 노드가
 //   tree SHA 문자열로 덮여 레포 캐시 전체가 무너졌다(2026-09-23 E2E 에서 확인).
 // - #346: 파일 sha(문자열) 노드를 정규화로 수렴한 디렉토리 키가 관통해도 재구축이 멈추지 않아야 한다.
-// storage.js 는 실제 번들과 같이 library/sha1.min.js + scripts/util.js 와 함께 로드하고, 기대 blob SHA 는 따로 계산한다.
+// storage.js · stats.js 는 실제 번들과 같이 library/sha1.min.js + scripts/util.js 와 함께 로드하고, 기대 blob SHA 는 따로 계산한다.
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');

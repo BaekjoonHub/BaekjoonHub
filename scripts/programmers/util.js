@@ -1,5 +1,5 @@
 import { isNull, uploadedTreeUrl } from '../util.js';
-import { uploadAllIcon, confirmUploadAll } from '../upload.js';
+import { uploadAllIcon, confirmUploadAll } from '../uploadAll.js';
 
 /**
  * 결과 모달 footer 에 로딩 아이콘을 넣고, 이번 업로드 시도(attempt)를 반환합니다.

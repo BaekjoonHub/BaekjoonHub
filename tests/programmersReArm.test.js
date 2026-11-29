@@ -162,7 +162,7 @@ function loadProgrammersJs(options = {}) {
 
   vm.createContext(sandbox);
   // beginUpload 가 부르는 공용 흐름(uploadUnlessSame)은 실제 코드를 쓴다
-  vm.runInContext(source('scripts/upload.js'), sandbox, { filename: 'upload.js' });
+  for (const file of ['upload.js', 'uploadAll.js']) vm.runInContext(source(`scripts/${file}`), sandbox, { filename: file });
   vm.runInContext(src, sandbox, { filename: 'programmers.js' });
 
   return {

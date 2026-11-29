@@ -3,7 +3,7 @@
 // 풀이 버전 보관(#353) 테스트용 하네스.
 // - FakeGithub: blob·tree·commit·ref 와 contents API 를 가진 가짜 GitHub 서버. 파일 내용을 실제로 들고 있어
 //   "어떤 경로에 어떤 코드가 저장됐는지" 를 직접 확인할 수 있다. blob SHA 는 확장 코드와 별개로 node crypto 로 계산한다.
-// - loadPlatform: 실제 util.js·Github.js·storage.js·solutionVersions.js 와 플랫폼의 uploadfunctions.js·메인 스크립트를
+// - loadPlatform: 실제 util.js·Github.js·storage.js·stats.js·upload.js·uploadAll.js·solutionVersions.js 와 플랫폼의 uploadfunctions.js·메인 스크립트를
 //   한 vm 에 로드한다. DOM 에 닿는 함수(완료 표시 등)와 파싱만 스텁이다.
 
 const vm = require('node:vm');
@@ -189,7 +189,7 @@ function loadPlatform(server, platform, { keep = false, stats = undefined } = {}
   };
   sandbox.window = sandbox; // js-sha1 이 window 에 sha1 을 건다
   vm.createContext(sandbox);
-  const files = ['library/sha1.min.js', 'scripts/util.js', 'scripts/Github.js', 'scripts/storage.js', 'scripts/upload.js', 'scripts/utils/solutionVersions.js',
+  const files = ['library/sha1.min.js', 'scripts/util.js', 'scripts/Github.js', 'scripts/storage.js', 'scripts/stats.js', 'scripts/upload.js', 'scripts/uploadAll.js', 'scripts/utils/solutionVersions.js',
     `scripts/${info.dir}/uploadfunctions.js`, `scripts/${info.dir}/${info.main}`];
   for (const file of files) vm.runInContext(source(file), sandbox, { filename: file });
   return { sandbox, store, calls };

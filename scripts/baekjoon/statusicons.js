@@ -1,6 +1,7 @@
 import { isNull } from '../util.js';
-import { getStats, getHook, updateLocalStorageStats } from '../storage.js';
-import { extractUploadedProblemIds } from '../upload.js';
+import { getStats, getHook } from '../storage.js';
+import { updateLocalStorageStats } from '../stats.js';
+import { extractUploadedProblemIds } from '../uploadAll.js';
 import { checkEnable } from '../enable.js';
 
 /**

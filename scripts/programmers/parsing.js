@@ -1,6 +1,6 @@
 import { convertSingleCharToDoubleChar, getDateString, isNull } from '../util.js';
 import { extensionFromFileLabel } from '../utils/languageExtension.js';
-import { buildDirectory } from '../storage.js';
+import { buildDirectory } from '../utils/directory.js';
 
 /*
   문제가 맞았다면 문제 관련 데이터를 파싱하는 함수의 모음입니다.

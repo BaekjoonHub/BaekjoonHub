@@ -1,8 +1,10 @@
 import { isNull } from '../util.js';
 import { GitHub, GitHubApiError } from '../Github.js';
 import { prepareSolutionItems } from '../utils/solutionVersions.js';
-import { getStats, recordUploadInStats, saveStats } from '../storage.js';
-import { uploadWithSavedAuth, uploadAllSolved } from '../upload.js';
+import { getStats, saveStats } from '../storage.js';
+import { recordUploadInStats } from '../stats.js';
+import { uploadWithSavedAuth } from '../upload.js';
+import { uploadAllSolved } from '../uploadAll.js';
 import { markUploadFailedCSS } from './util.js';
 import { findAllSolvedProblemsSWEA, fetchSWEASubmissionCode } from './parsing.js';
 
@@ -69,7 +71,7 @@ async function uploadSWEA(token, hook, { code, readme, directory, fileName, mess
 }
 
 /**
- * SWEA에서 맞은 문제 전체를 GitHub에 일괄 업로드합니다. (uploadAllSolved: scripts/upload.js)
+ * SWEA에서 맞은 문제 전체를 GitHub에 일괄 업로드합니다. (uploadAllSolved: scripts/uploadAll.js)
  */
 export function uploadAllSolvedProblem() {
   return uploadAllSolved({

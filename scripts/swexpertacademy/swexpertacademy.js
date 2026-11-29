@@ -1,7 +1,8 @@
 import { isNull, log, isNotEmpty } from '../util.js';
 import { Toast } from '../toast.js';
 import { getStats, getHook, getToken } from '../storage.js';
-import { prepareUploadAllPage, uploadUnlessSame } from '../upload.js';
+import { uploadUnlessSame } from '../upload.js';
+import { prepareUploadAllPage } from '../uploadAll.js';
 import { checkEnable } from '../enable.js';
 import { insertUploadAllButton, markUploadFailedCSS, getNickname, startUpload, markUploadedCSS } from './util.js';
 import { parseData, parseCode } from './parsing.js';

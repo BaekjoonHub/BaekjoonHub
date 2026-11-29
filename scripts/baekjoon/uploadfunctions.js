@@ -1,8 +1,10 @@
 import { isEmpty, isNull, solvedTierName } from '../util.js';
 import { GitHub } from '../Github.js';
 import { Toast } from '../toast.js';
-import { getToken, getHook, recordUploadInStats } from '../storage.js';
-import { uploadWithSavedAuth, upload, uploadAllSolved, samplesToFileEntries } from '../upload.js';
+import { getToken, getHook } from '../storage.js';
+import { recordUploadInStats } from '../stats.js';
+import { uploadWithSavedAuth, upload, samplesToFileEntries } from '../upload.js';
+import { uploadAllSolved } from '../uploadAll.js';
 import { findUsername, findUniqueResultTableListByUsername, findDataOfSubmission, parseProblemDescription, getSolvedACById, buildBojDirectory } from './parsing.js';
 
 /**
@@ -23,7 +25,7 @@ export async function uploadOneSolveProblemOnGit(bojData, cb) {
 }
 
 /**
- * 프로필 페이지에서 맞은 문제 전체를 GitHub에 일괄 업로드합니다. (uploadAllSolved: scripts/upload.js)
+ * 프로필 페이지에서 맞은 문제 전체를 GitHub에 일괄 업로드합니다. (uploadAllSolved: scripts/uploadAll.js)
  * 받은 문제 설명·제출 코드는 캐시(scripts/baekjoon/storage.js)에 남아, 멈추거나 실패한 뒤 다시 해도 새로 요청하지 않는다.
  */
 export function uploadAllSolvedProblem() {
