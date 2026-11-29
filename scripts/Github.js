@@ -1,4 +1,6 @@
-class GitHubApiError extends Error {
+import { log, isNull, b64EncodeUnicode, toWellFormedText } from './util.js';
+
+export class GitHubApiError extends Error {
   constructor(message, status) {
     super(message);
     this.name = 'GitHubApiError';
@@ -13,7 +15,7 @@ class TokenExpiredError extends GitHubApiError {
   }
 }
 
-class GitHubTimeoutError extends GitHubApiError {
+export class GitHubTimeoutError extends GitHubApiError {
   constructor(message) {
     super(message, 0);
     this.name = 'GitHubTimeoutError';
@@ -103,7 +105,7 @@ async function handleGitHubResponse(res) {
   return res.json();
 }
 
-class GitHub {
+export class GitHub {
   constructor(hook, token) {
     this.hook = hook;
     this.token = token;
@@ -329,7 +331,7 @@ async function listDirectory(hook, token, path, ref) {
  * @see https://docs.github.com/en/rest/repos/contents#get-repository-content
  * @param {string} path - the file path
  */
-async function getFile(hook, token, path) {
+export async function getFile(hook, token, path) {
   return githubRequest(`https://api.github.com/repos/${hook}/contents/${path}`, {
     method: 'GET',
     headers: {

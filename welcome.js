@@ -1,3 +1,7 @@
+import { I18N } from './scripts/i18n.js';
+import { oAuth2 } from './scripts/oauth2.js';
+import { parseRepoInput } from './scripts/utils/repoInput.js';
+
 const REPO_DESCRIPTION = 'This is an auto push repository for Baekjoon Online Judge created with [BaekjoonHub](https://github.com/BaekjoonHub/BaekjoonHub).';
 const MANUAL = '__manual__';
 const VIEWS = ['auth', 'repo', 'done'];

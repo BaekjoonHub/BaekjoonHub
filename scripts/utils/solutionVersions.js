@@ -1,3 +1,6 @@
+import { calculateBlobSHA } from '../util.js';
+import { getKeepSolutionVersionsOption } from '../storage.js';
+
 /**
  * 같은 문제를 다시 풀었을 때 서로 다른 풀이를 번호 붙은 파일로 모두 남기는 옵션(bjhKeepSolutionVersions, 기본 꺼짐)의 규칙.
  * 단일 업로드(scripts/upload.js 의 upload 와 SWEA 의 uploadSWEA)가 함께 쓴다.
@@ -48,7 +51,7 @@ function planSolutionVersion(files, fileName, code) {
  * @param {Array<{path: string}>} treeItems - 풀이 파일(`${directory}/${fileName}`)을 포함한 올릴 항목
  * @returns {Promise<{items: Array|function, committed: Array}>}
  */
-async function prepareSolutionItems(git, directory, fileName, code, treeItems) {
+export async function prepareSolutionItems(git, directory, fileName, code, treeItems) {
   const prepared = { items: treeItems, committed: treeItems };
   if (!(await getKeepSolutionVersionsOption())) return prepared;
   prepared.committed = [];
@@ -68,7 +71,7 @@ async function prepareSolutionItems(git, directory, fileName, code, treeItems) {
  * @param {string} path
  * @returns {Promise<{path: string, mode: string, type: string, sha?: string, content?: string}>}
  */
-async function createSolutionItem(git, content, path) {
+export async function createSolutionItem(git, content, path) {
   if (await getKeepSolutionVersionsOption()) return { path, mode: '100644', type: 'blob', content };
   return git.createBlob(content, path);
 }

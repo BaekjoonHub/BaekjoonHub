@@ -9,8 +9,8 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { source } = require('./helpers/source.js');
 
-const ROOT = path.join(__dirname, '..');
 const PAGE = 'https://acmicpc.net/problem/1000';
 const EXTRA = [
   '<a href="https://www.acmicpc.net/problem/1000">www 주소</a>',
@@ -41,7 +41,7 @@ function fakeDocument(html) {
 
 test('이미 올린 문제 번호는 플랫폼 폴더가 레포 바로 아래에 있든 언어 폴더 아래에 있든 모으고, 다른 플랫폼의 번호는 섞지 않는다', () => {
   const context = vm.createContext({ isNull: (v) => v === null || v === undefined });
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'scripts/upload.js'), 'utf8'), context, { filename: 'upload.js' });
+  vm.runInContext(source('scripts/upload.js'), context, { filename: 'upload.js' });
   const stats = { submission: { tester: { repo: {
     백준: { '1000.A+B': {}, 'README.md': 'sha' },
     Python: { 백준: { '2557.Hello': {} }, 프로그래머스: { '12345.제목': {} } },
@@ -67,8 +67,8 @@ test('문제 페이지 상단 탭에는 아이콘을 붙이지 않고, 본문의
     getStats: async () => stats,
     getHook: async () => 'tester/repo',
   });
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'scripts/upload.js'), 'utf8'), context, { filename: 'upload.js' });
-  const src = fs.readFileSync(path.join(ROOT, 'scripts/baekjoon/statusicons.js'), 'utf8');
+  vm.runInContext(source('scripts/upload.js'), context, { filename: 'upload.js' });
+  const src = source('scripts/baekjoon/statusicons.js');
   // 파일 끝의 자동 실행 한 줄을 빼고 로드해서 끝날 때까지 기다린다
   vm.runInContext(src.slice(0, src.lastIndexOf('injectUploadStatusIcons();')), context, { filename: 'statusicons.js' });
   await vm.runInContext('injectUploadStatusIcons()', context);

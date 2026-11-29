@@ -7,10 +7,6 @@
  * baekjoon / programmers / swexpertacademy 경로에 공통으로 적용됩니다.
  * 언어 폴더명 표준화({@link normalizeLanguageName}, #346)도 이 파일이 담당하며,
  * 업로드 폴더명 생성({@link buildDirectory})과 캐시 키({@link unifyPythonFolder}) 양쪽에서 쓰입니다.
- *
- * 콘텐츠 스크립트(브라우저)에서는 전역 함수로 노출되고, Node 테스트에서는
- * module.exports 로 require 가능합니다(dual-mode). manifest 의 각 플랫폼 content_scripts 에서
- * storage.js 보다 먼저 로드되어야 합니다.
  */
 
 /**
@@ -72,7 +68,7 @@ function removeSwexpertacademyRank(path) {
  * @param {string} language - 플랫폼에서 파싱된 언어 표기
  * @returns {string} 표준화된 언어 폴더명
  */
-function normalizeLanguageName(language) {
+export function normalizeLanguageName(language) {
   if (typeof language !== 'string') return language;
   return /^(python|pypy)[ \u2005]?[0-9.]*$/i.test(language.trim()) ? 'Python' : language;
 }
@@ -113,19 +109,6 @@ function unifyPythonFolder(path) {
  * @param {string} path - 정규화할 경로 문자열
  * @returns {string} 정규화된 경로 문자열
  */
-function normalizePath(path) {
+export function normalizePath(path) {
   return unifyPythonFolder(removeSwexpertacademyRank(removeSpaces(removeProgrammersRank(removeBaekjoonRank(path)))));
-}
-
-// dual-mode: 브라우저 콘텐츠 스크립트에서는 전역 함수로, Node 테스트에서는 require 로 사용
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    normalizePath,
-    normalizeLanguageName,
-    removeBaekjoonRank,
-    removeProgrammersRank,
-    removeSpaces,
-    removeSwexpertacademyRank,
-    unifyPythonFolder,
-  };
 }

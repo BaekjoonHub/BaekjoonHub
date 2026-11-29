@@ -1,7 +1,11 @@
+import { isNull, uploadedTreeUrl } from '../util.js';
+import { uploadAllIcon, confirmUploadAll } from '../upload.js';
+import { uploadState } from './variables.js';
+
 /**
  * 로딩 버튼 추가
  */
-function startUpload() {
+export function startUpload() {
   // getElementById는 미존재 시 null을 반환하므로 isNull로 체크해야 한다.
   let elem = document.getElementById('BaekjoonHub_progress_anchor_element');
   if (isNull(elem)) {
@@ -30,7 +34,7 @@ function startUpload() {
  * 1. 업로드 완료 아이콘을 표시합니다.
  * 2. 아이콘 클릭 시 업로드된 GitHub 링크로 이동하는 이벤트 리스너를 등록합니다.
  */
-function markUploadedCSS(branches, directory) {
+export function markUploadedCSS(branches, directory) {
   uploadState.uploading = false;
   const elem = document.getElementById('BaekjoonHub_progress_elem');
   if (isNull(elem)) return;
@@ -52,7 +56,7 @@ function markUploadedCSS(branches, directory) {
 /**
  * 업로드 실패 아이콘 표시
  */
-function markUploadFailedCSS() {
+export function markUploadFailedCSS() {
   uploadState.uploading = false;
   const elem = document.getElementById('BaekjoonHub_progress_elem');
   if (isNull(elem)) return;
@@ -94,7 +98,7 @@ function startUploadCountDown() {
  * 로그인한 유저의 닉네임을 가져옵니다.
  * @returns {string} 유저 닉네임이며 없을 시에 null을 반환
  */
-function getNickname() {
+export function getNickname() {
   const el = document.querySelector('#Beginner')
     || document.querySelector('header > div > span.name')
     || document.querySelector('header span.name')
@@ -105,8 +109,9 @@ function getNickname() {
 
 /**
  * 유저 코드 목록 페이지에 "전체제출 업로드" 버튼을 삽입합니다.
+ * @param {function(): void} uploadAll - 사용자가 확인했을 때 부를 함수 (uploadfunctions.js 의 uploadAllSolvedProblem)
  */
-function insertUploadAllButton() {
+export function insertUploadAllButton(uploadAll) {
   const header = document.querySelector('h4.club_box_tit');
   if (isNull(header)) return;
   const btn = document.createElement('button');
@@ -117,7 +122,7 @@ function insertUploadAllButton() {
   btn.style.cssText = 'cursor:pointer;margin-left:10px;padding:2px 8px;background:transparent;color:#2e2e2e;border:1px solid #ccc;border-radius:3px;font-size:13px;font-weight:400;vertical-align:middle;line-height:22px;';
   btn.addEventListener('click', async (event) => {
     event.preventDefault();
-    if (await confirmUploadAll()) uploadAllSolvedProblem();
+    if (await confirmUploadAll()) uploadAll();
   });
   header.appendChild(btn);
 }

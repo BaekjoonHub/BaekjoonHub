@@ -1,11 +1,18 @@
-/* 모든 플랫폼이 함께 쓰는 업로드 흐름. manifest 의 각 번들에서 storage.js 뒤, 플랫폼 스크립트 앞에 로드한다.
-   플랫폼 함수는 전역 이름으로 부르지 않고 인자로 받는다. 풀이 하나를 올리는 함수(uploadUnlessSame 의 uploadOne)는
+import { log, getVersion, isNull, calculateBlobSHA, asyncPool, isEmpty } from './util.js';
+import { getFile, GitHub } from './Github.js';
+import { progressModal, confirmModal } from './toast.js';
+import { createSolutionItem, prepareSolutionItems } from './utils/solutionVersions.js';
+import { updateLocalStorageStats, getStats, getHook, getToken, getStatsSHAfromPath, getKeepSolutionVersionsOption, getSaveExamplesOption, recordUploadInStats } from './storage.js';
+import { checkEnable } from './enable.js';
+
+/* 모든 플랫폼이 함께 쓰는 업로드 흐름.
+   플랫폼 모듈을 import 하지 않고 플랫폼 함수를 인자로 받는다. 풀이 하나를 올리는 함수(uploadUnlessSame 의 uploadOne)는
    각 플랫폼의 uploadfunctions.js 가 정의한다(토큰 만료 때 할 일이 플랫폼마다 다르다).
    백준·프로그래머스·SWEA 의 것은 같은 부분을 uploadWithSavedAuth 에 맡긴다. */
 
 /* 버전은 재구축과 같은 저장에 기록한다(레포 파일 목록을 읽지 못했으면 기록하지 않아 다음에 다시 재구축한다).
    재구축 결과를 받아 버전을 붙여 다시 저장하면, 그 사이 다른 탭이 남긴 업로드 기록을 덮는다. */
-async function versionUpdate() {
+export async function versionUpdate() {
   log('start versionUpdate');
   const stats = await updateLocalStorageStats({ version: getVersion() });
   log('stats updated.', stats);
@@ -17,7 +24,7 @@ async function versionUpdate() {
  * @param {function(object, string): void} markUploaded - 완료 표시 (branches, directory)
  * @param {function(object, function): Promise} uploadOne - 풀이 하나를 올리는 플랫폼 함수 (bojData, markUploaded). 각 플랫폼의 uploadOneSolveProblemOnGit
  */
-async function uploadUnlessSame(bojData, markUploaded, uploadOne) {
+export async function uploadUnlessSame(bojData, markUploaded, uploadOne) {
   const stats = await getStats();
   const hook = await getHook();
   const token = await getToken();
@@ -53,7 +60,7 @@ async function uploadUnlessSame(bojData, markUploaded, uploadOne) {
  * @param {function} cb - 업로드 뒤 완료 표시 콜백
  * @param {function(): void} [onTokenExpired] - 토큰이 만료됐을 때 플랫폼이 더 할 일 (토스트, 실패 아이콘)
  */
-async function uploadWithSavedAuth(commit, bojData, cb, onTokenExpired) {
+export async function uploadWithSavedAuth(commit, bojData, cb, onTokenExpired) {
   const token = await getToken();
   const hook = await getHook();
   if (isNull(token) || isNull(hook)) {
@@ -70,7 +77,7 @@ async function uploadWithSavedAuth(commit, bojData, cb, onTokenExpired) {
 }
 
 /** 백준의 예제 입출력(samples)을 올릴 파일 목록으로 바꿉니다. 예제가 하나면 파일 이름에 번호를 붙이지 않는다. */
-function samplesToFileEntries(samples) {
+export function samplesToFileEntries(samples) {
   if (samples.length === 0) return [];
   const entries = [];
   const useNumber = samples.length > 1;
@@ -90,7 +97,7 @@ function samplesToFileEntries(samples) {
  * @param {{code: string, readme: string, directory: string, fileName: string, message: string, samples?: Array<{input: string, output: string}>}} bojData - 플랫폼의 파싱 결과 (samples 는 백준의 예제 입출력)
  * @param {function(object, string, boolean): void} cb - 업로드 뒤 완료 표시 (branches, directory, true). 같은 코드라 건너뛸 때는 uploadUnlessSame 이 앞의 두 인자로만 부른다.
  */
-async function upload(token, hook, { code, readme, directory, fileName, message, samples }, cb) {
+export async function upload(token, hook, { code, readme, directory, fileName, message, samples }, cb) {
   const git = new GitHub(hook, token);
   const default_branch = await git.getDefaultBranchOnRepo();
   const tree_items = [
@@ -173,7 +180,7 @@ const BOJ_BLOCKED_BLOB_SHA = '178a959522ce55eb27b5a8734133a7d4beed8b6e';
  * @param {boolean} [blocked] - true 면 403 응답이 풀이로 올라간 문제만, false 면 그것을 뺀 문제만 모은다
  * @returns {Set<string>}
  */
-function extractUploadedProblemIds(stats, hook, platform, blocked = false) {
+export function extractUploadedProblemIds(stats, hook, platform, blocked = false) {
   const uploadedIds = new Set();
   const [owner, repo] = (hook || '').split('/');
   const repoObj = stats?.submission?.[owner]?.[repo];
@@ -191,7 +198,7 @@ function extractUploadedProblemIds(stats, hook, platform, blocked = false) {
 
 /* 전체 업로드의 진행 모달(progressModal, toast.js)과 진행 수. modal 은 전체 업로드가 도는 동안에만 있다.
    reload: 이 페이지에서 올린 문제가 있으면, 결과를 닫을 때 새로 고쳐 올라간 표시를 보여 준다. */
-const multiloader = { modal: null, done: 0, total: 0, startedAt: 0, note: '', reload: false };
+export const multiloader = { modal: null, done: 0, total: 0, startedAt: 0, note: '', reload: false };
 
 /** 전체 업로드 진행 모달을 띄웁니다. 가져올 문제 수를 알기 전의 막대는 비어 있다. */
 function insertMultiLoader(note) {
@@ -203,7 +210,7 @@ function insertMultiLoader(note) {
  * 진행 모달의 문구를 바꿉니다. 모달이 없으면(자동·수동 업로드) 아무 일도 하지 않습니다.
  * @param {{status?: string, note?: string, value?: number, max?: number, eta?: string, pausable?: boolean}} fields
  */
-function updateMultiLoader(fields) {
+export function updateMultiLoader(fields) {
   multiloader.modal?.update(fields);
 }
 
@@ -236,7 +243,7 @@ function finishMultiLoader(message, options = {}) {
  * 전체 업로드 버튼을 붙이기 전에 부릅니다(프로그래머스·SWEA). 캐시 버전이 다르면 레포 파일 목록으로 다시 만든다.
  * @returns {Promise<boolean>} 기능이 꺼져 있거나 stats 가 없으면 false (버튼을 붙이지 않는다)
  */
-async function prepareUploadAllPage() {
+export async function prepareUploadAllPage() {
   if (!(await checkEnable())) return false;
   const stats = await getStats();
   if (isNull(stats)) return false;
@@ -250,7 +257,7 @@ async function prepareUploadAllPage() {
  * @param {string} [style] - svg 요소의 style
  * @returns {string} HTML
  */
-function uploadAllIcon(size, style) {
+export function uploadAllIcon(size, style) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"${style ? ` style="${style}"` : ''}><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z" fill="currentColor"/></svg>`;
 }
 
@@ -259,7 +266,7 @@ function uploadAllIcon(size, style) {
  * @param {string} [detail] - 질문 아래에 보여 줄 안내
  * @returns {Promise<boolean>}
  */
-function confirmUploadAll(detail) {
+export function confirmUploadAll(detail) {
   return confirmModal('GitHub에 전체 제출을 업로드하시겠습니까?', detail);
 }
 
@@ -277,7 +284,7 @@ function confirmUploadAll(detail) {
  * @param {string} [platform.note] - 진행 중에 보여 줄 안내
  * @param {Array<object>} [only] - 다시 시도할 문제들. 주면 맞은 문제 목록을 다시 읽지 않는다.
  */
-async function uploadAllSolved(platform, only) {
+export async function uploadAllSolved(platform, only) {
   const treeItems = [];
   const zip = new JSZip();
   insertMultiLoader(platform.note || '이 탭을 닫거나 다른 페이지로 가면 업로드가 멈춥니다.');

@@ -1,4 +1,4 @@
-const oAuth2 = {
+export const oAuth2 = {
   /**
    * Initialize
    */

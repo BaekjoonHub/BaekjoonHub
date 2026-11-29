@@ -1,10 +1,10 @@
 'use strict';
 
-// 콘텐츠 스크립트 번들 가드.
-// manifest 의 content_scripts 한 항목(번들)의 파일들은 classic script 로 하나의 전역 스코프를 공유한다.
-// - 두 파일이 같은 최상위 이름을 let/const/class 로 선언하면 뒤 파일이 SyntaxError 로 통째로 죽는다.
-// - 번들에 없는 파일의 전역(예: toast.js 의 Toast)을 쓰면 그 코드 경로에서 ReferenceError 가 난다.
-//   프로그래머스 번들은 toast.js 를 싣지 않아 전체 업로드 실패 안내가 ReferenceError 로 바뀌었다.
+// 번들 가드.
+// scripts/ 의 소스는 ES 모듈이고, 확장에는 esbuild 가 진입점별로 묶은 dist/ 의 번들이 실린다 (npm run build, npm test 가 먼저 돌린다).
+// - manifest·확장 페이지가 가리키는 파일이 빌드 결과에 없거나 릴리스 zip 에서 빠지면, 설치된 확장에서야 깨진다.
+// - 다른 모듈의 이름을 import 없이 쓰면 번들에서는 그 코드 경로가 ReferenceError 로 끝난다. 테스트는 모듈들을 한 전역에 올리므로
+//   (helpers/source.js) 그런 코드도 통과한다. 프로그래머스 번들이 toast.js 를 싣지 않아 전체 업로드 실패 안내가 ReferenceError 로 바뀐 적이 있다.
 // - 업로드는 브랜치를 fast-forward 로만 옮긴다(commitTreeItems). force 가 꺼져 있는지는 githubCommit.test.js 가 요청 본문으로 확인한다.
 
 const { test, describe } = require('node:test');
@@ -12,17 +12,29 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const esbuild = require('esbuild');
+const { source, IMPORT_LINE, EXPORT_LINE } = require('./helpers/source.js');
 
 const ROOT = path.join(__dirname, '..');
-const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-const bundles = manifest.content_scripts.map((entry) => ({ name: entry.matches.join(','), files: entry.js }));
+const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const manifest = JSON.parse(read('manifest.json'));
+
+/* 페이지의 JS 세계에 <script> 로 넣는 독립 파일. 모듈이 아니고 번들하지 않는다. */
+const PAGE_SCRIPTS = ['scripts/baekjoon/statusrefresh.js', 'scripts/baekjoon/submitfilter.js'];
+
+/** 번들에 들어가는 모듈 소스: scripts/ 아래의 .js(페이지 스크립트 제외)와 확장 페이지의 진입 파일 */
+const MODULE_FILES = [
+  ...fs.readdirSync(path.join(ROOT, 'scripts'), { recursive: true }).map((file) => 'scripts/' + file.split(path.sep).join('/')).filter((file) => file.endsWith('.js') && !PAGE_SCRIPTS.includes(file)).sort(),
+  'popup.js',
+  'welcome.js',
+];
 
 /** 주석을 뺀 코드 (정규식 가드가 원인 설명 주석에 걸리지 않게). 문자열 안의 // 는 드물어 무시한다. */
 function codeOf(file) {
-  return fs.readFileSync(path.join(ROOT, file), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
+  return read(file).replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1');
 }
 
-/** 무엇을 읽든 호출하든 자기 자신을 돌려주는 스텁. 최상위 코드가 DOM/chrome 에 닿아도 선언 검사까지 가게 한다. */
+/** 무엇을 읽든 호출하든 자기 자신을 돌려주는 스텁. 최상위 코드가 DOM/chrome 에 닿아도 끝까지 가게 한다. */
 function universalStub() {
   const target = function stub() {};
   const proxy = new Proxy(target, {
@@ -34,11 +46,10 @@ function universalStub() {
 }
 
 /**
- * 파일들을 한 컨텍스트에 순서대로 로드한다. 최상위 런타임 오류(스텁이라 생기는 것)는 무시하고,
- * 전역 선언 충돌·문법 오류(SyntaxError)만 모아 돌려준다. 선언 충돌은 스크립트 실행 전에 검사되므로
- * 앞 스크립트가 런타임 오류로 멈춰도 그 선언은 남아 뒤 스크립트와 충돌을 일으킨다 — 브라우저와 같다.
+ * 파일들을 한 컨텍스트에 순서대로 로드한다(라이브러리 뒤에 번들). 최상위 런타임 오류(스텁이라 생기는 것)는 무시하고,
+ * 문법 오류(SyntaxError)만 모아 돌려준다.
  */
-function loadTogether(sources) {
+function loadTogether(files) {
   const stub = universalStub();
   const sandbox = {
     console: { log() {}, warn() {}, error() {}, info() {}, debug() {} },
@@ -57,9 +68,9 @@ function loadTogether(sources) {
   sandbox.self = sandbox;
   vm.createContext(sandbox);
   const syntaxErrors = [];
-  for (const { filename, code } of sources) {
+  for (const filename of files) {
     try {
-      vm.runInContext(code, sandbox, { filename });
+      vm.runInContext(read(filename), sandbox, { filename });
     } catch (error) {
       if (error && error.name === 'SyntaxError') syntaxErrors.push(`${filename}: ${error.message}`);
     }
@@ -67,9 +78,43 @@ function loadTogether(sources) {
   return syntaxErrors;
 }
 
-describe('manifest 콘텐츠 스크립트 번들', () => {
+/** manifest, 확장 페이지, chrome.runtime.getURL('…') 이 가리키는 확장 안의 파일 */
+function referencedFiles() {
+  const files = new Set([
+    manifest.action.default_popup,
+    manifest.action.default_icon,
+    ...Object.values(manifest.icons),
+    manifest.background.service_worker,
+    ...manifest.declarative_net_request.rule_resources.map((rule) => rule.path),
+    ...manifest.web_accessible_resources.flatMap((entry) => entry.resources),
+    ...manifest.content_scripts.flatMap((entry) => [...entry.js, ...(entry.css || [])]),
+  ]);
+  for (const file of MODULE_FILES) for (const match of codeOf(file).matchAll(/chrome\.runtime\.getURL\('([^']+)'\)/g)) files.add(match[1]);
+  for (const page of [...files].filter((file) => file.endsWith('.html'))) {
+    // 주소에 스킴이 있거나(https:, data:) # 로 시작하면 확장 안의 파일이 아니다
+    for (const match of read(page).matchAll(/\s(?:src|href)="([^"]+)"/g)) if (!/^(?:[a-z][a-z0-9+.-]*:|#|\/\/)/i.test(match[1])) files.add(match[1].split(/[?#]/)[0]);
+  }
+  return [...files].sort();
+}
+
+/** 확장 페이지가 <script src> 로 싣는 파일 */
+function pageScripts(page) {
+  return Array.from(read(page).matchAll(/<script[^>]*\ssrc="([^"]+)"/g), (match) => match[1]);
+}
+
+/** release.yml 의 zip 줄에서 포함 경로와 -x 제외 패턴을 읽는다 */
+function releaseZipList() {
+  const line = read('.github/workflows/release.yml').split(/\r?\n/).find((text) => /^\s*zip -r /.test(text));
+  assert.ok(line, 'release.yml 에 "zip -r" 줄이 없다');
+  const unquote = (text) => text.replace(/^["']|["']$/g, '');
+  const args = line.replace(/\$\{\{[^}]*\}\}/g, '').trim().split(/\s+/).slice(3).map(unquote); // zip -r <zip 이름> 뒤
+  const at = args.indexOf('-x');
+  return { include: at < 0 ? args : args.slice(0, at), exclude: at < 0 ? [] : args.slice(at + 1) };
+}
+
+describe('manifest 와 번들', () => {
   test('페이지 컨텍스트 스크립트(statusrefresh.js, submitfilter.js)는 BOJ 출처에만 웹 접근 가능으로 열고, 콘텐츠 스크립트에는 "world" 키가 없다', () => {
-    for (const file of ['scripts/baekjoon/statusrefresh.js', 'scripts/baekjoon/submitfilter.js']) {
+    for (const file of PAGE_SCRIPTS) {
       const entries = manifest.web_accessible_resources.filter((entry) => entry.resources.includes(file));
       assert.equal(entries.length, 1, file);
       assert.deepEqual(entries[0].matches, ['https://www.acmicpc.net/*', 'https://acmicpc.net/*']);
@@ -77,30 +122,67 @@ describe('manifest 콘텐츠 스크립트 번들', () => {
     }
   });
 
-  test('번들마다 모든 파일이 존재하고 최상위 선언이 충돌하지 않는다', () => {
-    for (const bundle of bundles) {
-      const sources = bundle.files.map((file) => {
-        assert.ok(fs.existsSync(path.join(ROOT, file)), `${bundle.name}: ${file} 이 없다`);
-        return { filename: file, code: fs.readFileSync(path.join(ROOT, file), 'utf8') };
-      });
-      assert.deepEqual(loadTogether(sources), [], bundle.name);
+  test('manifest 와 확장 페이지가 가리키는 파일이 모두 있고, 번들은 앞에 싣는 라이브러리와 함께 문법 오류 없이 로드된다', () => {
+    for (const file of referencedFiles()) assert.ok(fs.existsSync(path.join(ROOT, file)), `${file} 이 없다 (dist/ 는 npm run build 가 만든다)`);
+    const loads = [
+      ...manifest.content_scripts.map((entry) => entry.js),
+      [manifest.background.service_worker],
+      pageScripts(manifest.action.default_popup),
+      pageScripts('welcome.html'),
+    ];
+    for (const files of loads) {
+      assert.ok(files.at(-1).startsWith('dist/'), `${files.join(', ')}: 마지막에 dist/ 의 번들을 싣는다`);
+      assert.deepEqual(loadTogether(files), [], files.join(', '));
     }
   });
 
-  test('번들마다 Toast 를 쓰는 파일보다 toast.js 가 먼저 로드된다', () => {
-    for (const bundle of bundles) {
-      const users = bundle.files.filter((file) => file !== 'scripts/toast.js' && /\bToast\s*\.\s*raiseToast\b|\bnew\s+Toast\b/.test(codeOf(file)));
-      if (users.length === 0) continue;
-      const toastIndex = bundle.files.indexOf('scripts/toast.js');
-      assert.notEqual(toastIndex, -1, `${bundle.name}: ${users.join(', ')} 가 Toast 를 쓰는데 번들에 scripts/toast.js 가 없다`);
-      for (const file of users) assert.ok(bundle.files.indexOf(file) > toastIndex, `${bundle.name}: ${file} 보다 toast.js 가 먼저 와야 한다`);
+  test('릴리스 zip 의 포함 목록(release.yml)에 manifest 와 확장 페이지가 가리키는 파일이 모두 들어 있고, 번들한 소스는 없다', () => {
+    const { include, exclude } = releaseZipList();
+    const excluded = exclude.map((pattern) => new RegExp(`^${pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`));
+    const zipped = (file) => include.some((item) => file === item || file.startsWith(`${item}/`)) && !excluded.some((pattern) => pattern.test(file));
+    for (const item of include) assert.ok(fs.existsSync(path.join(ROOT, item)), `포함 목록의 ${item} 이 없다 (zip 은 없는 경로를 경고만 하고 넘어간다)`);
+    for (const file of referencedFiles()) assert.ok(zipped(file), `${file} 이 릴리스 zip 에 들어가지 않는다. release.yml 의 zip 줄에 더한다`);
+    for (const file of MODULE_FILES) assert.ok(!zipped(file), `${file} 은 dist/ 에 번들되므로 릴리스 zip 에 넣지 않는다`);
+  });
+});
+
+describe('모듈 소스', () => {
+  // esbuild 가 읽은 import·export. 정규식(helpers/source.js)이 걷어 내는 것과 견준다.
+  const modules = MODULE_FILES.map((file) => {
+    const result = esbuild.buildSync({ entryPoints: [path.join(ROOT, file)], write: false, metafile: true, format: 'esm', logLevel: 'silent' });
+    const { imports, exports } = Object.values(result.metafile.outputs)[0];
+    return { file, imports, exports };
+  });
+
+  test('import 는 한 줄씩, export 는 최상위 선언 앞에만 쓴다 (테스트 헬퍼가 걷어 낼 수 있는 꼴)', () => {
+    for (const { file, imports, exports } of modules) {
+      const lines = read(file).split(/\r?\n/);
+      const hint = `${file}: helpers/source.js 의 소스 규약을 벗어났다 (여러 줄 import, export default, export { }, re-export, 한 줄에 여러 이름)`;
+      assert.equal(lines.filter((line) => IMPORT_LINE.test(line)).length, imports.length, hint);
+      assert.deepEqual(lines.map((line) => EXPORT_LINE.exec(line)?.[1]).filter(Boolean).sort(), [...exports].sort(), hint);
+      // 걷어 낸 것이 classic script 로 읽혀야 테스트가 vm 에 올릴 수 있다
+      assert.doesNotThrow(() => new vm.Script(source(file), { filename: file }), hint);
+    }
+  });
+
+  test('다른 모듈의 최상위 이름은 import 해서만 쓴다', () => {
+    // define 은 선언·import 로 묶이지 않은 식별자만 바꾼다. 표식이 남으면 다른 모듈의 이름을 import 없이 쓴 것이다.
+    // export 를 빠뜨린 이름도 잡도록, export 한 이름만이 아니라 모든 모듈의 최상위 선언을 건다.
+    const MARK = '__BJH_NOT_IMPORTED_';
+    const names = MODULE_FILES.flatMap((file) => Array.from(read(file).matchAll(/^(?:export )?(?:async function|function|const|let|class) ([\w$]+)/gm), (match) => match[1]));
+    const define = Object.fromEntries(names.map((name) => [name, MARK + name]));
+    for (const file of MODULE_FILES) {
+      const { code } = esbuild.transformSync(read(file), { define, logLevel: 'silent' });
+      const missing = [...new Set(code.match(new RegExp(`${MARK}[\\w$]+`, 'g')) || [])].map((name) => name.slice(MARK.length));
+      assert.deepEqual(missing, [], `${file}: import 없이 쓴다`);
     }
   });
 });
 
 // 아래 소스 가드는 행동 테스트(githubCommit·solutionVersions·uploadFlow)가 태우지 않는 전체 업로드 경로까지 막는다.
 describe('업로드 소스 가드', () => {
-  const uploadFiles = ['scripts/upload.js', ...['baekjoon', 'programmers', 'swexpertacademy', 'jungol', 'doj'].map((dir) => `scripts/${dir}/uploadfunctions.js`)];
+  const platforms = ['baekjoon', 'programmers', 'swexpertacademy', 'jungol', 'doj'];
+  const uploadFiles = ['scripts/upload.js', ...platforms.map((dir) => `scripts/${dir}/uploadfunctions.js`)];
   // 커밋을 직접 만드는 파일. 프로그래머스·정올·DOJ 의 uploadfunctions.js 는 upload.js 의 upload · uploadAllSolved 만 부른다.
   const committingFiles = ['scripts/upload.js', 'scripts/baekjoon/uploadfunctions.js', 'scripts/swexpertacademy/uploadfunctions.js'];
 
@@ -135,6 +217,13 @@ describe('업로드 소스 가드', () => {
       assert.match(upload, new RegExp(`\\b(?:const|let)\\s+${name}\\b`), `${name} 선언이 없다`);
       const bare = upload.split('\n').filter((line) => new RegExp(`^\\s*${name}\\s*=[^=]`).test(line));
       assert.deepEqual(bare, [], `선언 없이 ${name} 에 대입한다`);
+    }
+  });
+
+  test('전체 업로드 버튼에는 진입 파일이 그 플랫폼의 uploadAllSolvedProblem 을 넘긴다', () => {
+    // 버튼(util.js)은 uploadfunctions.js 를 import 하지 않는다. 인자를 빠뜨리면 버튼을 눌렀을 때에야 TypeError 가 난다.
+    for (const dir of ['baekjoon', 'programmers', 'swexpertacademy']) {
+      assert.match(codeOf(`scripts/${dir}/${dir}.js`), /insertUploadAllButton\(uploadAllSolvedProblem\)/, dir);
     }
   });
 });

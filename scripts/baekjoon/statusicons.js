@@ -1,3 +1,8 @@
+import { isNull } from '../util.js';
+import { getStats, getHook, updateLocalStorageStats } from '../storage.js';
+import { extractUploadedProblemIds } from '../upload.js';
+import { checkEnable } from '../enable.js';
+
 /**
  * 백준 페이지에서 이미 GitHub에 업로드된 문제 옆에 체크 아이콘을 표시합니다.
  */

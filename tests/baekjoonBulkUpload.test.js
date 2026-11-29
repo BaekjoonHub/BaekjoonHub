@@ -11,15 +11,14 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
+const { source, evaluate } = require('./helpers/source.js');
 
-const { normalizePath } = require('../scripts/utils/pathNormalize.js');
+const { normalizePath } = evaluate(['scripts/utils/pathNormalize.js'], ['normalizePath']);
 
-const ROOT = path.join(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const read = (file) => source(file);
 const SOURCE = 'print(sum(map(int, input().split())))';
 const BLOCKED = '<!doctype html><meta charset="utf-8"><meta name=viewport content="width=device-width, initial-scale=1"><title>403</title>403 Forbidden';
 /** 밀린 마이크로태스크와 저장소 콜백이 끝나기를 기다린다. */

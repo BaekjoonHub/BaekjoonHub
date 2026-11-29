@@ -1,3 +1,7 @@
+import { isNull, convertSingleCharToDoubleChar, solvedTierName, getDateString } from '../util.js';
+import { buildDirectory } from '../storage.js';
+import { jungolLanguage } from './variables.js';
+
 /*
   정올의 제출 상세를 읽어 업로드할 데이터로 만드는 함수의 모음입니다.
   코드와 채점 결과는 화면이 아니라 제출 상세 페이지의 HTML 에서 읽습니다. 화면의 에디터는 보이는 줄만 DOM 에 두고,
@@ -144,7 +148,7 @@ function readSvelteKitData(html) {
  * @param {boolean} [prefix=false] - true 면 key 로 시작하는 이름을 찾는다 (질의가 붙는 '$/submission?…')
  * @returns {any} 없으면 undefined
  */
-function findLoaded(node, key, prefix = false) {
+export function findLoaded(node, key, prefix = false) {
   if (isNull(node) || typeof node !== 'object') return undefined;
   const own = Object.keys(node).find((name) => (prefix ? name.startsWith(key) : name === key));
   if (own !== undefined) return node[own];
@@ -160,7 +164,7 @@ function findLoaded(node, key, prefix = false) {
  * @param {string} path - 받을 주소 (같은 출처)
  * @returns {Promise<Array>} kit.start 에 넘긴 data 배열
  */
-async function fetchLoaded(path) {
+export async function fetchLoaded(path) {
   const response = await fetch(path);
   if (!response.ok) throw new Error(`정올 페이지를 받지 못했습니다 (${response.status})`);
   const nodes = readSvelteKitData(await response.text());
@@ -175,7 +179,7 @@ async function fetchLoaded(path) {
  * @param {object} detail - 제출 상세 ($/submission/번호 의 data)
  * @returns {Promise<({problemId, directory, message, fileName, readme, code}|null)>} 코드를 볼 수 없는 제출이면 null
  */
-async function makeData(detail) {
+export async function makeData(detail) {
   /* 코드를 볼 수 없는 제출은 source 가 파일 목록이 아니라 안내 문구(문자열)다 */
   const code = detail.source?.[0]?.source;
   if (typeof code !== 'string' || isNull(detail.problemInfo)) return null;

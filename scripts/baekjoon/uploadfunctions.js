@@ -1,10 +1,17 @@
+import { isEmpty, isNull, solvedTierName } from '../util.js';
+import { GitHub } from '../Github.js';
+import { Toast } from '../toast.js';
+import { getToken, getHook, recordUploadInStats } from '../storage.js';
+import { uploadWithSavedAuth, upload, uploadAllSolved, samplesToFileEntries } from '../upload.js';
+import { findUsername, findUniqueResultTableListByUsername, findDataOfSubmission, parseProblemDescription, getSolvedACById, buildBojDirectory } from './parsing.js';
+
 /**
  * 맞은 풀이 하나를 GitHub 에 올립니다. (uploadWithSavedAuth · upload: scripts/upload.js)
  * 토큰 만료와 GitHub 요청 한도 초과는 토스트로 알린다.
  * @param {object} bojData - 파싱 결과 { code, readme, directory, fileName, message, samples }
  * @param {function} cb - 업로드 뒤 완료 표시 콜백 (branches, directory)
  */
-async function uploadOneSolveProblemOnGit(bojData, cb) {
+export async function uploadOneSolveProblemOnGit(bojData, cb) {
   try {
     return await uploadWithSavedAuth(upload, bojData, cb, () => {
       if (typeof Toast !== 'undefined') Toast.raiseToast('GitHub 토큰이 만료되었습니다. BaekjoonHub 설정에서 토큰을 새로고침해주세요.');
@@ -19,7 +26,7 @@ async function uploadOneSolveProblemOnGit(bojData, cb) {
  * 프로필 페이지에서 맞은 문제 전체를 GitHub에 일괄 업로드합니다. (uploadAllSolved: scripts/upload.js)
  * 받은 문제 설명·제출 코드는 캐시(scripts/baekjoon/storage.js)에 남아, 멈추거나 실패한 뒤 다시 해도 새로 요청하지 않는다.
  */
-function uploadAllSolvedProblem() {
+export function uploadAllSolvedProblem() {
   return uploadAllSolved({
     folder: '백준',
     zipName: 'baekjoon',
@@ -37,7 +44,7 @@ function uploadAllSolvedProblem() {
   });
 }
 
-async function uploadExamplesFromProblemPage(samples) {
+export async function uploadExamplesFromProblemPage(samples) {
   const token = await getToken();
   const hook = await getHook();
   if (isNull(token) || isNull(hook)) {

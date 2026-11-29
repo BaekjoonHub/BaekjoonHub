@@ -1,9 +1,16 @@
+import { isNull, isEmpty, filter, preProcessEmptyObj, convertSingleCharToDoubleChar, parseNumberFromString, getDateString, unescapeHtml, log, solvedTierName } from '../util.js';
+import { buildDirectory } from '../storage.js';
+import { multiloader, updateMultiLoader } from '../upload.js';
+import { RESULT_CATEGORY, getLanguageExtension } from './variables.js';
+import { updateProblemsFromStats, getProblemFromStats, getSubmitCodeFromStats, updateSubmitCodeFromStats, getSolvedACFromStats, updateSolvedACFromStats } from './storage.js';
+import { convertResultTableHeader, convertImageTagAbsoluteURL, selectBestSubmissionList } from './util.js';
+
 /*
   문제가 맞았다면 문제 관련 데이터를 파싱하는 함수의 모음입니다.
   모든 해당 파일의 모든 함수는 findData()를 통해 호출됩니다.
 */
 
-function parseSampleData(doc = document) {
+export function parseSampleData(doc = document) {
   const samples = [];
   let i = 1;
   while (true) {
@@ -31,7 +38,7 @@ function parseSampleData(doc = document) {
   - 파일명: fileName
   - Readme 내용 : readme
 */
-async function findData(data) {
+export async function findData(data) {
   try {
     if (isNull(data)) {
       let table = findFromResultTable();
@@ -57,7 +64,7 @@ async function findData(data) {
  * @param {object} data - 제출 목록의 한 줄 { problemId, submissionId, language, … }
  * @returns {Promise<object>} data 에 문제 정보와 { directory, fileName, message, readme, code, samples } 를 더한 것
  */
-async function findDataOfSubmission(data) {
+export async function findDataOfSubmission(data) {
   if (isNaN(Number(data.problemId)) || Number(data.problemId) < 1000) throw new Error(`정책상 대회 문제는 업로드 되지 않습니다. 대회 문제가 아니라고 판단된다면 이슈로 남겨주시길 바랍니다.\n문제 ID: ${data.problemId}`);
   const info = await findProblemInfoAndSubmissionCode(data.problemId, data.submissionId);
   if (isNull(info)) throw new Error('제출 번호를 찾지 못했습니다.');
@@ -75,7 +82,7 @@ async function findDataOfSubmission(data) {
  * @param {string} language - 언어별 정리와 템플릿의 ${language} 에 쓴다. 예제 업로드는 언어를 몰라 ''
  * @returns {Promise<string>}
  */
-function buildBojDirectory(problemId, title, level, language) {
+export function buildBojDirectory(problemId, title, level, language) {
   const tier = level.replace(/ .*/, '');
   const safeTitle = convertSingleCharToDoubleChar(title);
   return buildDirectory('baekjoon', {
@@ -140,7 +147,7 @@ async function makeDetailMessageAndReadme(data) {
 /*
   현재 로그인된 유저를 파싱합니다.
 */
-function findUsername() {
+export function findUsername() {
   const el = document.querySelector('a.username');
   if (isNull(el)) return null;
   const username = el?.innerText?.trim();
@@ -151,7 +158,7 @@ function findUsername() {
 /*
   유저 정보 페이지에서 유저 이름을 파싱합니다.
 */
-function findUsernameOnUserInfoPage() {
+export function findUsernameOnUserInfoPage() {
   const el = document.querySelector('div.page-header > h1');
   if (isNull(el)) return null;
   const username = el.textContent.trim();
@@ -162,7 +169,7 @@ function findUsernameOnUserInfoPage() {
 /*
   결과 테이블의 존재 여부를 확인합니다.
 */
-function isExistResultTable() {
+export function isExistResultTable() {
   return document.getElementById('status-table') !== null;
 }
 
@@ -224,7 +231,7 @@ function parsingResultTableList(doc) {
     - 문제번호: problemId
     - 해당html요소 : element
 */
-function findFromResultTable() {
+export function findFromResultTable() {
   if (!isExistResultTable()) {
     log('Result table not found');
   }
@@ -244,7 +251,7 @@ function findFromResultTable() {
     - 커밋 메시지: message 
     - 백준 문제 카테고리: category
 */
-function parseProblemDescription(doc = document) {
+export function parseProblemDescription(doc = document) {
   const descEl = doc.getElementById('problem_description');
   if (isNull(descEl)) return {};
   convertImageTagAbsoluteURL(descEl); //이미지에 상대 경로가 있을 수 있으므로 이미지 경로를 절대 경로로 전환 합니다.
@@ -349,7 +356,7 @@ async function getSubmitCodeById(submissionId) {
   return code;
 }
 
-async function getSolvedACById(problemId) {
+export async function getSolvedACById(problemId) {
   let jsonData = await getSolvedACFromStats(problemId);
   if (isNull(jsonData)) {
     jsonData = await fetchSolvedACById(problemId);
@@ -394,7 +401,7 @@ async function findProblemInfoAndSubmissionCode(problemId, submissionId) {
  * @param username: 백준 아이디
  * @returns Promise<Array<Object>>
  */
-async function findUniqueResultTableListByUsername(username) {
+export async function findUniqueResultTableListByUsername(username) {
   return selectBestSubmissionList(await findResultTableListByUsername(username));
 }
 

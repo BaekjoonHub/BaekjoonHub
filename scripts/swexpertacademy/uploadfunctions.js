@@ -1,9 +1,17 @@
+import { isNull } from '../util.js';
+import { GitHub, GitHubApiError } from '../Github.js';
+import { prepareSolutionItems } from '../utils/solutionVersions.js';
+import { getStats, recordUploadInStats, saveStats } from '../storage.js';
+import { uploadWithSavedAuth, uploadAllSolved } from '../upload.js';
+import { markUploadFailedCSS } from './util.js';
+import { findAllSolvedProblemsSWEA, fetchSWEASubmissionCode } from './parsing.js';
+
 /**
  * 맞은 풀이 하나를 GitHub 에 올립니다. (uploadWithSavedAuth: scripts/upload.js)
  * @param {object} bojData - 파싱 결과 { code, readme, directory, fileName, message }
  * @param {function} cb - 업로드 뒤 완료 표시 콜백 (branches, directory)
  */
-async function uploadOneSolveProblemOnGit(bojData, cb) {
+export async function uploadOneSolveProblemOnGit(bojData, cb) {
   // 토큰 만료는 확정된 실패이므로 20초 워치독을 기다리지 않고 즉시 실패 아이콘을 표시한다.
   return uploadWithSavedAuth(uploadSWEA, bojData, cb, () => markUploadFailedCSS());
 }
@@ -63,7 +71,7 @@ async function uploadSWEA(token, hook, { code, readme, directory, fileName, mess
 /**
  * SWEA에서 맞은 문제 전체를 GitHub에 일괄 업로드합니다. (uploadAllSolved: scripts/upload.js)
  */
-function uploadAllSolvedProblem() {
+export function uploadAllSolvedProblem() {
   return uploadAllSolved({
     folder: 'SWEA',
     zipName: 'swexpertacademy',

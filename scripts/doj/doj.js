@@ -1,3 +1,12 @@
+import { isNull, log, isNotEmpty, uploadFailureReason } from '../util.js';
+import { Toast, ToastType } from '../toast.js';
+import { getToken, getHook } from '../storage.js';
+import { uploadUnlessSame } from '../upload.js';
+import { checkEnable } from '../enable.js';
+import { DOJ_JUDGING } from './variables.js';
+import { pickUploads, isFresh, findDojCode, makeData } from './parsing.js';
+import { uploadOneSolveProblemOnGit } from './uploadfunctions.js';
+
 /*
   DOJ 는 제출하면 내 제출 목록(/<언어>/submissions)으로 옮겨 가고, 채점 결과가 나오면 window 에 doj:submissions-updated 이벤트를 낸다.
   그 두 때에 내 제출 목록을 받아, 방금 맞은 풀이를 GitHub 에 올린다.

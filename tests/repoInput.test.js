@@ -2,8 +2,9 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { evaluate } = require('./helpers/source.js');
 
-const { parseRepoInput } = require('../scripts/utils/repoInput.js');
+const { parseRepoInput } = evaluate(['scripts/utils/repoInput.js'], ['parseRepoInput']);
 
 test('GitHub 주소, owner/repo, 이름만 입력한 경우를 owner/repo 로 바꾼다', () => {
   const cases = [

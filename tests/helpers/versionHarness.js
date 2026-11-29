@@ -6,14 +6,12 @@
 // - loadPlatform: 실제 util.js·Github.js·storage.js·solutionVersions.js 와 플랫폼의 uploadfunctions.js·메인 스크립트를
 //   한 vm 에 로드한다. DOM 에 닿는 함수(완료 표시 등)와 파싱만 스텁이다.
 
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
+const { source, evaluate } = require('./source.js');
 
-const { normalizePath } = require('../../scripts/utils/pathNormalize.js');
+const { normalizePath } = evaluate(['scripts/utils/pathNormalize.js'], ['normalizePath']);
 
-const ROOT = path.join(__dirname, '..', '..');
 const HOOK = 'tester/algorithm';
 const VERSION = '1.4.22';
 
@@ -193,7 +191,7 @@ function loadPlatform(server, platform, { keep = false, stats = undefined } = {}
   vm.createContext(sandbox);
   const files = ['library/sha1.min.js', 'scripts/util.js', 'scripts/Github.js', 'scripts/storage.js', 'scripts/upload.js', 'scripts/utils/solutionVersions.js',
     `scripts/${info.dir}/uploadfunctions.js`, `scripts/${info.dir}/${info.main}`];
-  for (const file of files) vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), sandbox, { filename: file });
+  for (const file of files) vm.runInContext(source(file), sandbox, { filename: file });
   return { sandbox, store, calls };
 }
 

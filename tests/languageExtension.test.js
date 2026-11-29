@@ -5,9 +5,10 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { evaluate } = require('./helpers/source.js');
 
-const { resolveLanguageExtension, extensionFromFileLabel } = require('../scripts/utils/languageExtension.js');
-const { languages: sweaLanguages } = require('../scripts/swexpertacademy/variables.js');
+const { resolveLanguageExtension, extensionFromFileLabel } = evaluate(['scripts/utils/languageExtension.js'], ['resolveLanguageExtension', 'extensionFromFileLabel']);
+const { languages: sweaLanguages } = evaluate(['scripts/swexpertacademy/variables.js'], ['languages']);
 
 test('resolveLanguageExtension: 버전·공백·대소문자를 걷어 내고 맵에 정확히 있는 언어만 해석하며, 그 밖에는 txt 다', () => {
   const map = { c: 'c', 'c++': 'cc', java: 'java', python: 'py', r: 'r' };

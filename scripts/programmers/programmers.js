@@ -1,3 +1,11 @@
+import { log, isNull, isNotEmpty } from '../util.js';
+import { prepareUploadAllPage, uploadUnlessSame } from '../upload.js';
+import { checkEnable } from '../enable.js';
+import { uploadState } from './variables.js';
+import { insertUploadAllButton, startUpload, markUploadFailedCSS, startUploadCountDown, markUploadedCSS } from './util.js';
+import { parseData } from './parsing.js';
+import { uploadOneSolveProblemOnGit, uploadAllSolvedProblem } from './uploadfunctions.js';
+
 /*
   문제 제출 맞음 여부를 확인하는 함수
   2초마다 문제를 파싱하여 확인하고, 결과 모달이 닫히면 감지를 재무장해 재제출도 처리한다
@@ -28,7 +36,7 @@ if (currentUrl.includes('/learn/challenges')) {
       setTimeout(() => { observer.disconnect(); resolve(null); }, timeout);
     });
     await waitForElement('div.total div.bookmark');
-    insertUploadAllButton();
+    insertUploadAllButton(uploadAllSolvedProblem);
   })();
 }
 

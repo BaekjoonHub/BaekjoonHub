@@ -5,11 +5,9 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
+const { source } = require('./helpers/source.js');
 
-const ROOT = path.join(__dirname, '..');
 const WELCOME = 'chrome-extension://id/welcome.html';
 
 function loadBackground() {
@@ -29,7 +27,7 @@ function loadBackground() {
   };
   const sandbox = { console, chrome };
   vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'scripts/background.js'), 'utf8'), sandbox);
+  vm.runInContext(source('scripts/background.js'), sandbox);
   return { calls, listeners };
 }
 
@@ -83,7 +81,7 @@ function runAuthorize(href, pipe, tokenBody) {
     },
   };
   vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'scripts/authorize.js'), 'utf8'), sandbox);
+  vm.runInContext(source('scripts/authorize.js'), sandbox);
   return messages.map((m) => ({ ...m }));
 }
 
@@ -119,7 +117,7 @@ test('oauth2.js: 요청마다 새 state 를 파이프에 저장하고 같은 값
       chrome: { storage: { local: { set: (items, cb) => { sandbox.stored = { ...items }; cb(); } } } },
     };
     vm.createContext(sandbox);
-    vm.runInContext(`${fs.readFileSync(path.join(ROOT, 'scripts/oauth2.js'), 'utf8')}\noAuth2.begin(${selectAccount});`, sandbox);
+    vm.runInContext(`${source('scripts/oauth2.js')}\noAuth2.begin(${selectAccount});`, sandbox);
     return { pipe: sandbox.stored.pipe_baekjoonhub, url: new URL(sandbox.window.location.href) };
   };
   const first = run(false);

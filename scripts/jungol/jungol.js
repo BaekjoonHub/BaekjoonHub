@@ -1,3 +1,11 @@
+import { isNull, isNotEmpty, log, uploadFailureReason } from '../util.js';
+import { Toast, ToastType } from '../toast.js';
+import { getHook } from '../storage.js';
+import { uploadUnlessSame } from '../upload.js';
+import { checkEnable } from '../enable.js';
+import { findLoaded, makeData, fetchLoaded } from './parsing.js';
+import { uploadOneSolveProblemOnGit } from './uploadfunctions.js';
+
 /*
   정올 문제 페이지에서 제출하면 채점 결과 대화상자가 뜬다. 그 대화상자를 MutationObserver 로 바로 알아채고,
   2초 폴링은 옵저버가 놓친 경우(스크립트가 들어오기 전에 이미 떠 있던 대화상자 등)를 위해 둔다. (SWEA 와 같은 방식)

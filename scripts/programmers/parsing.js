@@ -1,3 +1,7 @@
+import { convertSingleCharToDoubleChar, getDateString, isNull } from '../util.js';
+import { extensionFromFileLabel } from '../utils/languageExtension.js';
+import { buildDirectory } from '../storage.js';
+
 /*
   문제가 맞았다면 문제 관련 데이터를 파싱하는 함수의 모음입니다.
   모든 해당 파일의 모든 함수는 parseData()를 통해 호출됩니다.
@@ -26,7 +30,7 @@ function reconstructFillBlankCode(node) {
   - readme : README.md에 작성할 내용
   - code : 소스코드 내용
 */
-async function parseData() {
+export async function parseData() {
   const lessonEl = document.querySelector('.lesson-content') || document.querySelector('[data-lesson-id]');
   const problemId = lessonEl.getAttribute('data-lesson-id');
   const level = lessonEl.getAttribute('data-challenge-level');
@@ -110,7 +114,7 @@ async function makeData(origin) {
 /**
  * 프로그래머스 풀이 목록 페이지에서 모든 풀이 완료된 문제를 파싱합니다.
  */
-async function findAllSolvedProblems() {
+export async function findAllSolvedProblems() {
   const problems = [];
   let page = 1;
   while (true) {
@@ -135,7 +139,7 @@ async function findAllSolvedProblems() {
 /**
  * 개별 문제 페이지에서 코드와 메타데이터를 가져옵니다. 가져오지 못하면 이유를 담아 throw 합니다(전체 업로드가 결과에 보여 준다).
  */
-async function fetchProblemCodeAndData(problemInfo) {
+export async function fetchProblemCodeAndData(problemInfo) {
   const { problemId, title, level } = problemInfo;
   const res = await fetch(`/learn/courses/30/lessons/${problemId}`);
   if (!res.ok) throw new Error(`프로그래머스 요청 실패 (${res.status})`);

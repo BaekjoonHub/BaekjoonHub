@@ -1,3 +1,8 @@
+import { isNull, getVersion, calculateBlobSHA, log } from './util.js';
+import { GitHub, GitHubApiError, GitHubTimeoutError } from './Github.js';
+import { normalizePath, normalizeLanguageName } from './utils/pathNormalize.js';
+import { runLanguageFolderMigrationIfNeeded } from './utils/languageMigration.js';
+
 /* 예전 버전이 chrome.storage.sync 에 둔 값을 local 로 한 번 옮긴다 (옮겼으면 isSync 가 true) */
 chrome.storage.local.get('isSync', (data) => {
   const keys = ['BaekjoonHub_token', 'BaekjoonHub_username', 'pipe_baekjoonhub', 'stats', 'BaekjoonHub_hook', 'mode_type'];
@@ -29,7 +34,7 @@ getStats().then((stats) => {
  * Chrome의 Local StorageArea에서 개체 가져오기
  * @param {string} key
  */
-async function getObjectFromLocalStorage(key) {
+export async function getObjectFromLocalStorage(key) {
   return new Promise((resolve, reject) => {
     try {
       chrome.storage.local.get(key, function(value) {
@@ -46,7 +51,7 @@ async function getObjectFromLocalStorage(key) {
  * Chrome의 Local StorageArea에 개체 저장
  * @param {*} obj
  */
-async function saveObjectInLocalStorage(obj) {
+export async function saveObjectInLocalStorage(obj) {
   return new Promise((resolve, reject) => {
     try {
       chrome.storage.local.set(obj, function() {
@@ -58,33 +63,33 @@ async function saveObjectInLocalStorage(obj) {
   });
 }
 
-async function getToken() {
+export async function getToken() {
   return await getObjectFromLocalStorage('BaekjoonHub_token');
 }
 
-async function getStats() {
+export async function getStats() {
   return await getObjectFromLocalStorage('stats');
 }
 
-async function getHook() {
+export async function getHook() {
   return await getObjectFromLocalStorage('BaekjoonHub_hook');
 }
 
 /** 디렉토리 정리 방식(welcome.html 의 업로드 설정): 'language' 면 언어별, 그 밖에는 플랫폼별 */
-async function getOrgOption() {
+export async function getOrgOption() {
   return getObjectFromLocalStorage('BaekjoonHub_OrgOption');
 }
 
-async function getSaveExamplesOption() {
+export async function getSaveExamplesOption() {
   return (await getObjectFromLocalStorage('bjhSaveExamples')) === true;
 }
 
 /** 같은 문제를 다시 풀었을 때 서로 다른 풀이를 번호 붙은 파일로 모두 남길지 (기본 꺼짐). 규칙은 utils/solutionVersions.js */
-async function getKeepSolutionVersionsOption() {
+export async function getKeepSolutionVersionsOption() {
   return (await getObjectFromLocalStorage('bjhKeepSolutionVersions')) === true;
 }
 
-async function saveStats(stats) {
+export async function saveStats(stats) {
   return await saveObjectInLocalStorage({ stats });
 }
 
@@ -145,7 +150,7 @@ function recordTreeItemsInStats(submission, hook, treeItems) {
  * @param {Array<{path: string, type?: string, sha?: string, content?: string}>} treeItems - 커밋한 tree 항목
  * @returns {Promise<object>} 저장한 stats
  */
-async function recordUploadInStats(hook, branch, treeItems) {
+export async function recordUploadInStats(hook, branch, treeItems) {
   return updateStats((stats) => {
     if (isNull(stats.submission)) stats.submission = {};
     if (isNull(stats.branches)) stats.branches = {};
@@ -163,7 +168,7 @@ let statsUpdating = Promise.resolve();
  * @param {function(object): (void|Promise<void>)} change
  * @returns {Promise<object>} 저장한 stats
  */
-function updateStats(change) {
+export function updateStats(change) {
   const run = statsUpdating.then(async () => {
     const stats = (await getStats()) || {};
     await change(stats);
@@ -179,7 +184,7 @@ function updateStats(change) {
  * @param {string} path - path to file
  * @returns {Promise<string>} - sha of file
  */
-async function getStatsSHAfromPath(path) {
+export async function getStatsSHAfromPath(path) {
   const stats = await getStats();
   return getObjectDatafromPath(stats.submission, path);
 }
@@ -214,7 +219,7 @@ function getObjectDatafromPath(obj, path) {
  *   (실패하면 기록하지 않아 다음 업로드에서 다시 재구축한다)
  * @returns {Promise<object>} 저장한 stats
  */
-async function updateLocalStorageStats({ version = null } = {}) {
+export async function updateLocalStorageStats({ version = null } = {}) {
   const hook = await getHook();
   const token = await getToken();
   // 연결된 레포나 토큰이 없으면 읽을 것이 없다. 요청을 보내지 않고, 버전도 기록하지 않아 연결한 뒤 재구축한다.
@@ -323,7 +328,7 @@ async function getDirectoryTemplate(platform) {
   return await getObjectFromLocalStorage(key);
 }
 
-async function buildDirectory(platform, variables) {
+export async function buildDirectory(platform, variables) {
   // 언어 폴더명 표준화(#346): 플랫폼별 원시 표기(Python3/PyPy3 등)를 'Python' 으로 통일.
   // 템플릿의 ${language} 와 언어별 정리(getDirNameByOrgOption) 두 분기 모두에 적용된다.
   if (typeof variables.language === 'string') {

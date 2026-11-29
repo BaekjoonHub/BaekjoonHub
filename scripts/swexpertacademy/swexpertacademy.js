@@ -1,3 +1,12 @@
+import { isNull, log, isNotEmpty } from '../util.js';
+import { Toast } from '../toast.js';
+import { getStats, getHook, getToken } from '../storage.js';
+import { prepareUploadAllPage, uploadUnlessSame } from '../upload.js';
+import { checkEnable } from '../enable.js';
+import { insertUploadAllButton, markUploadFailedCSS, getNickname, startUpload, markUploadedCSS } from './util.js';
+import { parseData, parseCode } from './parsing.js';
+import { uploadOneSolveProblemOnGit, uploadAllSolvedProblem } from './uploadfunctions.js';
+
 /*
   문제 제출 맞음 여부를 확인하는 함수
   MutationObserver로 결과 팝업을 즉시 감지하고, 2초 폴링은 fallback으로 유지
@@ -29,7 +38,7 @@ if (currentUrl.includes('/main/solvingProblem/solvingProblem.do')) {
 if (currentUrl.includes('/main/userpage/code/userCode.do')) {
   (async () => {
     if (!(await prepareUploadAllPage())) return;
-    insertUploadAllButton();
+    insertUploadAllButton(uploadAllSolvedProblem);
   })();
 }
 

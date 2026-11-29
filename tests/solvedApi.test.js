@@ -10,6 +10,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { source } = require('./helpers/source.js');
 
 const ROOT = path.join(__dirname, '..');
 const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
@@ -49,7 +50,7 @@ function loadBackground(responses) {
     },
   };
   vm.createContext(sandbox);
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'scripts/background.js'), 'utf8'), sandbox, { filename: 'scripts/background.js' });
+  vm.runInContext(source('scripts/background.js'), sandbox, { filename: 'scripts/background.js' });
   return { sandbox, requests };
 }
 
