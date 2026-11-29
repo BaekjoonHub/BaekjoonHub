@@ -55,6 +55,20 @@ test('이미 올린 문제 번호는 플랫폼 폴더가 레포 바로 아래에
   assert.deepEqual([ids('백준', 'tester/other'), ids('백준', 'tester'), ids('백준', null)], [[], [], []]);
 });
 
+test('이미 올린 문제 번호는 템플릿이 플랫폼 폴더 아래에 더한 폴더(언어·레벨) 안에서도 찾고, 문제 폴더 안으로는 내려가지 않는다 (#407)', () => {
+  const context = vm.createContext({ isNull: (v) => v === null || v === undefined });
+  vm.runInContext(source('scripts/uploadAll.js'), context, { filename: 'uploadAll.js' });
+  const blockedSha = '178a959522ce55eb27b5a8734133a7d4beed8b6e';
+  const stats = { submission: { tester: { repo: {
+    백준: { Python: { '1000.A+B': { 'A+B.py': 'sha' } }, 'C#': { '1001.A-B': { 'A-B.cs': 'sha' }, Gold: { '1002.C': { 'C.cs': blockedSha } } }, '2000.깊은': { '3000.안쪽': {} } },
+    프로그래머스: { 'README.md': 'sha' },
+  } } } };
+  const ids = (platform, blocked) => [...context.extractUploadedProblemIds(stats, 'tester/repo', platform, blocked)].sort();
+  assert.deepEqual(ids('백준'), ['1000', '1001', '2000']);
+  assert.deepEqual(ids('백준', true), ['1002']);
+  assert.deepEqual(ids('프로그래머스'), []);
+});
+
 test('문제 페이지 상단 탭에는 아이콘을 붙이지 않고, 본문의 업로드한 문제 링크에만 붙인다', async () => {
   const html = fs.readFileSync(path.join(__dirname, 'fixtures/boj/problem-1000.html'), 'utf8') + EXTRA;
   const document = fakeDocument(html);
