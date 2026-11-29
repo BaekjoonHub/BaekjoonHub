@@ -33,6 +33,33 @@ function updateObjectDatafromPath(obj, path, data) {
 }
 
 /**
+ * 문제 폴더의 캐시 키입니다. 파일 경로와 같은 정규화를 거치므로 레벨·티어·공백 표기가 달라도 같은 문제의 폴더는 같은 키가 된다.
+ * @param {string} hook - 'owner/repo'
+ * @param {string} directory - 레포 안의 폴더 경로
+ * @returns {string}
+ */
+function folderKey(hook, directory) {
+  return normalizePath(`${hook}/${directory}/_`).slice(0, -2);
+}
+
+/** 파일이 있는 실제 폴더를 folders(정규화한 폴더 키 → 실제 폴더 경로)에 기록한다. 다시 올릴 때 폴더가 바뀌었는지 알아내는 근거다(#415). */
+function recordFolder(folders, hook, path) {
+  const slash = path.lastIndexOf('/');
+  if (slash > 0) folders[folderKey(hook, path.slice(0, slash))] = path.slice(0, slash);
+}
+
+/**
+ * 캐시에 기록된 이 문제의 실제 폴더 경로입니다. 기록이 없거나(옛 캐시) 지금 폴더와 같으면 null.
+ * @param {string} hook - 'owner/repo'
+ * @param {string} directory - 이번에 올릴 폴더
+ * @returns {Promise<string|null>}
+ */
+export async function getMovedFromFolder(hook, directory) {
+  const recorded = (await getStats())?.folders?.[folderKey(hook, directory)];
+  return typeof recorded === 'string' && recorded !== directory ? recorded : null;
+}
+
+/**
  * createTree 에 넘긴 tree 항목으로 submission 캐시를 갱신합니다.
  *
  * createTree 응답의 `tree` 는 base_tree 와 합쳐진 새 트리의 "루트 한 단계" 목록이다
@@ -44,14 +71,16 @@ function updateObjectDatafromPath(obj, path, data) {
  * @param {object} submission - stats.submission
  * @param {string} hook - 'owner/repo'
  * @param {Array<{path: string, type?: string, sha?: string, content?: string}>} treeItems - createTree 에 넘긴 항목
+ * @param {object} [folders] - stats.folders. 주면 올린 파일의 실제 폴더도 기록한다
  */
-function recordTreeItemsInStats(submission, hook, treeItems) {
+function recordTreeItemsInStats(submission, hook, treeItems, folders) {
   treeItems.forEach((item) => {
     if (!isNull(item.type) && item.type !== 'blob') return;
     let sha = item.sha;
     if (isNull(sha) && typeof item.content === 'string') sha = calculateBlobSHA(item.content);
     if (isNull(sha)) return;
     updateObjectDatafromPath(submission, `${hook}/${item.path}`, sha);
+    if (folders) recordFolder(folders, hook, item.path);
   });
 }
 
@@ -69,7 +98,8 @@ export async function recordUploadInStats(hook, branch, treeItems) {
     if (isNull(stats.submission)) stats.submission = {};
     if (isNull(stats.branches)) stats.branches = {};
     if (!isNull(branch)) stats.branches[hook] = branch;
-    recordTreeItemsInStats(stats.submission, hook, treeItems);
+    if (isNull(stats.folders)) stats.folders = {};
+    recordTreeItemsInStats(stats.submission, hook, treeItems, stats.folders);
   });
 }
 
@@ -133,7 +163,9 @@ export async function updateLocalStorageStats({ version = null } = {}) {
     log('language folder migration failed (will retry on next stats rebuild)', e);
   }
   // 트리 조회 직전의 캐시. 조회 뒤 달라진 항목이 다른 탭의 기록이다.
-  const before = flattenSubmission((await getStats())?.submission);
+  const beforeStats = await getStats();
+  const before = flattenSubmission(beforeStats?.submission);
+  const beforeFolders = beforeStats?.folders || {};
   let tree_items = null; // null: 트리를 읽지 못함
   try {
     const tree = await git.getTree();
@@ -158,13 +190,19 @@ export async function updateLocalStorageStats({ version = null } = {}) {
   if (!isNull(tree_items)) {
     // GitHub tree 기반으로 submission 캐시를 재구축 (삭제된 파일 정리)
     const rebuilt = {};
+    const rebuiltFolders = {};
     tree_items.forEach((item) => {
       updateObjectDatafromPath(rebuilt, `${hook}/${item.path}`, item.sha);
+      recordFolder(rebuiltFolders, hook, item.path);
     });
     flattenSubmission(stats.submission).forEach((sha, path) => {
       if (before.get(path) !== sha) updateObjectDatafromPath(rebuilt, path, sha);
     });
+    Object.entries(stats.folders || {}).forEach(([key, folder]) => {
+      if (beforeFolders[key] !== folder) rebuiltFolders[key] = folder;
+    });
     stats.submission = rebuilt;
+    stats.folders = rebuiltFolders;
     if (!isNull(version)) stats.version = version;
   }
   if (!isNull(default_branch)) stats.branches[hook] = default_branch;

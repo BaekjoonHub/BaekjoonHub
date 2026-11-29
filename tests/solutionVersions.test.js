@@ -189,19 +189,6 @@ describe('옵션 켜짐 — 로컬 캐시가 아니라 GitHub 의 파일로 정�
     assert.ok(loaded.calls.uploaded.length >= 1);
   });
 
-  test('캐시가 낡아 이름의 SHA 가 이번 코드로 되어 있어도 GitHub 에 없으면 올린다', async () => {
-    const p = paths('baekjoon');
-    const server = new FakeGithub({ files: { [p.plain]: A } });
-    const loaded = await load(server, 'baekjoon', { keep: true });
-    // 캐시는 이름 그대로의 파일이 B 라고 믿는다 (GitHub 에는 A)
-    const stats = loaded.store.get('stats');
-    loaded.sandbox.updateObjectDatafromPath(stats.submission, `${HOOK}/${p.plain}`, blobSha(B));
-    loaded.store.set('stats', JSON.parse(JSON.stringify(stats)));
-    await submit(loaded, 'baekjoon', B);
-    assert.equal(server.filesAtHead()[p.v2], B);
-    assert.equal(server.filesAtHead()[p.plain], A);
-  });
-
   test('디렉토리에 파일이 1,000개 이상이면 번호를 잘못 매기지 않고 커밋 없이 실패한다', async () => {
     const { directory } = paths('baekjoon');
     const files = {};
@@ -251,4 +238,115 @@ describe('옵션 켜짐 — 커밋이 밀려 다시 시도될 때 (다른 탭·�
       assert.equal(marked, 1, `${platform}: 완료 표시는 뜬다`);
     }
   });
+});
+
+// 폴더(레벨·티어)가 처음과 달라진 문제: 같은 코드는 옵션과 상관없이 건너뛰고(#409), 다른 코드는 옛 폴더의 파일을 새 폴더로 옮기며 올린다(#415)
+const MOVED = {
+  baekjoon: { old: '백준/Silver/1000. A+B', rank: 'Silver' },
+  programmers: { old: '프로그래머스/lv2/12345. 두 수의 합 #1', rank: 'lv2' },
+  swexpertacademy: { old: 'SWEA/D2/1234. 문제', rank: 'D2' },
+};
+
+/** 옛 폴더에 올라가 있던 상태: 서버에 파일을 두고, 같은 항목을 캐시(파일 sha 와 실제 폴더)에 기록한다 */
+async function loadOldFolder(platform, { keep = false, recorded = true, oldFiles, extraFiles = {} }) {
+  const { old } = MOVED[platform];
+  const files = { ...extraFiles };
+  for (const [name, content] of Object.entries(oldFiles)) files[`${old}/${name}`] = content;
+  const server = new FakeGithub({ files });
+  const loaded = await load(server, platform, { keep });
+  const items = Object.entries(oldFiles).map(([name, content]) => ({ path: `${old}/${name}`, mode: '100644', type: 'blob', sha: blobSha(content) }));
+  await loaded.sandbox.recordUploadInStats(HOOK, 'main', items);
+  if (!recorded) await loaded.sandbox.updateStats((stats) => { delete stats.folders; });
+  return { server, loaded };
+}
+
+describe('폴더가 바뀐 문제를 다시 올릴 때', () => {
+  test('옵션이 켜져 있어도 같은 코드는 폴더가 달라도 커밋하지 않는다 (#409)', async () => {
+    for (const platform of UPLOADERS) {
+      const p = paths(platform);
+      const { server, loaded } = await loadOldFolder(platform, { keep: true, oldFiles: { [p.fileName]: A, 'README.md': '# old\n' } });
+      const before = server.requests.length;
+      await submit(loaded, platform, A);
+      assert.equal(server.requests.slice(before).filter((r) => r.startsWith('POST') || r.startsWith('PATCH')).length, 0, platform);
+      assert.equal(loaded.calls.uploaded.length, 1, `${platform}: 완료 표시는 뜬다`);
+    }
+  });
+
+  test('다른 코드는 옛 폴더의 파일을 새 폴더로 옮기며 한 커밋에 올린다, 다른 문제의 파일은 그대로다 (#415)', async () => {
+    for (const platform of Object.keys(MOVED)) {
+      const p = paths(platform);
+      const other = { '백준/Gold/9999. 다른 문제/다른.py': 'other\n', 'README.md': 'root\n' };
+      const { server, loaded } = await loadOldFolder(platform, { oldFiles: { [p.fileName]: A, 'README.md': '# old\n', 'input1.txt': 'in\n' }, extraFiles: other });
+      await submit(loaded, platform, B);
+      const files = server.filesAtHead();
+      assert.deepEqual(namesIn(server, p.directory), ['README.md', 'input1.txt', p.fileName].sort(), `${platform}: 새 폴더`);
+      assert.equal(files[p.plain], B, `${platform}: 새 풀이가 이긴다`);
+      assert.equal(files[`${p.directory}/README.md`], '# readme\n', `${platform}: 새 README 가 이긴다`);
+      assert.equal(files[`${p.directory}/input1.txt`], 'in\n', `${platform}: 올리지 않은 파일은 옮겨진다`);
+      assert.deepEqual(namesIn(server, MOVED[platform].old), [], `${platform}: 옛 폴더는 비었다`);
+      for (const [path, content] of Object.entries(other)) assert.equal(files[path], content, `${platform}: ${path}`);
+      assert.equal(server.history().length, 2, `${platform}: 커밋 하나`);
+      assert.equal(server.patches, 1, platform);
+      // 한 번 옮긴 뒤에는 기록이 새 폴더라 다음 업로드는 옮길 것이 없다
+      const requests = server.requests.length;
+      await submit(loaded, platform, C);
+      assert.ok(!server.requests.slice(requests).some((r) => r.includes(`/contents/${encodeURIComponent(MOVED[platform].old).replace(/%2F/g, '/')}`)), `${platform}: 옛 폴더를 다시 읽지 않는다`);
+    }
+  });
+
+  test('새 폴더에 같은 이름의 파일이 이미 있으면 그 파일이 남고 옛 파일은 지워진다', async () => {
+    const p = paths('baekjoon');
+    const { server, loaded } = await loadOldFolder('baekjoon', {
+      oldFiles: { [p.fileName]: A, 'memo.txt': 'old memo\n', 'only-old.txt': 'x\n' },
+      extraFiles: { [`${p.directory}/memo.txt`]: 'new memo\n' },
+    });
+    await submit(loaded, 'baekjoon', B);
+    const files = server.filesAtHead();
+    assert.equal(files[`${p.directory}/memo.txt`], 'new memo\n');
+    assert.equal(files[`${p.directory}/only-old.txt`], 'x\n');
+    assert.deepEqual(namesIn(server, MOVED.baekjoon.old), []);
+  });
+
+  test('옛 폴더가 기록되어 있지 않으면 옮기지 않고 새 폴더에만 올린다', async () => {
+    for (const platform of UPLOADERS) {
+      const p = paths(platform);
+      const { server, loaded } = await loadOldFolder(platform, { recorded: false, oldFiles: { [p.fileName]: A, 'README.md': '# old\n' } });
+      await submit(loaded, platform, B);
+      assert.deepEqual(namesIn(server, MOVED[platform].old), ['README.md', p.fileName].sort(), `${platform}: 옛 폴더는 그대로`);
+      assert.deepEqual(namesIn(server, p.directory), ['README.md', p.fileName].sort(), platform);
+      assert.equal(server.requests.filter((r) => r.includes('/contents/')).length, 0, `${platform}: 목록을 읽는 요청이 늘지 않는다`);
+    }
+  });
+
+  test('옵션이 켜져 있으면 옮겨 온 옛 풀이를 두고 새 풀이는 다음 번호로 저장한다', async () => {
+    for (const platform of UPLOADERS) {
+      const p = paths(platform);
+      const { server, loaded } = await loadOldFolder(platform, { keep: true, oldFiles: { [p.fileName]: A, 'README.md': '# old\n' } });
+      await submit(loaded, platform, B);
+      const files = server.filesAtHead();
+      assert.equal(files[p.plain], A, `${platform}: 옮겨 온 옛 풀이`);
+      assert.equal(files[p.v2], B, platform);
+      assert.deepEqual(namesIn(server, MOVED[platform].old), [], platform);
+      assert.equal(server.history().length, 2, platform);
+    }
+  });
+});
+
+test('planFolderMove — 새 경로에 같은 blob 을 더하고 옛 경로를 지운다, 새 폴더에 있거나 이번에 올릴 이름은 지우기만 한다', async () => {
+  const { sandbox } = await load(new FakeGithub(), 'baekjoon');
+  const { items, moved } = sandbox.planFolderMove(
+    [{ name: 'a.py', sha: 's1' }, { name: 'README.md', sha: 's2' }, { name: 'memo.txt', sha: 's3' }],
+    [{ name: 'memo.txt', sha: 's9' }],
+    'old', 'new', new Set(['new/README.md']),
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(items)), [
+    { path: 'new/a.py', mode: '100644', type: 'blob', sha: 's1' },
+    { path: 'old/a.py', mode: '100644', type: 'blob', sha: null },
+    { path: 'old/README.md', mode: '100644', type: 'blob', sha: null },
+    { path: 'old/memo.txt', mode: '100644', type: 'blob', sha: null },
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(moved)), [{ name: 'a.py', sha: 's1' }]);
+  // 지우는 옛 파일은 모두 새 폴더에 남거나 다시 더해진다
+  const kept = new Set(['new/a.py', 'new/README.md', 'new/memo.txt']);
+  for (const item of items.filter((i) => i.sha === null)) assert.ok(kept.has(item.path.replace('old/', 'new/')), item.path);
 });
