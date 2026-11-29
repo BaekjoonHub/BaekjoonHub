@@ -7,7 +7,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { evaluate } = require('./helpers/source.js');
 
-const { languageSegmentIndex, isLanguageInPath } = evaluate(['scripts/utils/directory.js'], ['languageSegmentIndex', 'isLanguageInPath']);
+const { languageSegmentIndex, languagePrefix, isLanguageInPath } = evaluate(['scripts/utils/directory.js'], ['languageSegmentIndex', 'languagePrefix', 'isLanguageInPath']);
 
 function stub(template, orgOption) {
   globalThis.getObjectFromLocalStorage = async () => template;
@@ -37,4 +37,10 @@ test('languageSegmentIndex: 정확히 ${language} 인 조각의 위치, 혼합 �
   assert.equal(languageSegmentIndex('${platform}/${id}'), -1);
   assert.equal(languageSegmentIndex(undefined), -1);
   assert.equal(languageSegmentIndex(''), -1);
+});
+
+test('languagePrefix: 리터럴은 그대로, ${platform} 은 플랫폼 폴더, 변수가 섞인 조각은 null', () => {
+  assert.deepEqual(languagePrefix('${platform}/${language}/${level}/${id}.${title}', '백준'), ['백준']);
+  assert.deepEqual(languagePrefix('solutions/${platform}-${level}/${language}/${id}', 'SWEA'), ['solutions', null]);
+  assert.deepEqual(languagePrefix('${language}/${platform}', '백준'), []);
 });

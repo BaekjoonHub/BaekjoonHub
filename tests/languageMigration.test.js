@@ -126,7 +126,7 @@ test('템플릿의 ${language} 자리(조각 1)의 PyPy3 폴더는 Python 으로
     blob('백준/Java/Silver/1.A/A.java'),
     blob('PyPy3/백준/1.A/A.py'), // 조각 0 의 PyPy3 는 이 템플릿의 언어 자리가 아니다
     blob('백준/README.md'),
-  ], 1);
+  ], 1, ['백준']);
   assert.deepEqual(plan.treeEntries, [
     { path: '백준/Python/Gold/1.A/A.py', mode: '100644', type: 'blob', sha: 'sha-백준/Python3/Gold/1.A/A.py' },
     { path: '백준/Python3/Gold/1.A/A.py', mode: '100644', type: 'blob', sha: null },
@@ -140,7 +140,7 @@ test('조각 1: 같은 문제가 이미 백준/Python/ 에 있으면 기존 병�
   const plan = planLanguageFolderMigration([
     blob('백준/PyPy3/Silver/10828.스택/스택.py', 'sha-old'),
     blob('백준/Python/Silver/10828.스택/스택.py', 'sha-new'),
-  ], 1);
+  ], 1, ['백준']);
   assert.deepEqual(plan.merged, ['백준/PyPy3/Silver/10828.스택/스택.py']);
   assert.deepEqual(plan.treeEntries, [{ path: '백준/PyPy3/Silver/10828.스택/스택.py', mode: '100644', type: 'blob', sha: null }]);
 });
@@ -149,4 +149,17 @@ test('조각 위치를 주지 않으면 0 — 지금까지와 같다', () => {
   const items = [blob('PyPy3/백준/1.A/A.py'), blob('백준/PyPy3/1.A/A.py')];
   assert.deepEqual(planLanguageFolderMigration(items), planLanguageFolderMigration(items, 0));
   assert.deepEqual(planLanguageFolderMigration(items).moved, ['PyPy3/백준/1.A/A.py']);
+});
+
+test('앞 조각이 맞지 않는 폴더는 건드리지 않는다: 사용자의 notes/Python3/ 는 그대로, 리터럴 조각은 정확히 일치해야 한다', () => {
+  const items = [
+    blob('백준/PyPy3/Silver/10828.스택/스택.py'),
+    blob('notes/Python3/foo.md'),
+    blob('백준2/Python3/foo.md'),
+  ];
+  const plan = planLanguageFolderMigration(items, 1, ['백준']);
+  assert.deepEqual(plan.moved, ['백준/PyPy3/Silver/10828.스택/스택.py']);
+  assert.deepEqual(planLanguageFolderMigration(items, 1, ['solutions']).moved, []);
+  // null 은 변수가 든 조각 — 아무 값이나 맞는다
+  assert.deepEqual(planLanguageFolderMigration(items, 1, [null]).moved.sort(), ['notes/Python3/foo.md', '백준/PyPy3/Silver/10828.스택/스택.py', '백준2/Python3/foo.md']);
 });
