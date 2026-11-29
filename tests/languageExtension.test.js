@@ -8,6 +8,7 @@ const assert = require('node:assert/strict');
 const { evaluate } = require('./helpers/source.js');
 
 const { resolveLanguageExtension, extensionFromFileLabel } = evaluate(['scripts/utils/languageExtension.js'], ['resolveLanguageExtension', 'extensionFromFileLabel']);
+const { getLanguageExtension: bojExtension } = evaluate(['scripts/baekjoon/variables.js'], ['getLanguageExtension']);
 const { languages: sweaLanguages } = evaluate(['scripts/swexpertacademy/variables.js'], ['languages']);
 
 test('resolveLanguageExtension: 버전·공백·대소문자를 걷어 내고 맵에 정확히 있는 언어만 해석하며, 그 밖에는 txt 다', () => {
@@ -18,6 +19,12 @@ test('resolveLanguageExtension: 버전·공백·대소문자를 걷어 내고 �
     ['Zig 0.11', 'txt'], ['', 'txt'], ['   ', 'txt'], [null, 'txt'], [undefined, 'txt'], [14, 'txt'],
     ['constructor', 'txt'], ['__proto__', 'txt'], // 프로토타입 키
   ]) assert.equal(resolveLanguageExtension(map, input), expected, JSON.stringify(input));
+});
+
+test('백준 확장자 표: 제출하는 소스 파일의 확장자를 쓴다 (BOJ 언어 도움말의 Main.<확장자>, Haxe 는 Haxe 매뉴얼의 .hx)', () => {
+  for (const [input, expected] of [['Haxe', 'hx'], ['Assembly (64bit)', 'asm'], ['Algol 68', 'a68'], ['Fortran', 'f95'], ['Python 3', 'py']]) {
+    assert.equal(bojExtension(input), expected, input);
+  }
 });
 
 test('SWEA 가 실제로 쓰는 맵으로 해석한다', () => {
