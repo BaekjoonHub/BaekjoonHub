@@ -64,14 +64,14 @@ function startUploadCountDown() {
 
 /**
  * 제출 목록 비교함수입니다. 음수면 a 가 더 좋은 제출이다. (README 의 "백준 제출 기준")
- * 1. 서브태스크 점수가 있으면 점수가 높은 쪽
+ * 1. 서브태스크 점수가 양쪽에 있고 서로 다르면 점수가 높은 쪽
  * 2. 실행시간, 3. 메모리, 4. 코드길이가 작은 쪽 (같은 값이면 다음 기준으로 넘어간다)
  * 5. 제출번호가 큰(최신) 쪽
  */
 function compareSubmission(a, b) {
   const scoreA = parseNumberFromString(a.result);
   const scoreB = parseNumberFromString(b.result);
-  if (!(isNaN(scoreA) && isNaN(scoreB))) return scoreB - scoreA;
+  if (!isNaN(scoreA) && !isNaN(scoreB) && scoreA !== scoreB) return scoreB - scoreA;
   if (a.runtime !== b.runtime) return a.runtime - b.runtime;
   if (a.memory !== b.memory) return a.memory - b.memory;
   if (a.codeLength !== b.codeLength) return a.codeLength - b.codeLength;

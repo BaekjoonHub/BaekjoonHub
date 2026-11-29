@@ -152,6 +152,34 @@ test('백준 수동 업로드: 토큰이나 저장소가 없으면 업로드 완
   }
 });
 
+test('백준 수동 업로드: 대기 중인 버튼을 다시 눌러도 같은 제출을 한 번만 올리고, 건너뛰면 버튼을 원래대로 돌린다', async () => {
+  const server = new FakeGithub();
+  const { sandbox, store } = loadPlatform(server, 'baekjoon');
+  await settle();
+  sandbox.Toast = { raiseToast: () => {} };
+  sandbox.findData = async () => solved('baekjoon', 'print(1)\n');
+  const makeButton = () => {
+    const classes = new Set(['bjh-manual-upload-btn', 'bjh-upload-icon']);
+    return { classes, title: 'GitHub에 업로드', classList: { add: (c) => classes.add(c), remove: (...cs) => cs.forEach((c) => classes.delete(c)), contains: (c) => classes.has(c) } };
+  };
+  const first = makeButton();
+  const waiting = makeButton();
+  sandbox.__args = [[{ elementId: 'solution-1' }, first], [{ elementId: 'solution-2' }, waiting], [{ elementId: 'solution-2' }, waiting]];
+  vm.runInContext('__args.forEach(([data, button]) => queueManualUpload(data, button))', sandbox);
+  assert.equal(waiting.title, '업로드 대기 중...', '큐에서 기다리는 동안 대기 상태다');
+  assert.ok(waiting.classes.has('BaekjoonHub_progress') && !waiting.classes.has('bjh-upload-icon'));
+  await settle();
+  assert.equal(server.history().length, 3, '대기 중 다시 눌러도 커밋은 버튼마다 한 번이다 (init 포함 3개)');
+  assert.ok(first.classes.has('bjh-upload-success') && waiting.classes.has('bjh-upload-success'));
+
+  store.delete('BaekjoonHub_token'); // 연결이 없어 건너뛰면 원래 아이콘으로 돌아간다
+  const skipped = makeButton();
+  vm.runInContext('queueManualUpload({ elementId: "solution-3" }, __skipped)', Object.assign(sandbox, { __skipped: skipped }));
+  await settle();
+  assert.deepEqual([...skipped.classes].sort(), ['bjh-manual-upload-btn', 'bjh-upload-icon']);
+  assert.equal(skipped.title, 'GitHub에 업로드');
+});
+
 describe('updateLocalStorageStats — 레포 파일 목록으로 캐시 재구축', () => {
   const OLD = { tester: { algorithm: { 백준: { 'a.py': 'sha-a-old', 'deleted.py': 'sha-deleted' } } } };
   const OLD_STATS = { version: '1.0.0', branches: {}, submission: OLD };

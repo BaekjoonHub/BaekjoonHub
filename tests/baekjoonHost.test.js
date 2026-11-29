@@ -111,3 +111,14 @@ test('전체 업로드는 문제마다 가장 좋은 제출을 고른다: 점수
   ]);
   assert.deepEqual(Array.from(best, (s) => s.submissionId), ['2', '4', '5', '8', '9']);
 });
+
+test('점수가 같거나 한쪽에만 있으면 목록 순서와 상관없이 시간 이하 기준으로 고른다', () => {
+  const { context } = load();
+  const row = (submissionId, result, runtime) => ({ submissionId, problemId: '2000', result, runtime, memory: '2020', codeLength: '50' });
+  for (const [a, b, expected] of [
+    [row('30', '100점', '9'), row('10', '100점', '1'), '10'], // 동점이면 시간이 짧은 쪽
+    [row('30', '100점', '900'), row('10', '맞았습니다!!', '4'), '10'], // 한쪽만 점수면 점수로 정하지 않는다
+  ]) {
+    for (const list of [[a, b], [b, a]]) assert.equal(context.selectBestSubmissionList(list)[0].submissionId, expected);
+  }
+});
