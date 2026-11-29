@@ -81,12 +81,17 @@ export function extractUploadedProblemIds(stats, hook, platform, blocked = false
   return uploadedIds;
 }
 
-/** 숫자로 시작하는 폴더는 문제 폴더라 더 내려가지 않고, 그 밖의 폴더(언어·레벨 등 템플릿이 더한 폴더)는 내려간다 */
+/**
+ * 숫자로 시작하는 폴더는 문제 폴더라 더 내려가지 않고, 그 밖의 폴더(언어·레벨 등 템플릿이 더한 폴더)는 내려간다.
+ * 폴더만 담은 숫자 폴더는 템플릿이 더한 폴더다(프로그래머스의 레벨 `0`·`1` …). 문제 폴더에는 README 와 풀이 파일이 있다.
+ */
 function collectProblemIds(node, blocked, uploadedIds) {
   for (const [key, folder] of Object.entries(node)) {
     if (isNull(folder) || typeof folder !== 'object') continue;
     const match = key.match(/^(\d+)/);
-    if (!match) collectProblemIds(folder, blocked, uploadedIds);
+    const entries = Object.values(folder);
+    const onlyFolders = entries.length > 0 && entries.every((entry) => !isNull(entry) && typeof entry === 'object');
+    if (!match || onlyFolders) collectProblemIds(folder, blocked, uploadedIds);
     else if (Object.values(folder).includes(BOJ_BLOCKED_BLOB_SHA) === blocked) uploadedIds.add(match[1]);
   }
 }

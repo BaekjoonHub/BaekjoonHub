@@ -305,6 +305,25 @@ describe('폴더가 바뀐 문제를 다시 올릴 때', () => {
     assert.equal(files[`${p.directory}/memo.txt`], 'new memo\n');
     assert.equal(files[`${p.directory}/only-old.txt`], 'x\n');
     assert.deepEqual(namesIn(server, MOVED.baekjoon.old), []);
+    // 두 폴더는 캐시에서 같은 키다. 지운 옛 파일이 아니라 남은 파일의 sha 가 기록되어야 다음 업로드가 같은 코드로 착각하지 않는다
+    assert.equal(await loaded.sandbox.getStatsSHAfromPath(`${HOOK}/${p.directory}/memo.txt`), blobSha('new memo\n'));
+    assert.equal(await loaded.sandbox.getStatsSHAfromPath(`${HOOK}/${p.directory}/only-old.txt`), blobSha('x\n'));
+  });
+
+  test('옛 폴더의 하위 폴더도 옮기고, 새 폴더에 같은 경로의 파일이 있으면 그 파일이 남는다', async () => {
+    for (const platform of UPLOADERS) {
+      const p = paths(platform);
+      const { server, loaded } = await loadOldFolder(platform, {
+        oldFiles: { [p.fileName]: A, 'sub/note.txt': 'note\n', 'sub/deep/same.txt': 'old\n' },
+        extraFiles: { [`${p.directory}/sub/deep/same.txt`]: 'new\n' },
+      });
+      await submit(loaded, platform, B);
+      const files = server.filesAtHead();
+      assert.equal(files[`${p.directory}/sub/note.txt`], 'note\n', platform);
+      assert.equal(files[`${p.directory}/sub/deep/same.txt`], 'new\n', platform);
+      assert.deepEqual(namesIn(server, MOVED[platform].old), [], `${platform}: 옛 폴더는 비었다`);
+      assert.equal(server.history().length, 2, `${platform}: 커밋 하나`);
+    }
   });
 
   test('옛 폴더가 기록되어 있지 않으면 옮기지 않고 새 폴더에만 올린다', async () => {
@@ -334,7 +353,7 @@ describe('폴더가 바뀐 문제를 다시 올릴 때', () => {
 
 test('planFolderMove — 새 경로에 같은 blob 을 더하고 옛 경로를 지운다, 새 폴더에 있거나 이번에 올릴 이름은 지우기만 한다', async () => {
   const { sandbox } = await load(new FakeGithub(), 'baekjoon');
-  const { items, moved } = sandbox.planFolderMove(
+  const { items, moved, kept: keptItems } = sandbox.planFolderMove(
     [{ name: 'a.py', sha: 's1' }, { name: 'README.md', sha: 's2' }, { name: 'memo.txt', sha: 's3' }],
     [{ name: 'memo.txt', sha: 's9' }],
     'old', 'new', new Set(['new/README.md']),
@@ -346,6 +365,8 @@ test('planFolderMove — 새 경로에 같은 blob 을 더하고 옛 경로를 �
     { path: 'old/memo.txt', mode: '100644', type: 'blob', sha: null },
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(moved)), [{ name: 'a.py', sha: 's1' }]);
+  // 이름이 겹쳐 새 폴더에 남는 파일은 커밋하지 않고 캐시에만 기록한다. 이번에 올리는 README 는 업로드 항목이 기록한다
+  assert.deepEqual(JSON.parse(JSON.stringify(keptItems)), [{ path: 'new/memo.txt', mode: '100644', type: 'blob', sha: 's9' }]);
   // 지우는 옛 파일은 모두 새 폴더에 남거나 다시 더해진다
   const kept = new Set(['new/a.py', 'new/README.md', 'new/memo.txt']);
   for (const item of items.filter((i) => i.sha === null)) assert.ok(kept.has(item.path.replace('old/', 'new/')), item.path);
