@@ -31,3 +31,16 @@ test('채점 직후 업로드의 README 에는 성능 요약과 채점결과가 
     assert.deepEqual([data.problemId, data.directory, data.fileName, data.code], ['43165', `프로그래머스/2/43165.${U}타겟넘버`, '타겟넘버.py', 'print(1)']);
   }
 });
+
+test('통과 칸에서 가장 느린 칸의 시간·메모리를 고르고, 측정값이 없으면 undefined 다', () => {
+  const parse = (texts) => JSON.parse(JSON.stringify(context.parsePassedPerformance(texts) ?? null));
+  assert.equal(parse([]), null);
+  assert.equal(parse(['통과']), null);
+  assert.deepEqual(parse(['통과 (0.01ms, 10.2MB)', '통과 (0.03ms, 9.1MB)']), { runtime: '0.03 ms', memory: '9.1 MB' });
+});
+
+test('측정값이 없으면 README 에 성능 요약이 없고 커밋 메시지에 Time 이 없다', async () => {
+  const sql = await context.makeData({ ...origin, runtime: undefined, memory: undefined, result_message: '' });
+  assert.equal(sql.readme, `${HEAD}${DIVISION}${TAIL}`);
+  assert.equal(sql.message, '[level 2] Title: 타겟넘버 -BaekjoonHub');
+});
