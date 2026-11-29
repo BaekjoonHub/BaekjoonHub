@@ -1,4 +1,4 @@
-import { isNull, isEmpty, log, convertSingleCharToDoubleChar, getDateString } from '../util.js';
+import { isNull, isEmpty, log, convertSingleCharToDoubleChar } from '../util.js';
 import { resolveLanguageExtension } from '../utils/languageExtension.js';
 import { buildDirectory } from '../utils/directory.js';
 import { updateProblemData, getProblemData, getProblemDataByContestProbId } from './storage.js';
@@ -233,7 +233,6 @@ async function makeData(origin) {
   });
   const message = `[${level}] Title: ${title}, Time: ${runtime}, Memory: ${memory} -BaekjoonHub`;
   const fileName = `${convertSingleCharToDoubleChar(title)}.${extension}`;
-  const dateInfo = isEmpty(submissionTime) ? getDateString(new Date(Date.now())) : submissionTime;
   // prettier-ignore
   const readme =
     `# [${level}] ${title} - ${problemId} \n\n`
@@ -242,8 +241,7 @@ async function makeData(origin) {
     + `메모리: ${memory}, `
     + `시간: ${runtime}, `
     + `코드길이: ${length} Bytes\n\n`
-    + `### 제출 일자\n\n`
-    + `${dateInfo}\n\n`
+    + (isEmpty(submissionTime) ? '' : `### 제출 일자\n\n${submissionTime}\n\n`)
     + `\n\n`
     + `> 출처: SW Expert Academy, https://swexpertacademy.com/main/code/problem/problemList.do`;
   return { problemId, directory, message, fileName, readme, code };
@@ -335,7 +333,7 @@ export async function fetchSWEASubmissionCode(problemInfo) {
     if (!languageRaw) throw new Error('제출 언어를 찾지 못했습니다.');
     const extension = resolveLanguageExtension(languages, languageRaw);
     const link = `${location.origin}/main/code/problem/problemDetail.do?contestProbId=${encodeURIComponent(contestProbId)}`;
-    // 제출 시각을 넘기지 않으므로 README 의 제출 일자는 업로드 시각이 된다
+    // 제출 시각을 넘기지 않으므로 README 에 제출 일자 절이 없다
     const data = await makeData({
       link, problemId, level, title, extension, code, runtime, memory, length, language: languageRaw,
     });
