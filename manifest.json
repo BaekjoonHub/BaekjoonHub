@@ -44,19 +44,6 @@
   "web_accessible_resources": [
     {
       "matches": [
-        "<all_urls>"
-      ],
-      "resources": [
-        "library/jquery-3.3.1.min.js",
-        "library/semantic.min.js",
-        "popup.html",
-        "popup.js",
-        "welcome.html",
-        "welcome.js"
-      ]
-    },
-    {
-      "matches": [
         "https://www.acmicpc.net/*",
         "https://acmicpc.net/*"
       ],
@@ -116,7 +103,8 @@
         "https://school.programmers.co.kr/*"
       ],
       "css": [
-        "css/programmers/inject.css"
+        "css/programmers/inject.css",
+        "css/toast.css"
       ],
       "js": [
         "library/sha1.min.js",
@@ -146,7 +134,8 @@
         "https://swexpertacademy.com/*"
       ],
       "css": [
-        "css/swexpertacademy/inject.css"
+        "css/swexpertacademy/inject.css",
+        "css/toast.css"
       ],
       "js": [
         "library/sha1.min.js",
