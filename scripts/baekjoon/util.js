@@ -27,9 +27,7 @@ function markUploadedCSS(branches, directory) {
   const elem = document.getElementById('BaekjoonHub_progress_elem');
   if (!elem) return;
   elem.className = 'markuploaded';
-  const uploadedUrl = "https://github.com/" +
-              Object.keys(branches)[0] + "/tree/" + 
-              branches[Object.keys(branches)[0]] + "/" + directory;
+  const uploadedUrl = uploadedTreeUrl(branches, directory);
   elem.addEventListener("click", function() {
     window.location.href = uploadedUrl;
   });

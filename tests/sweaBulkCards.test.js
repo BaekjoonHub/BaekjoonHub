@@ -51,7 +51,7 @@ test('전체 업로드 버튼은 SWEA 검색 폼(searchForm)을 제출하지 않
     document: { querySelector: () => ({ appendChild() {} }), createElement: () => button },
     isNull: (value) => value == null,
     confirmModal: async () => true,
-    uploadAllSolvedProblemSWEA: () => { uploads += 1; },
+    uploadAllSolvedProblem: () => { uploads += 1; },
   });
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../scripts/swexpertacademy/util.js'), 'utf8'), ctx);
   ctx.insertUploadAllButton();
@@ -220,7 +220,7 @@ test('addBulkFiles 는 같은 파일을 zip 과 커밋 트리 양쪽에 같은 �
 
 test('Pass 없음과 요청 실패가 섞여 있어도 정상 코드는 커밋하고 제외된 문제 번호와 이유를 알린다', async () => {
   const s = bulkContext([validResult, { status: 'skipped', problemId: '1989' }, { status: 'failed', problemId: '2072' }]);
-  await s.ctx.uploadAllSolvedProblemSWEA();
+  await s.ctx.uploadAllSolvedProblem();
   assert.equal(s.commits.length, 1);
   assert.equal(s.commits[0].length, 2);
   assert.equal(s.commits[0][0].content, 'a[b[i]]>0');
@@ -235,7 +235,7 @@ test('Pass 없음과 요청 실패가 섞여 있어도 정상 코드는 커밋�
 
 test('모든 문제가 제외되면 빈 커밋이나 "이미 모두 올라가 있습니다" 대신 실패와 제외 사유를 알린다', async () => {
   const s = bulkContext([{ status: 'skipped', problemId: '1989' }, { status: 'failed', problemId: '2072' }]);
-  await s.ctx.uploadAllSolvedProblemSWEA();
+  await s.ctx.uploadAllSolvedProblem();
   assert.equal(s.commits.length, 0);
   assert.equal(s.recorded.length, 0);
   const [message, options] = s.finished[0];

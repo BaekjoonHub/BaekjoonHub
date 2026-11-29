@@ -35,9 +35,7 @@ function markUploadedCSS(branches, directory) {
   const elem = document.getElementById('BaekjoonHub_progress_elem');
   if (isNull(elem)) return;
   elem.className = 'markuploaded';
-  const uploadedUrl = "https://github.com/" +
-              Object.keys(branches)[0] + "/tree/" +
-              branches[Object.keys(branches)[0]] + "/" + directory;
+  const uploadedUrl = uploadedTreeUrl(branches, directory);
   /* 고정 배지(제자리 업로드)에서는 내부 글리프(~13x24px)가 아니라 48px 원 전체가
      클릭 타깃이 되도록 anchor 에 리스너를 건다. 새 탭으로 열어 현재 화면을 유지한다. */
   const anchor = document.getElementById('BaekjoonHub_progress_anchor_element');
@@ -119,7 +117,7 @@ function insertUploadAllButton() {
   btn.style.cssText = 'cursor:pointer;margin-left:10px;padding:2px 8px;background:transparent;color:#2e2e2e;border:1px solid #ccc;border-radius:3px;font-size:13px;font-weight:400;vertical-align:middle;line-height:22px;';
   btn.addEventListener('click', async (event) => {
     event.preventDefault();
-    if (await confirmModal('GitHub에 전체 제출을 업로드하시겠습니까?')) uploadAllSolvedProblemSWEA();
+    if (await confirmModal('GitHub에 전체 제출을 업로드하시겠습니까?')) uploadAllSolvedProblem();
   });
   header.appendChild(btn);
 }

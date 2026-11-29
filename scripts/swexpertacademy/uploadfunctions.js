@@ -78,7 +78,7 @@ async function uploadSWEA(token, hook, { code, readme, directory, fileName, mess
 /**
  * SWEA에서 맞은 문제 전체를 GitHub에 일괄 업로드합니다. (uploadAllSolved: scripts/upload.js)
  */
-function uploadAllSolvedProblemSWEA() {
+function uploadAllSolvedProblem() {
   return uploadAllSolved({
     folder: 'SWEA',
     zipName: 'swexpertacademy',
