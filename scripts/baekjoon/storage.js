@@ -98,6 +98,9 @@ class TTLCacheStats {
   }
 }
 
+/* 문제 캐시 항목의 형식. 바꾸면 이전 항목은 getProblemDescriptionById 가 한 번 다시 받는다(2: 원문 innerHTML, 그림·링크 절대 주소, 추가 영역, 제목). */
+export const PROBLEM_CACHE_FORMAT = 2;
+
 const problemCache = new TTLCacheStats('problem');
 const submitCodeCache = new TTLCacheStats('scode');
 const SolvedACCache = new TTLCacheStats('solvedac');
@@ -105,9 +108,12 @@ const SolvedACCache = new TTLCacheStats('solvedac');
 export async function updateProblemsFromStats(problem) {
   const data = {
     id: problem.problemId,
+    format: PROBLEM_CACHE_FORMAT,
+    title: problem.title,
     problem_description: problem.problem_description,
     problem_input: problem.problem_input,
     problem_output: problem.problem_output,
+    sections: problem.sections || [],
     samples: problem.samples || [],
   };
   await problemCache.update(data);

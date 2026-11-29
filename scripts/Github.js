@@ -1,4 +1,4 @@
-import { log, isNull, b64EncodeUnicode, toWellFormedText } from './util.js';
+import { log, isNull, b64EncodeUnicode, toWellFormedText, encodePath } from './util.js';
 
 export class GitHubApiError extends Error {
   constructor(message, status) {
@@ -139,8 +139,8 @@ export class GitHub {
   }
 
   /** 커밋 또는 브랜치 시점의 디렉토리 안 파일 목록 ([{name, sha}], sha 는 blob SHA). 디렉토리가 없으면 [] */
-  async listDirectory(path, ref) {
-    return listDirectory(this.hook, this.token, path, ref);
+  async listDirectory(path, ref, deep = false) {
+    return listDirectory(this.hook, this.token, path, ref, deep);
   }
 
   async getTree() {
@@ -314,17 +314,23 @@ async function getTreeWithTruncation(hook, token, ref = 'HEAD') {
  * 경로의 각 조각은 encodeURIComponent 로 인코딩한다(공백·한글·#·+ 가 든 문제 이름).
  * @param {string} path - the directory path
  * @param {string} ref - commit SHA or branch name
+ * @param {boolean} [deep] - true 면 하위 폴더의 파일까지 읽는다. name 은 path 기준 상대 경로('sub/a.txt')이고, 하위 폴더마다 요청이 하나 더 든다
  * @return {Promise<Array<{name: string, sha: string}>>} - 파일 항목. 디렉토리가 없으면 []
  */
-async function listDirectory(hook, token, path, ref) {
-  const encoded = path.split('/').filter((part) => part !== '').map(encodeURIComponent).join('/');
-  const data = await githubRequest(`https://api.github.com/repos/${hook}/contents/${encoded}?ref=${encodeURIComponent(ref)}`, {
+async function listDirectory(hook, token, path, ref, deep = false) {
+  const data = await githubRequest(`https://api.github.com/repos/${hook}/contents/${encodePath(path)}?ref=${encodeURIComponent(ref)}`, {
     method: 'GET',
     headers: { Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json' },
   }, { notFoundAsNull: true });
   if (!Array.isArray(data)) return []; // 없는 경로(404) 이거나 디렉토리가 아닌 경로
   if (data.length >= 1000) throw new GitHubApiError(`디렉토리 ${path} 의 파일이 1,000개 이상이라 목록을 끝까지 읽을 수 없습니다.`, 0);
-  return data.filter((item) => item.type === 'file').map(({ name, sha }) => ({ name, sha }));
+  const files = data.filter((item) => item.type === 'file').map(({ name, sha }) => ({ name, sha }));
+  if (!deep) return files;
+  for (const { name: dir } of data.filter((item) => item.type === 'dir')) {
+    const nested = await listDirectory(hook, token, `${path}/${dir}`, ref, true);
+    files.push(...nested.map(({ name, sha }) => ({ name: `${dir}/${name}`, sha })));
+  }
+  return files;
 }
 
 /** get a file from the repository
@@ -332,7 +338,7 @@ async function listDirectory(hook, token, path, ref) {
  * @param {string} path - the file path
  */
 export async function getFile(hook, token, path) {
-  return githubRequest(`https://api.github.com/repos/${hook}/contents/${path}`, {
+  return githubRequest(`https://api.github.com/repos/${hook}/contents/${encodePath(path)}`, {
     method: 'GET',
     headers: {
       Authorization: `token ${token}`,

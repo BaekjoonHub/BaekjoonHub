@@ -33,20 +33,18 @@ export async function uploadUnlessSame(bojData, markUploaded, uploadOne) {
     await versionUpdate();
   }
 
-  /* 풀이별 파일 보관 옵션이 켜져 있으면 같은 코드인지도 캐시가 아니라 GitHub 의 파일 목록으로 정한다(utils/solutionVersions.js).
-     같은 코드면 upload 가 커밋 없이 끝나고 완료 표시는 콜백이 한다. */
-  if (!(await getKeepSolutionVersionsOption())) {
-    const path = `${bojData.directory}/${bojData.fileName}`;
-    const cachedSHA = await getStatsSHAfromPath(`${hook}/${path}`);
-    const calcSHA = calculateBlobSHA(bojData.code);
-    log('cachedSHA', cachedSHA, 'calcSHA', calcSHA);
-    // 캐시에 없으면(레포에서 지운 파일일 수도 있다) 원격 파일과 비교한다
-    const uploadedSHA = isNull(cachedSHA) ? (await getFile(hook, token, path))?.sha : cachedSHA;
-    if (uploadedSHA === calcSHA) {
-      markUploaded(stats.branches, bojData.directory);
-      console.log('같은 코드가 이미 올라가 있어 업로드를 건너뜁니다.');
-      return;
-    }
+  /* 캐시 키는 레벨·티어 폴더를 접으므로, 풀이별 파일 보관 옵션이 켜져 있어도 폴더가 바뀐 같은 코드를 다시 올리지 않는다(#409).
+     옵션이 켜져 있으면 캐시에 없는 코드는 GitHub 의 파일 목록으로 정한다(utils/solutionVersions.js: 같은 코드면 upload 가 커밋 없이 끝난다). */
+  const path = `${bojData.directory}/${bojData.fileName}`;
+  const cachedSHA = await getStatsSHAfromPath(`${hook}/${path}`);
+  const calcSHA = calculateBlobSHA(bojData.code);
+  log('cachedSHA', cachedSHA, 'calcSHA', calcSHA);
+  // 캐시에 없으면(레포에서 지운 파일일 수도 있다) 원격 파일과 비교한다
+  const uploadedSHA = isNull(cachedSHA) && !(await getKeepSolutionVersionsOption()) ? (await getFile(hook, token, path))?.sha : cachedSHA;
+  if (uploadedSHA === calcSHA) {
+    markUploaded(stats.branches, bojData.directory);
+    console.log('같은 코드가 이미 올라가 있어 업로드를 건너뜁니다.');
+    return;
   }
   await uploadOne(bojData, markUploaded);
 }

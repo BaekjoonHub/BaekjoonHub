@@ -120,8 +120,10 @@ test('fetch 로 받은 제출 목록에서도 제출 시각을 읽는다 (예전
     { id: 'solution-10', cells: [cell('10'), cell('6일 전', { 'a.show-date': { getAttribute: (name) => attrs[name] ?? null } })] },
   ] }) })[0].submissionTime;
 
-  // 화면에 그려진 표: 백준의 툴팁 스크립트가 넣은 값을 그대로 쓴다
-  assert.equal(parse({ 'data-original-title': '2026년 11월 20일 11:38:30', 'data-timestamp': '1795142310' }), '2026년 11월 20일 11:38:30');
+  // 화면에 그려진 표도 data-timestamp 가 있으면 그것으로 만든다: 단건·전체 업로드의 형식이 같다(#405)
+  assert.equal(parse({ 'data-original-title': '2026년 11월 20일 11:38:30', 'data-timestamp': '1795142310' }), context.getDateString(new Date(1795142310 * 1000)));
+  // data-timestamp 가 없으면 백준 툴팁 값을 쓴다
+  assert.equal(parse({ 'data-original-title': '2026년 11월 20일 11:38:30' }), '2026년 11월 20일 11:38:30');
   // fetch 로 받은 표: title 과 data-timestamp 만 있다
   const fetched = parse({ title: '2026-11-20 11:38:30', 'data-timestamp': '1795142310' });
   assert.match(fetched, /^\d{4}년 \d{2}월 \d{2}일 \d{2}:\d{2}:\d{2}$/);

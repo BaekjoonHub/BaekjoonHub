@@ -3,9 +3,10 @@ import { Toast } from '../toast.js';
 import { getStats, getToken, getHook, getSaveExamplesOption } from '../storage.js';
 import { versionUpdate, uploadUnlessSame } from '../upload.js';
 import { checkEnable } from '../enable.js';
+import { isLanguageInPath } from '../utils/directory.js';
 import './statusicons.js';
 import { RESULT_CATEGORY } from './variables.js';
-import { findUsername, parseProblemDescription, findUsernameOnUserInfoPage, isExistResultTable, findFromResultTable, findData, parseSampleData } from './parsing.js';
+import { findUsername, findUsernameOnUserInfoPage, isExistResultTable, findFromResultTable, findData, parseSampleData } from './parsing.js';
 import { injectPageScript, insertUploadAllButton, noticeBlockedUploads, startUpload, markUploadedCSS } from './util.js';
 import { uploadOneSolveProblemOnGit, uploadAllSolvedProblem, uploadExamplesFromProblemPage } from './uploadfunctions.js';
 
@@ -28,7 +29,6 @@ const username = findUsername();
 if (!isNull(username)) {
   if (['status', `user_id=${username}`, 'problem_id', 'from_mine=1'].every((key) => currentUrl.includes(key))) startLoader();
   else if (currentUrl.match(/\.net\/problem\/\d+/) !== null) {
-    parseProblemDescription();
     injectSaveExamplesButton();
   }
   else if (currentUrl.includes('.net/user') && findUsernameOnUserInfoPage() === username) {
@@ -117,6 +117,22 @@ async function beginUpload(bojData) {
 const manualUploadQueue = [];
 let isManualUploading = false;
 
+const manualStates = ['bjh-upload-icon', 'BaekjoonHub_progress', 'bjh-upload-success', 'bjh-upload-fail'];
+
+function showManualState(button, state, title) {
+  button.classList.remove(...manualStates);
+  button.classList.add(state);
+  button.title = title;
+}
+
+// 큐에 넣기 전에 대기 상태로 바꿔야, 기다리는 동안 다시 눌러도 같은 제출이 두 번 올라가지 않는다
+function queueManualUpload(data, button) {
+  if (button.classList.contains('BaekjoonHub_progress') || button.classList.contains('bjh-upload-success')) return;
+  showManualState(button, 'BaekjoonHub_progress', '업로드 대기 중...');
+  manualUploadQueue.push({ data, button });
+  processManualUploadQueue();
+}
+
 async function processManualUploadQueue() {
   if (isManualUploading || manualUploadQueue.length === 0) return;
   isManualUploading = true;
@@ -125,14 +141,10 @@ async function processManualUploadQueue() {
     // 연결이 없으면 uploadOneSolveProblemOnGit 이 올리지 않고 조용히 끝나 버튼이 "업로드 완료"로 바뀌었다. 버튼을 건드리기 전에 알린다.
     if (isNull(await getToken()) || isNull(await getHook())) {
       Toast.raiseToast('GitHub 저장소가 연결되어 있지 않습니다. BaekjoonHub 설정을 확인해 주세요.');
+      showManualState(button, 'bjh-upload-icon', 'GitHub에 업로드');
       continue;
     }
-    const show = (state, title) => {
-      button.classList.remove('bjh-upload-icon');
-      button.classList.remove('BaekjoonHub_progress');
-      button.classList.add(state);
-      button.title = title;
-    };
+    const show = (state, title) => showManualState(button, state, title);
     show('BaekjoonHub_progress', '업로드 중...');
     try {
       const bojData = await findData(data);
@@ -170,9 +182,7 @@ function injectManualUploadButtons(currentUsername) {
     btn.addEventListener('click', (e) => {
       e.preventDefault();
       e.stopPropagation();
-      if (btn.classList.contains('BaekjoonHub_progress') || btn.classList.contains('bjh-upload-success')) return;
-      manualUploadQueue.push({ data: row, button: btn });
-      processManualUploadQueue();
+      queueManualUpload(row, btn);
     });
     resultCell.appendChild(btn);
   }
@@ -181,6 +191,8 @@ function injectManualUploadButtons(currentUsername) {
 async function injectSaveExamplesButton() {
   const enabled = await getSaveExamplesOption();
   if (!enabled) return;
+  // 문제 페이지에서는 푼 언어를 몰라 폴더를 만들 수 없다. 풀이 업로드가 예제를 같은 폴더에 올린다(#408)
+  if (await isLanguageInPath('baekjoon')) return;
   const samples = parseSampleData(document);
   if (samples.length === 0) return;
   const anchor = document.getElementById('sampleinput1') || document.querySelector('#sample-input-1')?.parentElement;

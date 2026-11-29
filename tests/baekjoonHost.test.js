@@ -23,10 +23,11 @@ function fakeDocument(html) {
   const byId = (id) => {
     const m = html.match(new RegExp(`<(\\w+)[^>]*\\bid="${id}"[^>]*>([\\s\\S]*?)</\\1>`));
     // rows: 제출 표 파싱은 이 테스트의 대상이 아니라서 머리글만 있는 빈 표로 둔다
-    return m && { tagName: m[1].toUpperCase(), innerHTML: m[2], innerText: m[2], rows: [{ cells: [] }], getElementsByTagName: () => [], getAttribute: (name) => (m[0].match(new RegExp('\\b' + name + '="([^"]*)"')) || [])[1] };
+    return m && { tagName: m[1].toUpperCase(), innerHTML: m[2], innerText: m[2], rows: [{ cells: [] }], childNodes: [], querySelectorAll: () => [], getElementsByTagName: () => [], getAttribute: (name) => (m[0].match(new RegExp('\\b' + name + '="([^"]*)"')) || [])[1] };
   };
   return {
     getElementById: byId,
+    querySelectorAll: () => [],
     querySelector: (selector) => byId(selector.slice(1)),
     getElementsByTagName: (tag) => (html.match(new RegExp(`<${tag}>([^<]*)</${tag}>`)) || []).slice(1).map((textContent) => ({ textContent })),
   };
@@ -110,4 +111,15 @@ test('전체 업로드는 문제마다 가장 좋은 제출을 고른다: 점수
     row('10', '1004', '50점', '0', '1000', '10'),
   ]);
   assert.deepEqual(Array.from(best, (s) => s.submissionId), ['2', '4', '5', '8', '9']);
+});
+
+test('점수가 같거나 한쪽에만 있으면 목록 순서와 상관없이 시간 이하 기준으로 고른다', () => {
+  const { context } = load();
+  const row = (submissionId, result, runtime) => ({ submissionId, problemId: '2000', result, runtime, memory: '2020', codeLength: '50' });
+  for (const [a, b, expected] of [
+    [row('30', '100점', '9'), row('10', '100점', '1'), '10'], // 동점이면 시간이 짧은 쪽
+    [row('30', '100점', '900'), row('10', '맞았습니다!!', '4'), '10'], // 한쪽만 점수면 점수로 정하지 않는다
+  ]) {
+    for (const list of [[a, b], [b, a]]) assert.equal(context.selectBestSubmissionList(list)[0].submissionId, expected);
+  }
 });

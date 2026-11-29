@@ -64,14 +64,14 @@ function startUploadCountDown() {
 
 /**
  * 제출 목록 비교함수입니다. 음수면 a 가 더 좋은 제출이다. (README 의 "백준 제출 기준")
- * 1. 서브태스크 점수가 있으면 점수가 높은 쪽
+ * 1. 서브태스크 점수가 양쪽에 있고 서로 다르면 점수가 높은 쪽
  * 2. 실행시간, 3. 메모리, 4. 코드길이가 작은 쪽 (같은 값이면 다음 기준으로 넘어간다)
  * 5. 제출번호가 큰(최신) 쪽
  */
 function compareSubmission(a, b) {
   const scoreA = parseNumberFromString(a.result);
   const scoreB = parseNumberFromString(b.result);
-  if (!(isNaN(scoreA) && isNaN(scoreB))) return scoreB - scoreA;
+  if (!isNaN(scoreA) && !isNaN(scoreB) && scoreA !== scoreB) return scoreB - scoreA;
   if (a.runtime !== b.runtime) return a.runtime - b.runtime;
   if (a.memory !== b.memory) return a.memory - b.memory;
   if (a.codeLength !== b.codeLength) return a.codeLength - b.codeLength;
@@ -169,11 +169,18 @@ export function convertResultTableHeader(header) {
 
 export function convertImageTagAbsoluteURL(doc = document) {
   if(isNull(doc)) return;
-  // img tag replace Relative URL to Absolute URL.
-  Array.from(doc.getElementsByTagName('img'), (x) => {
-    x.setAttribute('src', x.currentSrc);
-    return x;
-  });
+  // img src 와 a href 의 상대 경로를 절대 주소로 바꾼다. currentSrc 는 DOMParser 문서에서 항상 빈 문자열이라 속성값을 읽는다.
+  for (const [selector, attribute] of [['img[src]', 'src'], ['a[href]', 'href']]) {
+    for (const x of doc.querySelectorAll(selector)) {
+      const raw = x.getAttribute(attribute);
+      if (!raw || raw.startsWith('#')) continue; // 페이지 안 링크는 그대로 둔다
+      try {
+        x.setAttribute(attribute, new URL(raw, location.origin).href);
+      } catch (e) {
+        // 주소로 읽을 수 없는 값은 그대로 둔다
+      }
+    }
+  }
 }
 
 /**

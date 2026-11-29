@@ -1,4 +1,4 @@
-import { convertSingleCharToDoubleChar, getDateString, isNull } from '../util.js';
+import { convertSingleCharToDoubleChar, toPathSegment, getDateString, isEmpty, isNull } from '../util.js';
 import { extensionFromFileLabel } from '../utils/languageExtension.js';
 import { buildDirectory } from '../utils/directory.js';
 
@@ -65,36 +65,38 @@ export async function parseData() {
     [...document.querySelectorAll('#output .console-message')]
       .map((node) => node.textContent)
       .filter((text) => text.includes(':'))
-      .reduce((cur, next) => (cur ? `${cur}<br/>${next}` : next), '') || 'Empty';
-  const [runtime, memory] = [...document.querySelectorAll('td.result.passed')]
-    .map((x) => x.innerText)
-    .map((x) => x.replace(/[^., 0-9a-zA-Z]/g, '').trim())
-    .map((x) => x.split(', '))
-    .reduce((x, y) => (Number(x[0].slice(0, -2)) > Number(y[0].slice(0, -2)) ? x : y), ['0.00ms', '0.0MB'])
-    .map((x) => x.replace(/(?<=[0-9])(?=[A-Za-z])/, ' '));
+      .reduce((cur, next) => (cur ? `${cur}<br/>${next}` : next), '');
+  const { runtime, memory } = parsePassedPerformance([...document.querySelectorAll('td.result.passed')].map((x) => x.innerText)) ?? {};
 
   /*프로그래밍 언어별 폴더 정리 옵션을 위한 언어 값 가져오기*/
   const language = document.querySelector('div#tour7 > button').textContent.trim();
 
-  return makeData({ link, problemId, level, title, problem_description, division, language_extension, code, result_message, runtime, memory, language });
+  return makeData({ link, problemId, level, title, problem_description, division, language_extension, code, result_message, runtime, memory, language, submissionTime: getDateString(new Date(Date.now())) });
 }
 
-/* 전체 업로드(fetchProblemCodeAndData)는 채점 결과를 볼 수 없어 runtime·memory·result_message 없이 부른다.
-   그때 README 에는 성능 요약·채점결과 절이 없다(커밋 메시지는 전체 업로드가 쓰지 않는다). */
+/* 통과 칸 글자에서 가장 느린 칸의 시간·메모리를 고른다. SQL 처럼 측정값이 없으면 undefined */
+function parsePassedPerformance(texts) {
+  const cells = texts.map((text) => text.match(/([\d.]+)\s*ms,\s*([\d.]+)\s*MB/)).filter(Boolean);
+  if (cells.length === 0) return undefined;
+  const [, ms, mb] = cells.reduce((slow, cell) => (Number(cell[1]) > Number(slow[1]) ? cell : slow));
+  return { runtime: `${ms} ms`, memory: `${mb} MB` };
+}
+
+/* 전체 업로드(fetchProblemCodeAndData)는 채점 결과와 제출 시각을 볼 수 없어 runtime·memory·result_message·submissionTime 없이 부른다.
+   그때 README 에는 성능 요약·채점결과·제출 일자 절이 없다(커밋 메시지는 전체 업로드가 쓰지 않는다). */
 async function makeData(origin) {
-  const { problem_description, problemId, level, result_message, division, language_extension, title, runtime, memory, code, language, link } = origin;
+  const { problem_description, problemId, level, result_message, division, language_extension, title, runtime, memory, code, language, link, submissionTime } = origin;
   const directory = await buildDirectory('programmers', {
     platform: '프로그래머스',
     level,
     id: problemId,
-    title: convertSingleCharToDoubleChar(title),
+    title: toPathSegment(title),
     language,
-    _defaultDir: `프로그래머스/${level}/${problemId}. ${convertSingleCharToDoubleChar(title)}`,
+    _defaultDir: `프로그래머스/${level}/${problemId}. ${toPathSegment(title)}`,
   });
   const levelWithLv = `${level}`.includes('lv') ? level : `lv${level}`.replace('lv', 'level ');
-  const message = `[${levelWithLv}] Title: ${title}, Time: ${runtime}, Memory: ${memory} -BaekjoonHub`;
-  const fileName = `${convertSingleCharToDoubleChar(title)}.${language_extension}`;
-  const dateInfo = getDateString(new Date(Date.now()));
+  const message = `[${levelWithLv}] Title: ${title}${isNull(runtime) ? '' : `, Time: ${runtime}, Memory: ${memory}`} -BaekjoonHub`;
+  const fileName = `${toPathSegment(title)}.${language_extension}`;
   // prettier-ignore
   const readme =
     `# [${levelWithLv}] ${title} - ${problemId} \n\n`
@@ -102,9 +104,8 @@ async function makeData(origin) {
     + (isNull(runtime) ? '' : `### 성능 요약\n\n메모리: ${memory}, 시간: ${runtime}\n\n`)
     + `### 구분\n\n`
     + `${division.replace('/', ' > ')}\n\n`
-    + (isNull(result_message) ? '' : `### 채점결과\n\n${result_message}\n\n`)
-    + `### 제출 일자\n\n`
-    + `${dateInfo}\n\n`
+    + (isEmpty(result_message) ? '' : `### 채점결과\n\n${result_message}\n\n`)
+    + (isEmpty(submissionTime) ? '' : `### 제출 일자\n\n${submissionTime}\n\n`)
     + `### 문제 설명\n\n`
     + `${problem_description}\n\n`
     + `> 출처: 프로그래머스 코딩 테스트 연습, https://school.programmers.co.kr/learn/challenges`;

@@ -135,6 +135,33 @@ export function convertSingleCharToDoubleChar(text) {
 }
 
 /**
+ * 제목을 폴더·파일 이름 조각으로 바꿉니다. 전각 변환 뒤 UTF-8 200바이트를 넘으면 코드 포인트 경계에서 자른다.
+ * 번호 접두·확장자·풀이별 접미를 더해도 파일 시스템의 255바이트 제한 아래이고, 200바이트 이하는 변환 결과 그대로다.
+ * @param {string} title
+ * @returns {string}
+ */
+export function toPathSegment(title) {
+  let bytes = 0;
+  let result = '';
+  for (const char of convertSingleCharToDoubleChar(title)) {
+    const code = char.codePointAt(0);
+    bytes += code < 0x80 ? 1 : code < 0x800 ? 2 : code < 0x10000 ? 3 : 4;
+    if (bytes > 200) break;
+    result += char;
+  }
+  return result;
+}
+
+/**
+ * 경로를 URL 에 넣을 수 있게 조각마다 encodeURIComponent 합니다(`#`·`?`·`+`·공백이 든 이름이 URL 을 자르지 않도록).
+ * @param {string} path - 'a/b/c' 꼴 경로. 빈 조각은 버린다
+ * @returns {string}
+ */
+export function encodePath(path) {
+  return path.split('/').filter((part) => part !== '').map(encodeURIComponent).join('/');
+}
+
+/**
  * 문자열의 UTF-8 바이트를 base64로 인코딩하여 반환합니다.
  * TextEncoder 는 외톨이 서러게이트를 U+FFFD 로 인코딩한다(calculateBlobSHA 와 같은 바이트).
  * 예전 구현(encodeURIComponent)은 외톨이 서러게이트에서 URIError 를 던져 업로드 전체가 실패했다.
@@ -295,7 +322,7 @@ export function solvedTierName(tier) {
  */
 export function uploadedTreeUrl(branches, directory) {
   const [hook, branch] = Object.entries(branches)[0];
-  return `https://github.com/${hook}/tree/${branch}/${directory}`;
+  return `https://github.com/${hook}/tree/${branch}/${encodePath(directory)}`;
 }
 
 /**

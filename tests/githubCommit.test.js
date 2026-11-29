@@ -219,6 +219,17 @@ describe('githubRequest·getReference·getFile', () => {
     assert.equal(await gh.sandbox.getFile(HOOK, 'token', 'a/b.py'), null);
     await assert.rejects(gh.sandbox.getReference(HOOK, 'token', 'main'), (error) => error instanceof gh.GitHubApiError && error.status === 404);
   });
+
+  // '#' 은 변환 표에 없어 폴더 이름에 그대로 남는다. 인코딩하지 않으면 '#' 뒤가 fragment 로 잘려 같은 코드 확인이 404 가 된다
+  test('getFile 은 경로 조각을 인코딩해 요청한다 (# 이 든 폴더 이름)', async () => {
+    const gh = loadGithub(() => jsonResponse(404, { message: 'Not Found' }));
+    await gh.sandbox.getFile(HOOK, 'token', '백준/Platinum/16163. #15164번＿제보/a b+c.py');
+    const { pathname, hash, search } = new URL(gh.requests[0].url);
+    assert.ok(gh.requests[0].url.includes('%23'));
+    assert.equal(hash, '');
+    assert.equal(search, '');
+    assert.equal(decodeURIComponent(pathname), `/repos/${HOOK}/contents/백준/Platinum/16163. #15164번＿제보/a b+c.py`);
+  });
 });
 
 describe('외톨이 서러게이트 — 올리는 바이트와 캐시 SHA 가 같아야 한다', () => {

@@ -61,7 +61,7 @@ const BOJ_BLOCKED_BLOB_SHA = '178a959522ce55eb27b5a8734133a7d4beed8b6e';
 
 /**
  * stats 캐시에서 이미 올린 문제 번호를 모읍니다. (폴더 이름 맨 앞의 숫자)
- * 플랫폼 폴더는 레포 바로 아래(플랫폼별 정리)나 언어 폴더 아래(언어별 정리)에 있다.
+ * 플랫폼 폴더는 레포 바로 아래(플랫폼별 정리)나 언어 폴더 아래(언어별 정리)에 있고, 그 아래에 템플릿이 더한 폴더가 있을 수 있다.
  * @param {object} stats
  * @param {string} hook - 'owner/repo'
  * @param {string} platform - 플랫폼 폴더 이름 ('백준', '프로그래머스', 'SWEA')
@@ -76,12 +76,24 @@ export function extractUploadedProblemIds(stats, hook, platform, blocked = false
   const languageNodes = Object.keys(repoObj).filter((key) => key !== platform).map((key) => repoObj[key]);
   for (const node of [repoObj, ...languageNodes]) {
     if (isNull(node) || typeof node !== 'object' || isNull(node[platform])) continue;
-    for (const [key, folder] of Object.entries(node[platform])) {
-      const match = key.match(/^(\d+)/);
-      if (match && Object.values(folder || {}).includes(BOJ_BLOCKED_BLOB_SHA) === blocked) uploadedIds.add(match[1]);
-    }
+    collectProblemIds(node[platform], blocked, uploadedIds);
   }
   return uploadedIds;
+}
+
+/**
+ * 숫자로 시작하는 폴더는 문제 폴더라 더 내려가지 않고, 그 밖의 폴더(언어·레벨 등 템플릿이 더한 폴더)는 내려간다.
+ * 폴더만 담은 숫자 폴더는 템플릿이 더한 폴더다(프로그래머스의 레벨 `0`·`1` …). 문제 폴더에는 README 와 풀이 파일이 있다.
+ */
+function collectProblemIds(node, blocked, uploadedIds) {
+  for (const [key, folder] of Object.entries(node)) {
+    if (isNull(folder) || typeof folder !== 'object') continue;
+    const match = key.match(/^(\d+)/);
+    const entries = Object.values(folder);
+    const onlyFolders = entries.length > 0 && entries.every((entry) => !isNull(entry) && typeof entry === 'object');
+    if (!match || onlyFolders) collectProblemIds(folder, blocked, uploadedIds);
+    else if (Object.values(folder).includes(BOJ_BLOCKED_BLOB_SHA) === blocked) uploadedIds.add(match[1]);
+  }
 }
 
 /* 전체 업로드의 진행 모달(progressModal, toast.js)과 진행 수. modal 은 전체 업로드가 도는 동안에만 있다.

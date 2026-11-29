@@ -1,5 +1,6 @@
 import { calculateBlobSHA } from '../util.js';
 import { getKeepSolutionVersionsOption } from '../storage.js';
+import { getMovedFromFolder } from '../stats.js';
 
 /**
  * 같은 문제를 다시 풀었을 때 서로 다른 풀이를 번호 붙은 파일로 모두 남기는 옵션(bjhKeepSolutionVersions, 기본 꺼짐)의 규칙.
@@ -38,12 +39,45 @@ function planSolutionVersion(files, fileName, code) {
 }
 
 /**
+ * 같은 문제의 옛 폴더 파일을 새 폴더로 옮기는 tree 항목을 만듭니다(#415). languageMigration 처럼 새 경로에 같은 blob 을 더하고
+ * 옛 경로는 sha null 로 지운다. 새 폴더에 같은 이름의 파일이 있거나 이번에 올리면 그 파일이 남고 옛 파일은 지우기만 한다.
+ * @param {Array<{name: string, sha: string}>} oldFiles - 옛 폴더의 파일, 하위 폴더 포함 (listDirectory deep)
+ * @param {Array<{name: string, sha: string}>} newFiles - 새 폴더의 파일, 하위 폴더 포함
+ * @param {string} oldDir
+ * @param {string} newDir
+ * @param {Set<string>} uploadPaths - 이번 커밋이 새 폴더에 쓰는 파일 경로
+ * @returns {{items: Array<object>, moved: Array<{name: string, sha: string}>, kept: Array<object>}}
+ *   moved: 새 폴더로 옮겨 오는 파일. kept: 이름이 겹쳐 새 폴더에 그대로 남는 파일의 항목(커밋하지 않고 캐시에만 기록한다)
+ */
+export function planFolderMove(oldFiles, newFiles, oldDir, newDir, uploadPaths) {
+  const taken = new Map(newFiles.map(({ name, sha }) => [name, sha]));
+  const items = [];
+  const moved = [];
+  const kept = [];
+  for (const { name, sha } of oldFiles) {
+    const path = `${newDir}/${name}`;
+    if (taken.has(name) && !uploadPaths.has(path)) {
+      kept.push({ path, mode: '100644', type: 'blob', sha: taken.get(name) });
+    } else if (!taken.has(name) && !uploadPaths.has(path)) {
+      items.push({ path, mode: '100644', type: 'blob', sha });
+      moved.push({ name, sha });
+    }
+    items.push({ path: `${oldDir}/${name}`, mode: '100644', type: 'blob', sha: null });
+  }
+  return { items, moved, kept };
+}
+
+/**
  * 업로드할 tree 항목을 옵션에 맞게 준비합니다. git.commitTreeItems 의 두 번째 인자로 `.items` 를 넘기고,
  * 커밋한 뒤 `.committed` 를 recordUploadInStats 에 넘기면 된다.
- * - 옵션이 꺼져 있으면 items 도 committed 도 넘긴 treeItems 그대로다(예전 동작).
+ * - 옵션이 꺼져 있고 옮길 폴더도 없으면 items 도 committed 도 넘긴 treeItems 그대로다(예전 동작).
  * - 켜져 있으면 items 는 함수다: 커밋의 부모에서 디렉토리를 읽어 풀이 파일의 경로를 바꾸거나(null 이면 커밋하지 않는다),
  *   committed 에는 마지막으로 정한 항목이 담긴다(커밋하지 않았으면 []).
  *   같은 코드가 이미 있으면 README·예제 파일도 올리지 않는다.
+ * - 캐시에 기록된 이 문제의 폴더가 directory 와 다르면(레벨·티어 폴더가 바뀜) items 는 함수이고, 옛 폴더의 파일을 새 폴더로
+ *   옮기는 항목을 같은 커밋에 더한다(planFolderMove). 옛 폴더를 읽는 API 호출이 이때만 더 든다. 기록이 없으면 옮기지 않는다.
+ *   옮길 때는 두 폴더를 하위 폴더까지 읽고(하위 폴더마다 호출 하나), committed 에 옮긴 파일과 새 폴더에 남은 파일도 담는다.
+ *   두 폴더는 캐시에서 같은 키라, 지운 옛 파일의 sha 가 캐시에 남으면 다음 업로드가 다른 코드를 같은 코드로 보고 건너뛴다.
  * @param {GitHub} git
  * @param {string} directory - 풀이 디렉토리
  * @param {string} fileName - 풀이 파일 이름
@@ -52,13 +86,25 @@ function planSolutionVersion(files, fileName, code) {
  * @returns {Promise<{items: Array|function, committed: Array}>}
  */
 export async function prepareSolutionItems(git, directory, fileName, code, treeItems) {
+  const keep = await getKeepSolutionVersionsOption();
+  const oldDir = await getMovedFromFolder(git.hook, directory);
   const prepared = { items: treeItems, committed: treeItems };
-  if (!(await getKeepSolutionVersionsOption())) return prepared;
-  prepared.committed = [];
+  if (!keep && !oldDir) return prepared;
+  if (keep) prepared.committed = [];
+  const solutionPath = `${directory}/${fileName}`;
+  // 풀이 파일 이름은 옮겨 온 파일까지 본 뒤에 정하므로, 켜져 있으면 풀이 경로는 옮길 파일을 막지 않는다
+  const uploadPaths = new Set(treeItems.map((item) => item.path).filter((path) => !keep || path !== solutionPath));
   prepared.items = async (headSHA) => {
-    const plan = planSolutionVersion(await git.listDirectory(directory, headSHA), fileName, code);
-    prepared.committed = plan.skip ? [] : treeItems.map((item) => (item.path === `${directory}/${fileName}` ? { ...item, path: `${directory}/${plan.fileName}` } : item));
-    return plan.skip ? null : prepared.committed;
+    const newFiles = await git.listDirectory(directory, headSHA, Boolean(oldDir));
+    const move = oldDir ? planFolderMove(await git.listDirectory(oldDir, headSHA, true), newFiles, oldDir, directory, uploadPaths) : { items: [], moved: [], kept: [] };
+    const plan = keep ? planSolutionVersion([...newFiles, ...move.moved], fileName, code) : { fileName };
+    if (plan.skip) {
+      prepared.committed = [];
+      return null;
+    }
+    const items = treeItems.map((item) => (item.path === solutionPath ? { ...item, path: `${directory}/${plan.fileName}` } : item));
+    prepared.committed = [...items, ...move.items, ...move.kept];
+    return [...items, ...move.items];
   };
   return prepared;
 }

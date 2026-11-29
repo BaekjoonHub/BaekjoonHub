@@ -1,4 +1,4 @@
-import { isNull, convertSingleCharToDoubleChar, solvedTierName, getDateString } from '../util.js';
+import { isNull, toPathSegment, solvedTierName, getDateString } from '../util.js';
 import { buildDirectory } from '../utils/directory.js';
 import { jungolLanguage } from './variables.js';
 
@@ -185,7 +185,7 @@ export async function makeData(detail) {
   if (typeof code !== 'string' || isNull(detail.problemInfo)) return null;
   const problemId = `${detail.problemId}`;
   const { title } = detail.problemInfo;
-  const safeTitle = convertSingleCharToDoubleChar(title);
+  const safeTitle = toPathSegment(title);
   const [language, extension] = jungolLanguage(detail.language);
   const levelFull = solvedTierName(detail.problemInfo.fTier ?? detail.problemInfo.tier?.tier);
   const level = levelFull.split(' ')[0];
