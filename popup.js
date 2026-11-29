@@ -1,6 +1,3 @@
-/* global I18N */
-/* eslint no-undef: "error" */
-
 I18N.init();
 
 const WELCOME_URL = chrome.runtime.getURL('welcome.html');

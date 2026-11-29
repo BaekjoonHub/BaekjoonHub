@@ -1,4 +1,4 @@
-/* Sync to local storage */
+/* 예전 버전이 chrome.storage.sync 에 둔 값을 local 로 한 번 옮긴다 (옮겼으면 isSync 가 true) */
 chrome.storage.local.get('isSync', (data) => {
   const keys = ['BaekjoonHub_token', 'BaekjoonHub_username', 'pipe_baekjoonhub', 'stats', 'BaekjoonHub_hook', 'mode_type'];
   if (!data || !data.isSync) {
@@ -7,11 +7,7 @@ chrome.storage.local.get('isSync', (data) => {
         chrome.storage.local.set({ [key]: data[key] });
       });
     });
-    chrome.storage.local.set({ isSync: true }, () => {
-      console.log('BaekjoonHub Synced to local values');
-    });
-  } else {
-    console.log('BaekjoonHub Local storage already synced!');
+    chrome.storage.local.set({ isSync: true });
   }
 });
 
