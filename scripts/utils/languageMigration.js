@@ -1,3 +1,7 @@
+import { isNull, log } from '../util.js';
+import { normalizeLanguageName } from './pathNormalize.js';
+import { getOrgOption, getObjectFromLocalStorage, saveObjectInLocalStorage } from '../storage.js';
+
 /**
  * 언어 폴더 마이그레이션 유틸 (#346).
  *
@@ -16,17 +20,7 @@
  * - 마이그레이션 완료 플래그는 "커밋 직후"가 아니라 "표준 상태가 확인된 재구축"에서 기록합니다.
  *   커밋이 경합으로 유실되어도 다음 재구축이 재계획하므로 자가 치유됩니다.
  * - 재귀 트리가 truncated 인 극대형 레포는 불완전한 목록 기준의 쓰기가 위험하므로 보류합니다.
- *
- * 콘텐츠 스크립트에서는 전역 함수로 노출되고, Node 테스트에서는 module.exports 로 require
- * 가능합니다(dual-mode). manifest 의 각 플랫폼 content_scripts 에서 scripts/utils/pathNormalize.js
- * 이후, scripts/storage.js 이전에 로드되어야 합니다.
  */
-
-// dual-mode 의존성 해석: 브라우저에선 pathNormalize.js 가 먼저 로드한 전역, Node 에선 require
-const _normalizeLanguageNameForMigration =
-  typeof normalizeLanguageName !== 'undefined'
-    ? normalizeLanguageName
-    : require('./pathNormalize.js').normalizeLanguageName;
 
 /** 마이그레이션 완료 여부를 hook 별로 기록하는 스토리지 키. 값 형태: { [hook]: true } */
 const LANG_MIGRATION_FLAG_KEY = 'BaekjoonHub_LangFolderMigration';
@@ -61,7 +55,7 @@ function planLanguageFolderMigration(treeItems) {
     const slash = item.path.indexOf('/');
     if (slash < 0) continue; // 최상위 파일(README.md 등)
     const top = item.path.slice(0, slash);
-    if (top === 'Python' || _normalizeLanguageNameForMigration(top) !== 'Python') continue;
+    if (top === 'Python' || normalizeLanguageName(top) !== 'Python') continue;
     candidates.push({ item, top, newPath: `Python${item.path.slice(slash)}` });
   }
   // 같은 표준 경로를 두고 경합하면 CPython 계열(Python3 등)이 PyPy 계열보다 우선 이동한다.
@@ -132,7 +126,7 @@ function isMigrationComplete(plan) {
  * @param {string} hook - 연결된 저장소 (owner/repo)
  * @returns {Promise<boolean>} 마이그레이션 커밋이 실제로 생성되었으면 true
  */
-async function runLanguageFolderMigrationIfNeeded(git, hook) {
+export async function runLanguageFolderMigrationIfNeeded(git, hook) {
   if (isNull(hook) || isNull(git)) return false;
   if ((await getOrgOption()) !== 'language') return false;
   const migrated = (await getObjectFromLocalStorage(LANG_MIGRATION_FLAG_KEY)) || {};
@@ -178,13 +172,4 @@ async function runLanguageFolderMigrationIfNeeded(git, hook) {
   }
   if (isMigrationComplete(plan)) await markMigrated();
   return false;
-}
-
-// dual-mode: 브라우저 콘텐츠 스크립트에서는 전역 함수로, Node 테스트에서는 require 로 사용
-if (typeof module !== 'undefined' && module.exports) {
-  module.exports = {
-    planLanguageFolderMigration,
-    isMigrationComplete,
-    LANG_MIGRATION_FLAG_KEY,
-  };
 }

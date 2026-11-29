@@ -7,11 +7,9 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
+const { source } = require('./helpers/source.js');
 
-const ROOT = path.join(__dirname, '..');
 const ORIGIN = 'https://acmicpc.net';
 const PAGE = `${ORIGIN}/status?user_id=tester1&problem_id=1000&from_mine=1`;
 
@@ -38,9 +36,9 @@ function loadLoader(state, { existing = false, url = PAGE, username = 'tester1' 
     findHtmlDocumentByUrl: async (url) => { state.fetched.push(url); throw new Error('페이지를 다시 받으면 안 된다'); },
     findData: async () => { state.calls.push('findData'); return {}; }, // 빈 값이면 beginUpload 는 아무것도 올리지 않는다
   });
-  for (const file of ['scripts/util.js', 'scripts/baekjoon/variables.js', 'scripts/baekjoon/util.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), context, { filename: file });
+  for (const file of ['scripts/util.js', 'scripts/baekjoon/variables.js', 'scripts/baekjoon/util.js']) vm.runInContext(source(file), context, { filename: file });
   context.startUpload = () => state.calls.push('startUpload'); // util.js 가 진짜 startUpload 를 선언하므로 로드한 뒤에 바꾼다
-  vm.runInContext(fs.readFileSync(path.join(ROOT, 'scripts/baekjoon/baekjoon.js'), 'utf8'), context, { filename: 'baekjoon.js' });
+  vm.runInContext(source('scripts/baekjoon/baekjoon.js'), context, { filename: 'baekjoon.js' });
 }
 
 test('채점 중인 맨 위 행은 지켜봐 달라고 부탁하고 페이지를 다시 받지 않으며, 스크립트 요소는 처음 부탁할 때 한 번만 넣고, 맞았습니다가 보이면 업로드를 시작한다', async () => {

@@ -1,4 +1,4 @@
-/* 백준 번들의 전역 변수 */
+/* 백준 번들이 함께 쓰는 상수와 상태 */
 
 // prettier-ignore
 // Languages supported by BOJ (출처: https://help.acmicpc.net/language/info/all 의 언어 이름과 Main.<확장자>)
@@ -74,7 +74,7 @@ const languageExtensions = {
  * @param {string} language
  * @returns {string}
  */
-function getLanguageExtension(language) {
+export function getLanguageExtension(language) {
   if (language in languageExtensions) return languageExtensions[language];
 
   const match = Object.keys(languageExtensions)
@@ -85,7 +85,7 @@ function getLanguageExtension(language) {
 }
 
 /* 채점 결과에 대한 각 구분 정보 */
-const RESULT_CATEGORY = {
+export const RESULT_CATEGORY = {
   RESULT_PENDING: 'wait',
   RESULT_PENDING_REJUDGE: 'rejudge-wait',
   RESULT_NO_JUDGE: 'no-judge',
@@ -106,4 +106,4 @@ const RESULT_CATEGORY = {
 };
 
 /* state of upload for progress */
-const uploadState = { uploading: false };
+export const uploadState = { uploading: false };

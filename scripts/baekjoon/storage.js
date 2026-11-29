@@ -1,3 +1,6 @@
+import { isNull, log } from '../util.js';
+import { updateStats, getStats } from '../storage.js';
+
 /* 받은 문제·제출 코드·solved.ac 응답은 stats 안의 캐시 셋에 일주일 동안 둔다. 전체 업로드가 오류나 탭 닫힘으로 멈춰도 받은 것을
    다시 요청하지 않도록, 항목이 계속 들어오는 중에도 3초마다 저장한다(예전에는 마지막 항목 뒤 1초가 지나야 저장해, 끝나기 전에
    멈추면 받은 것을 모두 잃었다). 캐시마다 stats 를 따로 읽고 쓰면 서로의 새 항목을 덮으므로 바뀐 캐시를 모아 한 번에 저장한다. */
@@ -99,7 +102,7 @@ const problemCache = new TTLCacheStats('problem');
 const submitCodeCache = new TTLCacheStats('scode');
 const SolvedACCache = new TTLCacheStats('solvedac');
 
-async function updateProblemsFromStats(problem) {
+export async function updateProblemsFromStats(problem) {
   const data = {
     id: problem.problemId,
     problem_description: problem.problem_description,
@@ -110,11 +113,11 @@ async function updateProblemsFromStats(problem) {
   await problemCache.update(data);
 }
 
-async function getProblemFromStats(problemId) {
+export async function getProblemFromStats(problemId) {
   return problemCache.get(problemId);
 }
 
-async function updateSubmitCodeFromStats(obj) {
+export async function updateSubmitCodeFromStats(obj) {
   const data = {
     id: obj.submissionId,
     data: obj.code,
@@ -122,11 +125,11 @@ async function updateSubmitCodeFromStats(obj) {
   await submitCodeCache.update(data);
 }
 
-async function getSubmitCodeFromStats(submissionId) {
+export async function getSubmitCodeFromStats(submissionId) {
   return submitCodeCache.get(submissionId).then((x) => x?.data);
 }
 
-async function updateSolvedACFromStats(obj) {
+export async function updateSolvedACFromStats(obj) {
   const data = {
     id: obj.problemId,
     data: obj.jsonData,
@@ -134,6 +137,6 @@ async function updateSolvedACFromStats(obj) {
   await SolvedACCache.update(data);
 }
 
-async function getSolvedACFromStats(problemId) {
+export async function getSolvedACFromStats(problemId) {
   return SolvedACCache.get(problemId).then((x) => x?.data);
 }

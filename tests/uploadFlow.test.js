@@ -102,7 +102,7 @@ test('완료 콜백의 세 번째 인자는 새로 커밋했을 때만 true 다 
   const { sandbox } = loadPlatform(new FakeGithub(), 'baekjoon'); // 정올·DOJ 와 같은 upload.js 의 upload 를 쓴다
   await settle();
   const seen = [];
-  for (let i = 0; i < 2; i += 1) await sandbox.uploadUnlessSame(solved('baekjoon', 'print(1)\n'), (branches, directory, committed) => seen.push(committed));
+  for (let i = 0; i < 2; i += 1) await sandbox.uploadUnlessSame(solved('baekjoon', 'print(1)\n'), (branches, directory, committed) => seen.push(committed), sandbox.uploadOneSolveProblemOnGit);
   assert.deepEqual(seen, [true, undefined], '같은 코드를 다시 올리면 커밋 없이 완료 표시만 한다');
 });
 

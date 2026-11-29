@@ -5,8 +5,9 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { evaluate } = require('./helpers/source.js');
 
-const { normalizePath, normalizeLanguageName, removeBaekjoonRank, removeProgrammersRank, removeSpaces, removeSwexpertacademyRank, unifyPythonFolder } = require('../scripts/utils/pathNormalize.js');
+const { normalizePath, normalizeLanguageName, removeBaekjoonRank, removeProgrammersRank, removeSpaces, removeSwexpertacademyRank, unifyPythonFolder } = evaluate(['scripts/utils/pathNormalize.js'], ['normalizePath', 'normalizeLanguageName', 'removeBaekjoonRank', 'removeProgrammersRank', 'removeSpaces', 'removeSwexpertacademyRank', 'unifyPythonFolder']);
 
 const U = String.fromCodePoint(0x2005); // FOUR-PER-EM SPACE (실제 제목 구분자)
 

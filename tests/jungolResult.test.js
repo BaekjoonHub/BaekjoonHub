@@ -4,9 +4,8 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
+const { source } = require('./helpers/source.js');
 
 const ME = { id: 7, handle: 'me' };
 const DETAIL = {
@@ -41,8 +40,8 @@ function loadJungol(pages) {
     setTimeout: (fn) => fn(), // 다시 보기 전의 기다림을 건너뛴다
     chrome: { runtime: { id: 'test' } },
   });
-  for (const file of ['scripts/util.js', 'scripts/jungol/variables.js', 'scripts/jungol/parsing.js', 'scripts/jungol/jungol.js']) {
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context, { filename: file });
+  for (const file of ['scripts/util.js', 'scripts/jungol/variables.js', 'scripts/jungol/parsing.js', 'scripts/jungol/uploadfunctions.js', 'scripts/jungol/jungol.js']) {
+    vm.runInContext(source(file), context, { filename: file });
   }
   Object.assign(context, {
     checkEnable: async () => true,

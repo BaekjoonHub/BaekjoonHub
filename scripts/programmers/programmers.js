@@ -1,5 +1,11 @@
-// Set to true to enable console log
-const debug = false;
+import { log, isNull, isNotEmpty } from '../util.js';
+import { uploadUnlessSame } from '../upload.js';
+import { prepareUploadAllPage } from '../uploadAll.js';
+import { checkEnable } from '../enable.js';
+import { uploadState } from './variables.js';
+import { insertUploadAllButton, startUpload, markUploadFailedCSS, startUploadCountDown, markUploadedCSS } from './util.js';
+import { parseData } from './parsing.js';
+import { uploadOneSolveProblemOnGit, uploadAllSolvedProblem } from './uploadfunctions.js';
 
 /*
   문제 제출 맞음 여부를 확인하는 함수
@@ -18,13 +24,7 @@ if (currentUrl.includes('/learn/courses/30') && currentUrl.includes('lessons')) 
 
 if (currentUrl.includes('/learn/challenges')) {
   (async () => {
-    const enable = await checkEnable();
-    if (!enable) return;
-    const stats = await getStats();
-    if (isNull(stats)) return;
-    if (stats.version !== getVersion()) {
-      await versionUpdate();
-    }
+    if (!(await prepareUploadAllPage())) return;
     // SPA이므로 div.total이 렌더링될 때까지 대기
     const waitForElement = (selector, timeout = 10000) => new Promise((resolve) => {
       const el = document.querySelector(selector);
@@ -37,7 +37,7 @@ if (currentUrl.includes('/learn/challenges')) {
       setTimeout(() => { observer.disconnect(); resolve(null); }, timeout);
     });
     await waitForElement('div.total div.bookmark');
-    insertUploadAllButton();
+    insertUploadAllButton(uploadAllSolvedProblem);
   })();
 }
 
@@ -128,13 +128,7 @@ function rearmAfterModalClose() {
 
 function startLoader() {
   loader = setInterval(async () => {
-    /* 확장 컨텍스트가 무효화된 경우(확장 업데이트/재설치) 감지를 중단한다.
-       가드가 없으면 checkEnable의 storage 접근이 2초마다 계속 reject된다. */
-    if (!chrome.runtime?.id) {
-      stopLoader();
-      return;
-    }
-    // 기능 Off시 작동하지 않도록 함
+    // 기능 Off시, 또는 확장 컨텍스트가 무효화된 경우(확장 업데이트/재설치: checkEnable 이 false 를 준다) 감지를 중단한다
     const enable = await checkEnable();
     if (!enable) {
       stopLoader();
@@ -178,7 +172,7 @@ function isResultModalOpen() {
 async function beginUpload(bojData, attempt) {
   log('bojData', bojData);
   if (isNotEmpty(bojData)) {
-    await uploadUnlessSame(bojData, (branches, directory) => markUploadedCSS(branches, directory, attempt));
+    await uploadUnlessSame(bojData, (branches, directory) => markUploadedCSS(branches, directory, attempt), uploadOneSolveProblemOnGit);
   } else {
     console.error('[BaekjoonHub] 프로그래머스 파싱 결과가 비어 있어 업로드하지 않습니다.', bojData);
     markUploadFailedCSS(attempt);

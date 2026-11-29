@@ -1,7 +1,14 @@
+import { isNull, isEmpty, log, convertSingleCharToDoubleChar, getDateString } from '../util.js';
+import { resolveLanguageExtension } from '../utils/languageExtension.js';
+import { buildDirectory } from '../utils/directory.js';
+import { updateProblemData, getProblemData, getProblemDataByContestProbId } from './storage.js';
+import { languages } from './variables.js';
+import { getNickname } from './util.js';
+
 /**
  * 문제를 정상적으로 풀면 제출한 소스코드를 파싱하고, 로컬스토리지에 저장하는 함수입니다.
  */
-async function parseCode() {
+export async function parseCode() {
   const problemId = document.querySelector('div.problem_box > h3').innerText.replace(/\..*$/, '').trim();
   const contestProbId = [...document.querySelectorAll('#contestProbId')].slice(-1)[0].value;
   updateTextSourceEvent();
@@ -118,7 +125,7 @@ function parseSubmissionTime(root = document) {
     DOMParser로 파싱한 문서를 넘기면 페이지 이동 없이 제자리 업로드가 가능하다.
   @param {string} [search=window.location.search] - contestProbId fallback용 쿼리 스트링
 */
-async function parseData(root = document, search = window.location.search) {
+export async function parseData(root = document, search = window.location.search) {
   const searchedNickname = getSearchedNickname(root);
   const myNickname = getNickname();
   log('SWEA 파싱 시작 - 로그인 유저:', myNickname, '조회 유저:', searchedNickname);
@@ -255,7 +262,7 @@ function parseSolvedProblemCardsSWEA(root) {
 }
 
 /** SWEA 마이페이지의 모든 페이지를 읽어 이미 제출한 문제를 모읍니다. */
-async function findAllSolvedProblemsSWEA() {
+export async function findAllSolvedProblemsSWEA() {
   const problems = parseSolvedProblemCardsSWEA(document);
   const total = Number(document.querySelector('h4.club_box_tit span')?.textContent?.trim());
   const pageSize = Number(document.querySelector('select[name="rowNum"]')?.value
@@ -291,7 +298,7 @@ function findMyPassedSubmissionSWEA(root, nickname) {
 }
 
 /** 제출 이력에서 내 코드를 가져오고, 성공 / Pass 조회 없음 / 요청·파싱 실패를 구분합니다. */
-async function fetchSWEASubmissionCode(problemInfo) {
+export async function fetchSWEASubmissionCode(problemInfo) {
   const { problemId, contestProbId, title, level } = problemInfo;
   try {
     const nickname = getNickname();

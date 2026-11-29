@@ -1,3 +1,5 @@
+import { I18N } from './scripts/i18n.js';
+
 I18N.init();
 
 const el = (id) => document.getElementById(id);

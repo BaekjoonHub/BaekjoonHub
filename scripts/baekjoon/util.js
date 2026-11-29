@@ -1,7 +1,13 @@
+import { uploadedTreeUrl, parseNumberFromString, isNull, maxValuesGroupBykey } from '../util.js';
+import { Toast } from '../toast.js';
+import { getStats, getHook } from '../storage.js';
+import { uploadAllIcon, confirmUploadAll, extractUploadedProblemIds } from '../uploadAll.js';
+import { uploadState } from './variables.js';
+
 /**
  * 로딩 버튼 추가
  */
-function startUpload() {
+export function startUpload() {
   const elem = document.createElement('span');
   elem.id = 'BaekjoonHub_progress_anchor_element';
   elem.className = 'runcode-wrapper__8rXm';
@@ -22,7 +28,7 @@ function startUpload() {
  * 1. 업로드 완료 아이콘을 표시합니다.
  * 2. 아이콘 클릭 시 업로드된 GitHub 링크로 이동하는 이벤트 리스너를 등록합니다.
  */
-function markUploadedCSS(branches, directory) {
+export function markUploadedCSS(branches, directory) {
   uploadState.uploading = false;
   const elem = document.getElementById('BaekjoonHub_progress_elem');
   if (!elem) return;
@@ -77,23 +83,24 @@ function compareSubmission(a, b) {
  * @param {array} submissions - 제출 목록 배열
  * @returns {array} - 목록 중 문제별로 최고의 성능 제출 내역을 담은 배열
  */
-function selectBestSubmissionList(submissions) {
+export function selectBestSubmissionList(submissions) {
   if (isNull(submissions) || submissions.length === 0) return [];
   return maxValuesGroupBykey(submissions, 'problemId', (a, b) => -compareSubmission(a, b));
 }
 
 /**
  * 프로필 페이지의 nav-tabs에 "전체제출 업로드" 버튼을 삽입합니다.
+ * @param {function(): void} uploadAll - 사용자가 확인했을 때 부를 함수 (uploadfunctions.js 의 uploadAllSolvedProblem)
  */
-function insertUploadAllButton() {
+export function insertUploadAllButton(uploadAll) {
   const navTabs = document.querySelector('ul.nav.nav-tabs');
   if (isNull(navTabs)) return;
   const li = document.createElement('li');
   const btn = document.createElement('a');
-  btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="vertical-align:middle;margin-right:4px;"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z" fill="currentColor"/></svg>전체제출 업로드';
+  btn.innerHTML = `${uploadAllIcon(16, 'vertical-align:middle;margin-right:4px;')}전체제출 업로드`;
   btn.style.cursor = 'pointer';
   btn.addEventListener('click', async () => {
-    if (await confirmModal('GitHub에 전체 제출을 업로드하시겠습니까?', await describeBulkUpload())) uploadAllSolvedProblem();
+    if (await confirmUploadAll(await describeBulkUpload())) uploadAll();
   });
   li.appendChild(btn);
   navTabs.appendChild(li);
@@ -115,12 +122,12 @@ async function describeBulkUpload() {
 /**
  * v1.7.2 까지의 업로드가 백준의 403 응답을 풀이로 올린 문제가 있으면(extractUploadedProblemIds), 고치는 방법을 알립니다.
  */
-async function noticeBlockedUploads() {
+export async function noticeBlockedUploads() {
   const count = extractUploadedProblemIds(await getStats(), await getHook(), '백준', true).size;
   if (count > 0) Toast.raiseToast(`백준이 요청을 막았을 때 잘못 올라간 풀이 ${count}개를 찾았습니다. '전체제출 업로드'를 누르면 다시 올립니다.`, 15000);
 }
 
-function convertResultTableHeader(header) {
+export function convertResultTableHeader(header) {
   switch (header) {
     case '문제번호':
     case '문제':
@@ -160,7 +167,7 @@ function convertResultTableHeader(header) {
   }
 }
 
-function convertImageTagAbsoluteURL(doc = document) {
+export function convertImageTagAbsoluteURL(doc = document) {
   if(isNull(doc)) return;
   // img tag replace Relative URL to Absolute URL.
   Array.from(doc.getElementsByTagName('img'), (x) => {
@@ -176,7 +183,7 @@ function convertImageTagAbsoluteURL(doc = document) {
  * @param {string} id - 요소 id
  * @param {string} file - 확장 루트 기준 경로
  */
-function injectPageScript(id, file) {
+export function injectPageScript(id, file) {
   try {
     if (document.getElementById(id)) return;
     const script = document.createElement('script');

@@ -1,3 +1,6 @@
+import { isNull, uploadedTreeUrl } from '../util.js';
+import { uploadAllIcon, confirmUploadAll } from '../uploadAll.js';
+
 /**
  * 결과 모달 footer 에 로딩 아이콘을 넣고, 이번 업로드 시도(attempt)를 반환합니다.
  * 아이콘 갱신은 모두 attempt.elem 을 통해서만 한다. 재제출로 시도가 겹칠 때(앞 업로드가 아직 진행 중인데
@@ -6,7 +9,7 @@
  * 이 시도의 업로드가 실제로 시작될 때 enqueueUpload 가 startUploadCountDown 을 호출한다.
  * @returns {{elem: HTMLElement, done: boolean, countdown: (number|null)}}
  */
-function startUpload() {
+export function startUpload() {
   /* 이전 시도의 아이콘은 떼어낸다. 떼어낸 요소는 이전 attempt 가 계속 붙잡고 있으므로,
      그 시도가 나중에 끝나도 새 모달의 아이콘에는 영향이 없다. */
   const prevAnchor = document.getElementById('BaekjoonHub_progress_anchor_element');
@@ -34,7 +37,7 @@ function startUpload() {
  * 1. 업로드 완료 아이콘을 표시합니다.
  * 2. 아이콘 클릭 시 업로드된 GitHub 링크로 이동하는 이벤트 리스너를 등록합니다.
  */
-function markUploadedCSS(branches, directory, attempt) {
+export function markUploadedCSS(branches, directory, attempt) {
   if (isNull(attempt)) return;
   attempt.done = true;
   clearTimeout(attempt.countdown);
@@ -57,7 +60,7 @@ function markUploadedCSS(branches, directory, attempt) {
  * 그 업로드가 뒤늦게 성공하면 markUploadedCSS 가 같은 아이콘을 완료로 바꾼다.
  * @param {{elem: HTMLElement, done: boolean, countdown: (number|null)}} attempt - startUpload 가 돌려준 시도
  */
-function markUploadFailedCSS(attempt) {
+export function markUploadFailedCSS(attempt) {
   if (isNull(attempt) || attempt.done) return;
   clearTimeout(attempt.countdown);
   if (!isNull(attempt.elem)) attempt.elem.className = 'markuploadfailed';
@@ -70,7 +73,7 @@ function markUploadFailedCSS(attempt) {
  * 워치독은 시도마다 따로 둔다. 한 시도의 워치독이 다른 시도의 아이콘을 실패로 덮어쓰지 않는다.
  * @param {{elem: HTMLElement, done: boolean, countdown: (number|null)}} attempt
  */
-function startUploadCountDown(attempt) {
+export function startUploadCountDown(attempt) {
   clearTimeout(attempt.countdown);
   attempt.countdown = setTimeout(() => {
     if (!attempt.done) {
@@ -82,16 +85,17 @@ function startUploadCountDown(attempt) {
 /**
  * 풀이 목록 페이지에 "전체제출 업로드" 버튼을 삽입합니다.
  * "즐겨찾기한 문제" 버튼 옆에 동일한 스타일(div.bookmark)로 백준허브 아이콘과 함께 삽입합니다.
+ * @param {function(): void} uploadAll - 사용자가 확인했을 때 부를 함수 (uploadfunctions.js 의 uploadAllSolvedProblem)
  */
-function insertUploadAllButton() {
+export function insertUploadAllButton(uploadAll) {
   const bookmarkBtn = document.querySelector('div.total div.bookmark');
   if (isNull(bookmarkBtn)) return;
   const btn = document.createElement('div');
   btn.className = 'bookmark BJH_uploadall_btn';
   btn.style.marginLeft = '6px';
-  btn.innerHTML = `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z" fill="currentColor"/></svg><span>전체제출 업로드</span>`;
+  btn.innerHTML = `${uploadAllIcon(20)}<span>전체제출 업로드</span>`;
   btn.addEventListener('click', async () => {
-    if (await confirmModal('GitHub에 전체 제출을 업로드하시겠습니까?')) uploadAllSolvedProblem();
+    if (await confirmUploadAll()) uploadAll();
   });
   bookmarkBtn.after(btn);
 }

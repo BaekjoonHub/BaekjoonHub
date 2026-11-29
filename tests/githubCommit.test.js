@@ -10,11 +10,9 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
+const { source } = require('./helpers/source.js');
 
-const ROOT = path.join(__dirname, '..');
 const HOOK = 'tester/algorithm';
 const API = `https://api.github.com/repos/${HOOK}`;
 
@@ -37,7 +35,6 @@ function loadGithub(route) {
     AbortSignal: { timeout: (ms) => { const signal = { aborted: false, timeoutMs: ms }; signals.push(signal); return signal; } },
     // 재시도 대기는 기록만 하고 즉시 흘려보낸다
     setTimeout: (fn, ms) => { delays.push(ms); fn(); return 0; },
-    debug: false, // util.js 의 log() 가 읽는다
     fetch: async (url, init = {}) => {
       const req = { url, method: (init.method || 'GET').toUpperCase(), body: init.body ? JSON.parse(init.body) : null, init };
       requests.push(req);
@@ -46,7 +43,7 @@ function loadGithub(route) {
   };
   sandbox.window = sandbox;
   vm.createContext(sandbox);
-  for (const file of ['util.js', 'Github.js']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'scripts', file), 'utf8'), sandbox, { filename: file });
+  for (const file of ['util.js', 'Github.js']) vm.runInContext(source(`scripts/${file}`), sandbox, { filename: file });
   // 클래스·const 는 전역 렉시컬 스코프에 있어 샌드박스 속성이 아니므로 꺼내 둔다
   const exported = vm.runInContext('({ GitHub, GitHubApiError, GitHubTimeoutError, GITHUB_COMMIT_MAX_ATTEMPTS, GITHUB_TREE_CHUNK_ITEMS })', sandbox);
   return { sandbox, requests, delays, signals, ...exported };

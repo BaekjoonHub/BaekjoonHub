@@ -2,7 +2,7 @@
  *현재 익스텐션의 버전정보를 반환합니다.
  * @returns {string} - 현재 익스텐션의 버전정보
  */
-function getVersion() {
+export function getVersion() {
   return chrome.runtime.getManifest().version;
 }
 
@@ -11,7 +11,7 @@ function getVersion() {
  * @param {any} value - 체크할 값
  * @returns {boolean} - null이면 true, null이 아니면 false
  */
-function isNull(value) {
+export function isNull(value) {
   return value === null || value === undefined;
 }
 
@@ -20,7 +20,7 @@ function isNull(value) {
  * @param {any} value - 체크할 값
  * @returns {boolean} - 비어있으면 true, 비어있지 않으면 false
  */
-function isEmpty(value) {
+export function isEmpty(value) {
   return isNull(value) || (value.hasOwnProperty('length') && value.length === 0);
 }
 
@@ -41,7 +41,7 @@ function utf8Length(str) {
  * @param {Object} obj - 체크하여 길이를 계산할 객체
  * @returns {Object} - 반환할 객체
  */
-function preProcessEmptyObj(obj) {
+export function preProcessEmptyObj(obj) {
   if (isEmpty(obj['codeLength']) && !isEmpty(obj['code'])) {
     const code = obj['code'];
     obj['codeLength'] = utf8Length(code);
@@ -56,7 +56,7 @@ function preProcessEmptyObj(obj) {
  * @param {any} obj - 체크할 객체 또는 배열
  * @returns {boolean} - 비어있지 않으면 true, 비어있으면 false
  */
-function isNotEmpty(obj) {
+export function isNotEmpty(obj) {
   if (isEmpty(obj)) return false;
   if (typeof obj !== 'object') return true;
   if (obj.length === 0) return false;
@@ -72,7 +72,7 @@ function isNotEmpty(obj) {
  * @param {string} text - unescape할 문자열
  * @returns {string} - unescape된 문자열
  */
-function unescapeHtml(text) {
+export function unescapeHtml(text) {
   const unescaped = {
     '&amp;': '&',
     '&#38;': '&',
@@ -96,7 +96,7 @@ function unescapeHtml(text) {
  * @param {string} text - 변환할 문자열
  * @returns {string} - 전각문자로 변환된 문자열
  */
-function convertSingleCharToDoubleChar(text) {
+export function convertSingleCharToDoubleChar(text) {
   // singleChar to doubleChar mapping
   const map = {
     '!': '！',
@@ -141,7 +141,7 @@ function convertSingleCharToDoubleChar(text) {
  * @param {string} str - base64로 인코딩할 문자열
  * @returns {string} - base64로 인코딩된 문자열
  */
-function b64EncodeUnicode(str) {
+export function b64EncodeUnicode(str) {
   const bytes = new TextEncoder().encode(str);
   let binary = '';
   // String.fromCharCode 인자 개수 제한을 넘지 않도록 나눠서 변환한다
@@ -158,12 +158,12 @@ function b64EncodeUnicode(str) {
  * @param {string} str
  * @returns {string}
  */
-function toWellFormedText(str) {
+export function toWellFormedText(str) {
   if (typeof str.toWellFormed === 'function') return str.toWellFormed();
   return str.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '�');
 }
 
-function parseNumberFromString(str) {
+export function parseNumberFromString(str) {
   const numbers = str.match(/\d+/g);
   if (isNotEmpty(numbers) && numbers.length > 0) {
     return Number(numbers[0]);
@@ -190,7 +190,7 @@ function groupBy(array, key) {
  * @param compare: 비교할 함수
  * @returns {array<object>} : 같은 key 그룹 내의 요소 중 최고의 값을 반환합니다.
  * */
-function maxValuesGroupBykey(arr, key, compare) {
+export function maxValuesGroupBykey(arr, key, compare) {
   const map = groupBy(arr, key);
   const result = [];
   for (const [key, value] of Object.entries(map)) {
@@ -207,7 +207,7 @@ function maxValuesGroupBykey(arr, key, compare) {
  * @param {object} conditions - object of key, values to be used in filter
  * @returns {array} - filtered array
  */
-function filter(arr, conditions) {
+export function filter(arr, conditions) {
   return arr.filter((item) => {
     for (const [key, value] of Object.entries(conditions)) if (!item[key].includes(value)) return false;
     return true;
@@ -221,7 +221,7 @@ function filter(arr, conditions) {
  * @param {string} content - file content
  * @returns {string} - SHA hash
  */
-function calculateBlobSHA(content) {
+export function calculateBlobSHA(content) {
   const encoder = new TextEncoder();
   const body = encoder.encode(content);
   const header = encoder.encode(`blob ${body.length}\0`);
@@ -238,7 +238,7 @@ function calculateBlobSHA(content) {
  * @param {function} iteratorFn - iterator function
  * @returns {array} - processed array
  */
-async function asyncPool(poolLimit, array, iteratorFn) {
+export async function asyncPool(poolLimit, array, iteratorFn) {
   const ret = [];
   const executing = [];
   for (const item of array) {
@@ -262,7 +262,7 @@ async function asyncPool(poolLimit, array, iteratorFn) {
  * @param {Date} date
  * @return {string} 포맷된 스트링
  */
-function getDateString(date) {
+export function getDateString(date) {
   const year = date.getFullYear();
   const month = (date.getMonth() + 1).toString().padStart(2, '0');
   const day = date.getDate().toString().padStart(2, '0');
@@ -278,13 +278,13 @@ function getDateString(date) {
  * @param {number} tier
  * @returns {string} 'Gold V' 같은 이름. 1~30 이 아니면 'Unrated'
  */
-function tierName(tier) {
+export function tierName(tier) {
   if (!(tier >= 1 && tier <= 30)) return 'Unrated';
   return `${['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Ruby'][Math.floor((tier - 1) / 5)]} ${['V', 'IV', 'III', 'II', 'I'][(tier - 1) % 5]}`;
 }
 
 /** tierName 에 31 = Master 를 더한 이름. solved.ac(백준)와 정올이 31 을 Master 로 쓴다. */
-function solvedTierName(tier) {
+export function solvedTierName(tier) {
   return tier === 31 ? 'Master' : tierName(tier);
 }
 
@@ -293,11 +293,23 @@ function solvedTierName(tier) {
  * @param {object} branches - 브랜치 정보 ('userName/repositoryName': 'branchName')
  * @param {string} directory - 디렉토리 정보 ('백준/Gold/1. 문제이름')
  */
-function uploadedTreeUrl(branches, directory) {
+export function uploadedTreeUrl(branches, directory) {
   const [hook, branch] = Object.entries(branches)[0];
   return `https://github.com/${hook}/tree/${branch}/${directory}`;
 }
 
-function log(...args) {
+/**
+ * 업로드 실패를 알릴 때 보여 줄 이유입니다(정올·DOJ). 토큰 만료는 고치는 방법으로 알린다.
+ * @param {any} error
+ * @returns {string}
+ */
+export function uploadFailureReason(error) {
+  return error?.name === 'TokenExpiredError' ? 'GitHub 토큰이 만료되었습니다. BaekjoonHub 설정에서 다시 로그인해 주세요.' : error?.message || `${error}`;
+}
+
+// true 로 바꾸면 log() 가 콘솔에 남긴다
+const debug = false;
+
+export function log(...args) {
   if (debug) console.log(...args)
 }

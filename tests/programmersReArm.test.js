@@ -9,9 +9,8 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
+const { source } = require('./helpers/source.js');
 
 const LESSON_URL = 'https://school.programmers.co.kr/learn/courses/30/lessons/12345';
 const HOOK = 'tester/algorithm';
@@ -75,7 +74,7 @@ function loadProgrammersJs(options = {}) {
     enabled = true,
   } = options;
 
-  const src = fs.readFileSync(path.join(__dirname, '..', 'scripts', 'programmers', 'programmers.js'), 'utf8');
+  const src = source('scripts/programmers/programmers.js');
   const clock = makeClock();
   const modal = { text: null, open: false };
   const calls = { parseData: 0, startUpload: 0, upload: 0, markUploaded: 0 };
@@ -163,7 +162,7 @@ function loadProgrammersJs(options = {}) {
 
   vm.createContext(sandbox);
   // beginUpload 가 부르는 공용 흐름(uploadUnlessSame)은 실제 코드를 쓴다
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'scripts', 'upload.js'), 'utf8'), sandbox, { filename: 'upload.js' });
+  for (const file of ['upload.js', 'uploadAll.js']) vm.runInContext(source(`scripts/${file}`), sandbox, { filename: file });
   vm.runInContext(src, sandbox, { filename: 'programmers.js' });
 
   return {
@@ -363,7 +362,7 @@ describe('업로드 아이콘과 워치독 (programmers/util.js, 시도 단위)'
     };
     const sandbox = { isNull, uploadedTreeUrl: () => 'https://github.com/', document, window: { location: {} }, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout };
     vm.createContext(sandbox);
-    vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'scripts', 'programmers', 'util.js'), 'utf8'), sandbox, { filename: 'util.js' });
+    vm.runInContext(source('scripts/programmers/util.js'), sandbox, { filename: 'util.js' });
     return { sandbox, clock };
   }
 

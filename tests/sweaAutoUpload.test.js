@@ -3,9 +3,8 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const vm = require('node:vm');
-const path = require('node:path');
+const { source } = require('./helpers/source.js');
 
 function setup({ realUpload = false } = {}) {
   let finishUpload;
@@ -32,7 +31,7 @@ function setup({ realUpload = false } = {}) {
     parseCode: async () => ({ contestProbId: 'abc' }),
     getNickname: () => 'my-user',
   });
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '../scripts/swexpertacademy/swexpertacademy.js'), 'utf8'), context);
+  vm.runInContext(source('scripts/swexpertacademy/swexpertacademy.js'), context);
   const deferredUpload = () => {
     calls += 1;
     return new Promise((resolve, reject) => { finishUpload = resolve; failUpload = reject; });

@@ -1,5 +1,13 @@
-// Set to true to enable console log
-const debug = false;
+import { log, isNull, isEmpty, getVersion, preProcessEmptyObj, isNotEmpty } from '../util.js';
+import { Toast } from '../toast.js';
+import { getStats, getToken, getHook, getSaveExamplesOption } from '../storage.js';
+import { versionUpdate, uploadUnlessSame } from '../upload.js';
+import { checkEnable } from '../enable.js';
+import './statusicons.js';
+import { RESULT_CATEGORY } from './variables.js';
+import { findUsername, parseProblemDescription, findUsernameOnUserInfoPage, isExistResultTable, findFromResultTable, findData, parseSampleData } from './parsing.js';
+import { injectPageScript, insertUploadAllButton, noticeBlockedUploads, startUpload, markUploadedCSS } from './util.js';
+import { uploadOneSolveProblemOnGit, uploadAllSolvedProblem, uploadExamplesFromProblemPage } from './uploadfunctions.js';
 
 /* 
   문제 제출 맞음 여부를 확인하는 함수
@@ -29,7 +37,7 @@ if (!isNull(username)) {
        남의 프로필을 볼 때마다 GitHub 요청이 나가지 않게 한다. */
     getStats().then(async (stats) => {
       if (isEmpty(stats?.version) || stats.version !== getVersion()) await versionUpdate();
-      insertUploadAllButton();
+      insertUploadAllButton(uploadAllSolvedProblem);
       noticeBlockedUploads();
     });
   }
@@ -101,7 +109,7 @@ async function beginUpload(bojData) {
   bojData = preProcessEmptyObj(bojData);
   log('bojData', bojData);
   if (!isNull(bojData) && isNotEmpty(bojData.code) && isNotEmpty(bojData.readme) && isNotEmpty(bojData.directory)) {
-    await uploadUnlessSame(bojData, markUploadedCSS);
+    await uploadUnlessSame(bojData, markUploadedCSS, uploadOneSolveProblemOnGit);
   }
 }
 

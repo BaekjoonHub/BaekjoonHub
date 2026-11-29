@@ -1,5 +1,12 @@
-// Set to true to enable console log
-const debug = false;
+import { isNull, log, isNotEmpty } from '../util.js';
+import { Toast } from '../toast.js';
+import { getStats, getHook, getToken } from '../storage.js';
+import { uploadUnlessSame } from '../upload.js';
+import { prepareUploadAllPage } from '../uploadAll.js';
+import { checkEnable } from '../enable.js';
+import { insertUploadAllButton, markUploadFailedCSS, getNickname, startUpload, markUploadedCSS } from './util.js';
+import { parseData, parseCode } from './parsing.js';
+import { uploadOneSolveProblemOnGit, uploadAllSolvedProblem } from './uploadfunctions.js';
 
 /*
   문제 제출 맞음 여부를 확인하는 함수
@@ -31,14 +38,8 @@ if (currentUrl.includes('/main/solvingProblem/solvingProblem.do')) {
 
 if (currentUrl.includes('/main/userpage/code/userCode.do')) {
   (async () => {
-    const enable = await checkEnable();
-    if (!enable) return;
-    const stats = await getStats();
-    if (isNull(stats)) return;
-    if (stats.version !== getVersion()) {
-      await versionUpdate();
-    }
-    insertUploadAllButton();
+    if (!(await prepareUploadAllPage())) return;
+    insertUploadAllButton(uploadAllSolvedProblem);
   })();
 }
 
@@ -208,7 +209,7 @@ function startLoader() {
 
   // 옵저버가 놓치는 경우(스크립트 주입 전에 이미 팝업이 떠 있는 경우 등)를 위한 fallback 폴링
   loader = setInterval(async () => {
-    if (!chrome.runtime?.id) { stopLoader(); return; }
+    // 기능이 꺼져 있거나 확장 컨텍스트가 무효면(checkEnable 이 false 를 준다) 멈춘다
     const enable = await checkEnable();
     if (!enable) { stopLoader(); return; }
     handleSolvedResult();
@@ -290,7 +291,7 @@ async function beginUpload(bojData) {
       markUploadFailedCSS();
       return;
     }
-    await uploadUnlessSame(bojData, markUploadedCSS);
+    await uploadUnlessSame(bojData, markUploadedCSS, uploadOneSolveProblemOnGit);
   } else {
     console.error('[BaekjoonHub] SWEA 파싱 결과가 비어 있어 업로드를 진행하지 않습니다.');
   }

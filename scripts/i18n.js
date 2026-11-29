@@ -1,4 +1,4 @@
-const I18N = (() => {
+export const I18N = (() => {
   const translations = {
     en: {
       // welcome.html

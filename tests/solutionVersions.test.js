@@ -1,7 +1,7 @@
 'use strict';
 
 // #353 — 다시 푼 문제의 서로 다른 풀이를 번호 붙은 파일(이름.py, 이름_002.py, 이름_003.py)로 남기는 옵션.
-// 실제 util.js·Github.js·storage.js·utils/solutionVersions.js 와 각 플랫폼의 uploadfunctions.js·메인 스크립트(beginUpload)를
+// 실제 util.js·Github.js·storage.js·stats.js·utils/solutionVersions.js 와 각 플랫폼의 uploadfunctions.js·메인 스크립트(beginUpload)를
 // 한 vm 에 로드하고, 파일 내용을 들고 있는 가짜 GitHub(tests/helpers/versionHarness.js) 위에서 업로드 경로를 그대로 태운다.
 // 풀이 파일의 저장 위치는 서버가 가진 파일로 검증하고, 서버의 blob SHA 는 확장 코드와 따로 계산한다.
 

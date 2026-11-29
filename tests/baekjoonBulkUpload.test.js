@@ -11,15 +11,14 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
+const { source, evaluate } = require('./helpers/source.js');
 
-const { normalizePath } = require('../scripts/utils/pathNormalize.js');
+const { normalizePath } = evaluate(['scripts/utils/pathNormalize.js'], ['normalizePath']);
 
-const ROOT = path.join(__dirname, '..');
-const read = (file) => fs.readFileSync(path.join(ROOT, file), 'utf8');
+const read = (file) => source(file);
 const SOURCE = 'print(sum(map(int, input().split())))';
 const BLOCKED = '<!doctype html><meta charset="utf-8"><meta name=viewport content="width=device-width, initial-scale=1"><title>403</title>403 Forbidden';
 /** 밀린 마이크로태스크와 저장소 콜백이 끝나기를 기다린다. */
@@ -29,7 +28,6 @@ const settle = async () => { for (let i = 0; i < 10; i += 1) await new Promise((
 function loadParsing(respond, cachedCode = {}) {
   const state = { clock: 1_000_000, waits: [], requested: [] };
   const context = vm.createContext({
-    debug: false,
     console: { ...console, warn: () => {} },
     TextEncoder,
     Date: { now: () => state.clock },
@@ -43,7 +41,7 @@ function loadParsing(respond, cachedCode = {}) {
       return { ok: status === 200, status, text: async () => body };
     },
   });
-  for (const file of ['scripts/util.js', 'scripts/upload.js', 'scripts/baekjoon/variables.js', 'scripts/baekjoon/util.js', 'scripts/baekjoon/parsing.js']) vm.runInContext(read(file), context, { filename: file });
+  for (const file of ['scripts/util.js', 'scripts/upload.js', 'scripts/uploadAll.js', 'scripts/baekjoon/variables.js', 'scripts/baekjoon/util.js', 'scripts/baekjoon/fetch.js', 'scripts/baekjoon/parsing.js']) vm.runInContext(read(file), context, { filename: file });
   return { context, state };
 }
 
@@ -131,7 +129,7 @@ test('fetch 로 받은 제출 목록에서도 제출 시각을 읽는다 (예전
   assert.equal(parse({}), null);
 });
 
-/** 실제 upload.js · toast.js · uploadfunctions.js 까지 올린 전체 업로드 하네스. rows 는 맞은 제출 목록, submission 은 이 레포의 업로드 캐시다. */
+/** 실제 upload.js · uploadAll.js · toast.js · uploadfunctions.js 까지 올린 전체 업로드 하네스. rows 는 맞은 제출 목록, submission 은 이 레포의 업로드 캐시다. */
 function loadBulk(respond, rows, submission = {}) {
   const calls = [];
   const committed = [];
@@ -311,7 +309,7 @@ test('확인 모달은 확인을 누를 때만 true 이고, 취소·Esc 면 fals
   }
 });
 
-/** 실제 storage.js · baekjoon/storage.js 를 올린다. 저장소 읽기·쓰기는 다음 매크로태스크에 끝나 겹친 저장이 실제처럼 엇갈리고, 타이머는 테스트가 직접 넘긴다. */
+/** 실제 storage.js · stats.js · baekjoon/storage.js 를 올린다. 저장소 읽기·쓰기는 다음 매크로태스크에 끝나 겹친 저장이 실제처럼 엇갈리고, 타이머는 테스트가 직접 넘긴다. */
 async function loadCaches() {
   const stored = { isSync: true, stats: { version: '1.7.2', branches: {}, submission: {}, problems: {} } };
   const timers = [];
@@ -321,7 +319,6 @@ async function loadCaches() {
     set: (values, done) => { const copy = structuredClone(values); setImmediate(() => { Object.assign(stored, copy); if (done) done(); }); },
   };
   const context = vm.createContext({
-    debug: false,
     console: { log: () => {}, warn: console.warn, error: console.error },
     TextEncoder,
     normalizePath,
@@ -329,7 +326,7 @@ async function loadCaches() {
     setTimeout: (fn) => { const timer = { fn }; timers.push(timer); return timer; },
     clearTimeout: (timer) => { counts.cleared += 1; if (timers.includes(timer)) timers.splice(timers.indexOf(timer), 1); },
   });
-  for (const file of ['scripts/util.js', 'scripts/storage.js', 'scripts/baekjoon/storage.js']) vm.runInContext(read(file), context, { filename: file });
+  for (const file of ['scripts/util.js', 'scripts/storage.js', 'scripts/stats.js', 'scripts/baekjoon/storage.js']) vm.runInContext(read(file), context, { filename: file });
   await settle(); // storage.js 가 로드될 때 하는 초기 저장
   const fire = () => timers.splice(0).forEach((timer) => timer.fn());
   return { context, stored, timers, counts, fire };

@@ -11,6 +11,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+const { source } = require('./helpers/source.js');
 
 const ROOT = path.join(__dirname, '..');
 const ORIGIN = 'https://acmicpc.net';
@@ -39,7 +40,6 @@ function load() {
     '/status': '<table id="status-table"></table>',
   };
   const context = vm.createContext({
-    debug: false,
     console,
     URL,
     setTimeout, // 요청 사이의 간격(fetchBoj)
@@ -54,15 +54,15 @@ function load() {
       return { ok: body !== undefined, status: body === undefined ? 404 : 200, text: async () => body };
     },
   });
-  for (const file of ['scripts/util.js', 'scripts/upload.js', 'scripts/baekjoon/util.js', 'scripts/baekjoon/parsing.js']) {
-    vm.runInContext(fs.readFileSync(path.join(ROOT, file), 'utf8'), context, { filename: file });
+  for (const file of ['scripts/util.js', 'scripts/upload.js', 'scripts/uploadAll.js', 'scripts/baekjoon/util.js', 'scripts/baekjoon/fetch.js', 'scripts/baekjoon/parsing.js']) {
+    vm.runInContext(source(file), context, { filename: file });
   }
   return { context, requested, pages };
 }
 
 test('manifest 가 BOJ 페이지가 실제로 열리는 호스트에서 content script 를 실행한다', () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
-  const boj = manifest.content_scripts.find((entry) => entry.js.includes('scripts/baekjoon/baekjoon.js'));
+  const boj = manifest.content_scripts.find((entry) => entry.js.includes('dist/baekjoon.js'));
   assert.ok(boj.matches.includes(`${ORIGIN}/*`), `matches: ${boj.matches}`);
   assert.ok(manifest.host_permissions.includes(`${ORIGIN}/`), `host_permissions: ${manifest.host_permissions}`);
 });

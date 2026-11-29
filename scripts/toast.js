@@ -1,11 +1,13 @@
-const ToastType = {
+import { log } from './util.js';
+
+export const ToastType = {
     Danger : "#eb3b5a",
     Warning: "#fdcb6e",
     Succes : "#00b894",
 }
 
   
-class Toast {
+export class Toast {
     constructor(message,color,time){
         log('Constructor', message)
         this.message = message;
@@ -70,7 +72,7 @@ const MODAL_SUBTEXT_STYLE = 'margin:8px 0 0;font-size:12px;color:#666;';
  * @param {string} [detail] - 질문 아래에 작게 보여 줄 설명
  * @returns {Promise<boolean>} 확인이면 true, 취소·Esc 면 false
  */
-function confirmModal(message, detail) {
+export function confirmModal(message, detail) {
     return new Promise((resolve) => {
         const dialog = document.createElement('dialog');
         dialog.style.cssText = MODAL_BOX_STYLE;
@@ -116,7 +118,7 @@ function confirmModal(message, detail) {
  *   finish(message, { failed, details, onRetry, onClose }) 는 결과와 확인 버튼을 보여 준다. details 는 한 줄씩 보여 줄 목록이고,
  *     onRetry 를 주면 다시 시도 버튼도 보여 준다. 모달이 닫힌 뒤, 누른 버튼에 따라 onRetry 나 onClose 를 부른다.
  */
-function progressModal(title) {
+export function progressModal(title) {
     let finished = false;
     let pausable = false;
     let paused = null; // 멈춰 있는 동안 { reason, promise, release }

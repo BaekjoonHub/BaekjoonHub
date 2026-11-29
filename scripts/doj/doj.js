@@ -1,5 +1,11 @@
-// Set to true to enable console log
-const debug = false;
+import { isNull, log, isNotEmpty, uploadFailureReason } from '../util.js';
+import { Toast, ToastType } from '../toast.js';
+import { getToken, getHook } from '../storage.js';
+import { uploadUnlessSame } from '../upload.js';
+import { checkEnable } from '../enable.js';
+import { DOJ_JUDGING } from './variables.js';
+import { pickUploads, isFresh, findDojCode, makeData } from './parsing.js';
+import { uploadOneSolveProblemOnGit } from './uploadfunctions.js';
 
 /*
   DOJ 는 제출하면 내 제출 목록(/<언어>/submissions)으로 옮겨 가고, 채점 결과가 나오면 window 에 doj:submissions-updated 이벤트를 낸다.
@@ -111,10 +117,10 @@ async function uploadSubmission(submission, locale) {
     log('bojData', bojData);
     await uploadUnlessSame(bojData, (branches, directory, committed) => {
       if (committed) new Toast(`DOJ ${bojData.problemId}번 풀이를 GitHub 에 올렸습니다.`, ToastType.Succes, 5000);
-    });
+    }, uploadOneSolveProblemOnGit);
   } catch (error) {
     console.error('[BaekjoonHub] DOJ 업로드 중 오류가 발생했습니다.', error);
-    const reason = error?.name === 'TokenExpiredError' ? 'GitHub 토큰이 만료되었습니다. BaekjoonHub 설정에서 다시 로그인해 주세요.' : error?.message || `${error}`;
+    const reason = uploadFailureReason(error);
     Toast.raiseToast(`DOJ 풀이를 GitHub 에 올리지 못했습니다: ${reason}`);
   }
 }

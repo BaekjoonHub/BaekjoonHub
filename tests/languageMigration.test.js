@@ -7,8 +7,9 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { evaluate } = require('./helpers/source.js');
 
-const { planLanguageFolderMigration, isMigrationComplete } = require('../scripts/utils/languageMigration.js');
+const { planLanguageFolderMigration, isMigrationComplete } = evaluate(['scripts/utils/pathNormalize.js', 'scripts/utils/languageMigration.js'], ['planLanguageFolderMigration', 'isMigrationComplete']);
 
 const U = String.fromCodePoint(0x2005); // 제목 단어 구분자(FOUR-PER-EM SPACE)
 

@@ -5,13 +5,12 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const vm = require('node:vm');
+const { source } = require('./helpers/source.js');
 
 const context = vm.createContext({ buildDirectory: async (platform, variables) => variables._defaultDir });
 for (const file of ['scripts/util.js', 'scripts/programmers/parsing.js']) {
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', file), 'utf8'), context, { filename: file });
+  vm.runInContext(source(file), context, { filename: file });
 }
 context.getDateString = () => 'DATE'; // util.js 가 선언한 뒤에 바꾼다
 

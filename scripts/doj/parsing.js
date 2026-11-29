@@ -1,3 +1,7 @@
+import { isNull, convertSingleCharToDoubleChar, tierName, getDateString } from '../util.js';
+import { buildDirectory } from '../utils/directory.js';
+import { DOJ_FRESH_MS, dojLanguage } from './variables.js';
+
 /*
   DOJ 의 제출을 읽어 업로드할 데이터로 만드는 함수의 모음입니다.
   채점 결과·언어·시간·메모리는 내 제출 목록(/api/my-submissions)에서, 제목과 난이도는 공개 API(/api/v1)에서 받고,
@@ -25,7 +29,7 @@ function isUploadable(submission, now) {
 }
 
 /** 최근(DOJ_FRESH_MS 안)에 낸 제출인지 봅니다. */
-function isFresh(submission, now) {
+export function isFresh(submission, now) {
   return now - Date.parse(submission.createdAt) < DOJ_FRESH_MS;
 }
 
@@ -36,7 +40,7 @@ function isFresh(submission, now) {
  * @param {number} now - 지금 시각 (ms)
  * @returns {Array<object>}
  */
-function pickUploads(submissions, now) {
+export function pickUploads(submissions, now) {
   const newest = new Map(); // 문제 번호 → 제출
   for (const submission of submissions) {
     if (!isUploadable(submission, now)) continue;
@@ -123,7 +127,7 @@ function findCodeViewer(node) {
  * @param {string} html - /<언어>/submissions/<제출 id> 의 HTML
  * @returns {(string|null)} 찾지 못하면 null
  */
-function findDojCode(html) {
+export function findDojCode(html) {
   const { models, texts } = readFlight(html);
   const value = findCodeViewer(models)?.value;
   if (isNull(value)) return null;
@@ -141,7 +145,7 @@ function findDojCode(html) {
  * @param {string} code - 제출한 코드
  * @returns {Promise<{problemId, directory, message, fileName, readme, code}>}
  */
-async function makeData(submission, problem, code) {
+export async function makeData(submission, problem, code) {
   const problemId = `${submission.problemDisplayId}`;
   /* 제목은 화면 표시 언어와 상관없이 한국어 → 영어 → 그 밖의 순으로 고른다 (표시 언어를 바꿔도 같은 폴더에 올라가도록) */
   const title = problem.titles?.ko ?? problem.titles?.en ?? Object.values(problem.titles ?? {})[0] ?? submission.problemTitle;
