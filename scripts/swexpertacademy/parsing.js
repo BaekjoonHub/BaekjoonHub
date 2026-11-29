@@ -205,7 +205,6 @@ async function parseData(root = document, search = window.location.search) {
   }
   const code = data.code;
   log('파싱 완료');
-  // eslint-disable-next-line consistent-return
   return makeData({ link, problemId, level, title, extension, code, runtime, memory, length, submissionTime, language});
 }
 
