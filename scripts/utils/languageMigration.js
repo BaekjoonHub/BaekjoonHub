@@ -1,6 +1,7 @@
 import { isNull, log } from '../util.js';
 import { normalizeLanguageName } from './pathNormalize.js';
 import { getOrgOption, getObjectFromLocalStorage, saveObjectInLocalStorage } from '../storage.js';
+import { TEMPLATE_PLATFORMS, getDirectoryTemplate, languageSegmentIndex } from './directory.js';
 
 /**
  * 언어 폴더 마이그레이션 유틸 (#346).
@@ -39,9 +40,10 @@ const LANG_MIGRATION_FLAG_KEY = 'BaekjoonHub_LangFolderMigration';
  * {@link normalizeLanguageName} 이 'Python' 으로 판정하되 'Python' 자체는 제외)인
  * blob 만 대상으로 하며, 하위 경로는 그대로 보존합니다.
  * @param {Array<{path: string, sha: string, mode: string, type: string}>} treeItems - 재귀 트리 항목
+ * @param {number} [segmentIndex] - 언어 폴더가 경로의 몇 번째 조각인가(0부터). 템플릿의 `${language}` 자리이며, 그 조각만 바꾸고 앞뒤는 보존한다
  * @returns {LanguageMigrationPlan}
  */
-function planLanguageFolderMigration(treeItems) {
+function planLanguageFolderMigration(treeItems, segmentIndex = 0) {
   const blobs = (Array.isArray(treeItems) ? treeItems : []).filter((item) => item.type === 'blob');
   const existing = new Set(blobs.map((item) => item.path));
   const claimed = new Set(); // 이번 커밋에서 새로 생길 표준 경로
@@ -52,11 +54,12 @@ function planLanguageFolderMigration(treeItems) {
 
   const candidates = [];
   for (const item of blobs) {
-    const slash = item.path.indexOf('/');
-    if (slash < 0) continue; // 최상위 파일(README.md 등)
-    const top = item.path.slice(0, slash);
+    const parts = item.path.split('/');
+    if (segmentIndex >= parts.length - 1) continue; // 언어 조각은 폴더여야 한다(최상위 파일 README.md 등 제외)
+    const top = parts[segmentIndex];
     if (top === 'Python' || normalizeLanguageName(top) !== 'Python') continue;
-    candidates.push({ item, top, newPath: `Python${item.path.slice(slash)}` });
+    parts[segmentIndex] = 'Python';
+    candidates.push({ item, top, newPath: parts.join('/') });
   }
   // 같은 표준 경로를 두고 경합하면 CPython 계열(Python3 등)이 PyPy 계열보다 우선 이동한다.
   // (Array.prototype.sort 는 안정 정렬이라 같은 계열 안에서는 트리 순서가 유지된다.)
@@ -119,22 +122,45 @@ function isMigrationComplete(plan) {
 }
 
 /**
- * 언어별 정리 모드 사용자의 저장소에 파이썬 폴더 통합 마이그레이션을 수행합니다.
+ * 언어별 정리 모드나 `${language}` 템플릿을 쓰는 사용자의 저장소에 파이썬 폴더 통합 마이그레이션을 수행합니다.
  * 완료 플래그가 기록될 때까지 stats 재구축마다 재검사하며, 예외는 호출부로 전파합니다 —
  * 호출부는 반드시 try/catch 로 감싸 실패가 stats 재구축을 막지 않게 해야 합니다.
+ * 완료 플래그 키: 언어별 정리 모드는 `hook`(이전 버전과 같음), 템플릿은 `hook|템플릿` — 템플릿을 바꾸면 한 번 더 돈다.
  * @param {GitHub} git - GitHub API 래퍼 인스턴스
  * @param {string} hook - 연결된 저장소 (owner/repo)
  * @returns {Promise<boolean>} 마이그레이션 커밋이 실제로 생성되었으면 true
  */
 export async function runLanguageFolderMigrationIfNeeded(git, hook) {
   if (isNull(hook) || isNull(git)) return false;
-  if ((await getOrgOption()) !== 'language') return false;
   const migrated = (await getObjectFromLocalStorage(LANG_MIGRATION_FLAG_KEY)) || {};
-  if (migrated[hook] === true) return false;
-  const markMigrated = async () => {
-    migrated[hook] = true;
-    await saveObjectInLocalStorage({ [LANG_MIGRATION_FLAG_KEY]: migrated });
+  const keysByIndex = new Map(); // 언어 조각 위치 → 그 위치를 쓰는 완료 플래그 키들
+  const want = (index, key) => {
+    if (migrated[key] === true) return;
+    keysByIndex.set(index, [...(keysByIndex.get(index) || []), key]);
   };
+  if ((await getOrgOption()) === 'language') want(0, hook);
+  for (const platform of TEMPLATE_PLATFORMS) {
+    const template = await getDirectoryTemplate(platform);
+    const index = languageSegmentIndex(template);
+    if (index >= 0) want(index, `${hook}|${template}`);
+  }
+  let committed = false;
+  let failure = null;
+  for (const [index, keys] of keysByIndex) {
+    try {
+      committed = (await migrateAtSegment(git, hook, index, async () => {
+        for (const key of keys) migrated[key] = true;
+        await saveObjectInLocalStorage({ [LANG_MIGRATION_FLAG_KEY]: migrated });
+      })) || committed;
+    } catch (e) {
+      failure = failure || e; // 한 위치의 실패가 다른 위치를 굶기지 않게 끝까지 돈 뒤 전파한다
+    }
+  }
+  if (failure) throw failure;
+  return committed;
+}
+
+async function migrateAtSegment(git, hook, segmentIndex, markMigrated) {
 
   const defaultBranch = await git.getDefaultBranchOnRepo();
   let refData;
@@ -157,7 +183,7 @@ export async function runLanguageFolderMigrationIfNeeded(git, hook) {
     return false; // 불완전한 목록 기준의 쓰기는 위험 — 플래그 없이 보류
   }
 
-  const plan = planLanguageFolderMigration(tree);
+  const plan = planLanguageFolderMigration(tree, segmentIndex);
   if (plan.treeEntries.length > 0) {
     const treeData = await git.createTree(refSHA, plan.treeEntries);
     const commitSHA = await git.createCommit(

@@ -118,3 +118,35 @@ test('파일/디렉토리 자리가 충돌하는 항목은 보류하고 지우�
     for (const a of added) for (const b of added) assert.ok(!b.startsWith(`${a}/`), `${label}: ${a} 는 ${b} 의 조상이면 안 됨`);
   }
 });
+
+test('템플릿의 ${language} 자리(조각 1)의 PyPy3 폴더는 Python 으로 옮기고 앞뒤 조각은 그대로 둔다', () => {
+  const plan = planLanguageFolderMigration([
+    blob('백준/PyPy3/Silver/10828.스택/스택.py'),
+    blob('백준/Python3/Gold/1.A/A.py'),
+    blob('백준/Java/Silver/1.A/A.java'),
+    blob('PyPy3/백준/1.A/A.py'), // 조각 0 의 PyPy3 는 이 템플릿의 언어 자리가 아니다
+    blob('백준/README.md'),
+  ], 1);
+  assert.deepEqual(plan.treeEntries, [
+    { path: '백준/Python/Gold/1.A/A.py', mode: '100644', type: 'blob', sha: 'sha-백준/Python3/Gold/1.A/A.py' },
+    { path: '백준/Python3/Gold/1.A/A.py', mode: '100644', type: 'blob', sha: null },
+    { path: '백준/Python/Silver/10828.스택/스택.py', mode: '100644', type: 'blob', sha: 'sha-백준/PyPy3/Silver/10828.스택/스택.py' },
+    { path: '백준/PyPy3/Silver/10828.스택/스택.py', mode: '100644', type: 'blob', sha: null },
+  ]);
+  assert.deepEqual(plan.moved, ['백준/Python3/Gold/1.A/A.py', '백준/PyPy3/Silver/10828.스택/스택.py']);
+});
+
+test('조각 1: 같은 문제가 이미 백준/Python/ 에 있으면 기존 병합 규칙(표준 파일 유지, 구 사본 삭제)', () => {
+  const plan = planLanguageFolderMigration([
+    blob('백준/PyPy3/Silver/10828.스택/스택.py', 'sha-old'),
+    blob('백준/Python/Silver/10828.스택/스택.py', 'sha-new'),
+  ], 1);
+  assert.deepEqual(plan.merged, ['백준/PyPy3/Silver/10828.스택/스택.py']);
+  assert.deepEqual(plan.treeEntries, [{ path: '백준/PyPy3/Silver/10828.스택/스택.py', mode: '100644', type: 'blob', sha: null }]);
+});
+
+test('조각 위치를 주지 않으면 0 — 지금까지와 같다', () => {
+  const items = [blob('PyPy3/백준/1.A/A.py'), blob('백준/PyPy3/1.A/A.py')];
+  assert.deepEqual(planLanguageFolderMigration(items), planLanguageFolderMigration(items, 0));
+  assert.deepEqual(planLanguageFolderMigration(items).moved, ['PyPy3/백준/1.A/A.py']);
+});
