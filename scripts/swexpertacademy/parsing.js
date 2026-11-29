@@ -240,6 +240,7 @@ async function makeData(origin) {
     + `### 성능 요약\n\n`
     + `메모리: ${memory}, `
     + `시간: ${runtime}, `
+    + `언어: ${language}, `
     + `코드길이: ${length} Bytes\n\n`
     + (isEmpty(submissionTime) ? '' : `### 제출 일자\n\n${submissionTime}\n\n`)
     + `\n\n`
