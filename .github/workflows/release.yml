@@ -59,9 +59,9 @@ jobs:
 
       - name: 릴리즈 압축 파일 생성
         run: |
-          # 확장이 실행에 쓰는 파일만 담는다. 번들한 소스(scripts/ 의 나머지, popup.js, welcome.js)와 개발용 파일은 넣지 않는다.
+          # 확장이 실행에 쓰는 파일만 담는다. 번들한 소스(scripts/ 의 나머지, popup.js, welcome.js, 사이트별 CSS)와 개발용 파일은 넣지 않는다.
           # manifest 나 확장 페이지가 새 경로를 가리키면 이 줄에 더한다. tests/bundleGuards.test.js 가 이 줄을 읽어 빠진 파일을 잡는다.
-          zip -r v${{ steps.extract_version.outputs.version }}.zip manifest.json rules.json popup.html welcome.html assets css library dist scripts/baekjoon/statusrefresh.js scripts/baekjoon/submitfilter.js -x "assets/readme_icons/*" "assets/extension/*"
+          zip -r v${{ steps.extract_version.outputs.version }}.zip manifest.json rules.json popup.html welcome.html assets css/popup.css css/welcome.css dist scripts/baekjoon/statusrefresh.js scripts/baekjoon/submitfilter.js -x "assets/readme_icons/*" "assets/extension/*"
 
       - name: 릴리즈 노트 생성
         id: generate_release_notes

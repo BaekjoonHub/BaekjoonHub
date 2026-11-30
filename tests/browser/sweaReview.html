@@ -17,7 +17,7 @@ window.chrome = { runtime: { id: 'local-regression-test' } };
   for (const file of ['util.js', 'toast.js', 'upload.js', 'uploadAll.js', 'swexpertacademy/util.js', 'swexpertacademy/parsing.js', 'swexpertacademy/uploadfunctions.js', 'swexpertacademy/swexpertacademy.js']) {
     const script = document.createElement('script');
     script.textContent = (await (await fetch(`/scripts/${file}`)).text()).split('\n')
-      .filter((line) => !/^import (?:\{ [\w$]+(?:, [\w$]+)* \} from )?'\.{1,2}\/[\w./-]+\.js';$/.test(line.trimEnd()))
+      .filter((line) => !/^import (?:(?:[\w$]+|\{ [\w$]+(?:, [\w$]+)* \}) from )?'(?:\.{1,2}\/[\w./-]+\.js|[\w-]+)';$/.test(line.trimEnd()))
       .map((line) => line.replace(/^export (?=(?:async function|function|const|let|class) )/, '')).join('\n');
     document.head.append(script);
   }

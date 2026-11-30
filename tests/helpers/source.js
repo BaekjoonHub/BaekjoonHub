@@ -10,8 +10,8 @@ const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..', '..');
 
-/* 소스 규약: import 는 파일 맨 위에 한 줄씩, export 는 최상위 선언 앞에만 쓴다 (export default · export { } · re-export 없음) */
-const IMPORT_LINE = /^import (?:\{ [\w$]+(?:, [\w$]+)* \} from )?'\.{1,2}\/[\w./-]+\.js';$/;
+/* 소스 규약: import 는 파일 맨 위에 한 줄씩(상대 경로의 .js, 또는 npm 패키지 이름), export 는 최상위 선언 앞에만 쓴다 (export default · export { } · re-export 없음) */
+const IMPORT_LINE = /^import (?:(?:[\w$]+|\{ [\w$]+(?:, [\w$]+)* \}) from )?'(?:\.{1,2}\/[\w./-]+\.js|[\w-]+)';$/;
 const EXPORT_LINE = /^export (?:async function|function|const|let|class) ([\w$]+)/;
 
 /** 모듈 소스에서 import 문과 export 키워드를 걷어 낸 스크립트 */

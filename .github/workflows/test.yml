@@ -19,7 +19,7 @@ jobs:
         with:
           node-version: 26
 
-      # 의존성은 esbuild 하나다. npm test 가 먼저 번들(dist/)을 만들고, 번들 가드가 esbuild 로 소스를 읽는다.
+      # 의존성은 esbuild 와 번들에 넣는 라이브러리(js-sha1, jszip, file-saver)다. npm test 가 먼저 번들(dist/)을 만들고, 번들 가드가 esbuild 로 소스를 읽는다.
       - name: 의존성 설치
         run: npm ci
 

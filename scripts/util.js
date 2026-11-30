@@ -1,3 +1,5 @@
+import { sha1 } from 'js-sha1';
+
 /**
  *현재 익스텐션의 버전정보를 반환합니다.
  * @returns {string} - 현재 익스텐션의 버전정보
