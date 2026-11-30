@@ -52,16 +52,20 @@ function loadGithub(route) {
 /**
  * 브랜치를 흉내 내는 GitHub 서버. PATCH 는 force 가 아니면 fast-forward(부모가 현재 ref)일 때만 받는다.
  * beforePatch(n) 가 true 를 돌려주면 n 번째 PATCH 직전에 "다른 탭" 커밋이 끼어든다.
+ * unchanged(base) 가 true 를 돌려주면 그 커밋 위에 만든 tree 는 그 커밋의 tree 와 같다(바뀐 파일이 없다).
+ * commitError 를 주면 커밋 조회(부모의 tree 를 읽는 요청)가 그 응답으로 실패한다.
  */
-function makeServer({ beforePatch = () => false, patchError = null } = {}) {
+function makeServer({ beforePatch = () => false, patchError = null, unchanged = () => false, commitError = null } = {}) {
   const state = { head: 'c0', commits: { c0: { parents: [] } }, patches: 0, trees: 0 };
   let seq = 0;
+  const treeOf = (sha) => state.commits[sha].tree ?? `tree-${sha}`;
   const route = ({ url, method, body }) => {
     if (method === 'GET' && url === `${API}/git/ref/heads/main`) return jsonResponse(200, { ref: 'refs/heads/main', object: { sha: state.head } });
-    if (method === 'POST' && url === `${API}/git/trees`) return jsonResponse(201, { sha: `t${state.trees += 1}`, tree: [] });
+    if (method === 'GET' && url.startsWith(`${API}/git/commits/`)) return commitError ? commitError() : jsonResponse(200, { tree: { sha: treeOf(url.slice(`${API}/git/commits/`.length)) } });
+    if (method === 'POST' && url === `${API}/git/trees`) return jsonResponse(201, { sha: unchanged(body.base_tree) ? treeOf(body.base_tree) : `t${state.trees += 1}`, tree: [] });
     if (method === 'POST' && url === `${API}/git/commits`) {
       seq += 1;
-      state.commits[`n${seq}`] = { parents: body.parents };
+      state.commits[`n${seq}`] = { parents: body.parents, tree: body.tree };
       return jsonResponse(201, { sha: `n${seq}` });
     }
     if (method === 'PATCH' && url === `${API}/git/refs/heads/main`) {
@@ -156,6 +160,30 @@ describe('commitTreeItems — ref 는 fast-forward 로만 옮긴다', () => {
       return true;
     });
     assert.equal(server.state.patches, 1);
+  });
+
+  // #418: 이미 올라간 제출의 수동 업로드 버튼을 누르면 내용이 같은 커밋이 한 번 더 생겼다
+  test('새 tree 가 부모 커밋의 tree 와 같으면 커밋하지 않고, 부모의 tree 를 읽지 못하면 그대로 커밋한다', async () => {
+    const server = makeServer({ unchanged: () => true });
+    const gh = loadGithub(server.route);
+    const result = await new gh.GitHub(HOOK, 'token').commitTreeItems('main', ITEMS, 'msg');
+    assert.deepEqual({ ...result }, { commitSHA: null, parentSHA: 'c0' });
+    assert.deepEqual(gh.requests.filter((r) => r.method !== 'GET').map((r) => r.url.replace(API, '')), ['/git/trees'], 'commit 도 ref 갱신도 하지 않는다');
+    assert.deepEqual(server.state.history(), ['c0']);
+
+    const unreadable = makeServer({ unchanged: () => true, commitError: () => jsonResponse(500, { message: 'Server Error' }) });
+    const result2 = await new (loadGithub(unreadable.route).GitHub)(HOOK, 'token').commitTreeItems('main', ITEMS, 'msg');
+    assert.equal(result2.commitSHA, 'n1', '비교하지 못했다고 업로드를 막지 않는다');
+    assert.deepEqual(unreadable.state.history(), ['n1', 'c0']);
+  });
+
+  test('다른 탭이 같은 내용을 먼저 커밋해 밀리면, 다시 시도할 때 빈 커밋을 만들지 않는다 (#418)', async () => {
+    const server = makeServer({ beforePatch: (n) => n === 1, unchanged: (base) => base === 'other1' });
+    const gh = loadGithub(server.route);
+    const result = await new gh.GitHub(HOOK, 'token').commitTreeItems('main', ITEMS, 'msg');
+    assert.deepEqual({ ...result }, { commitSHA: null, parentSHA: 'other1' });
+    assert.equal(server.state.patches, 1, '두 번째 시도는 ref 를 옮기지 않는다');
+    assert.deepEqual(server.state.history(), ['other1', 'c0']);
   });
 
   // #388: 전체 업로드가 모든 파일을 트리 생성 요청 하나에 실어, GitHub 가 10초 처리 제한으로 끊었다

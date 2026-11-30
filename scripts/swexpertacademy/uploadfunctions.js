@@ -22,7 +22,7 @@ export async function uploadOneSolveProblemOnGit(bojData, cb) {
  * 풀이 하나를 한 커밋으로 올리고 캐시에 기록합니다. 인자는 scripts/upload.js 의 upload 와 같다.
  * 결과창을 닫기 전에 끝나야 해서 API 호출을 줄인다: blob 을 따로 만들지 않고, 브랜치는 캐시한 값을 먼저 쓴다.
  */
-async function uploadSWEA(token, hook, { code, readme, directory, fileName, message }, cb) {
+async function uploadSWEA(token, hook, { code, readme, directory, fileName, message, problemId }, cb) {
   const git = new GitHub(hook, token);
   const cachedStats = await getStats();
 
@@ -38,7 +38,7 @@ async function uploadSWEA(token, hook, { code, readme, directory, fileName, mess
   const cachedBranch = cachedStats?.branches?.[hook];
   let default_branch = isNull(cachedBranch) ? await git.getDefaultBranchOnRepo() : cachedBranch;
   /* 풀이별 파일 보관 옵션이 켜져 있으면 풀이 파일의 경로(이름_002.py …)를 커밋의 부모에서 정한다(utils/solutionVersions.js) */
-  const commit = await prepareSolutionItems(git, directory, fileName, code, tree_items);
+  const commit = await prepareSolutionItems(git, directory, fileName, code, tree_items, problemId);
   try {
     await git.commitTreeItems(default_branch, commit.items, message);
   } catch (e) {

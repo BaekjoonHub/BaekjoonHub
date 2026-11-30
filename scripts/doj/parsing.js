@@ -170,7 +170,7 @@ export async function makeData(submission, problem, code) {
   const readme =
     `# [${levelFull}] ${title} - ${problemId} \n\n`
     + `[문제 링크](https://doj.kr/ko/problems/${problemId}) \n\n`
-    + `### 성능 요약\n\n메모리: ${memory} KB, 시간: ${time} ms\n\n`
+    + `### 성능 요약\n\n메모리: ${memory} KB, 시간: ${time} ms, 언어: ${language}\n\n`
     + `### 제출 일자\n\n${getDateString(new Date(submission.createdAt))}\n\n`
     + `> 출처: DOJ, https://doj.kr/`;
   return { problemId, directory, message, fileName, readme, code };

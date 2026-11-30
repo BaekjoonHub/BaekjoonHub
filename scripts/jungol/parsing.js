@@ -204,7 +204,7 @@ export async function makeData(detail) {
   const readme =
     `# [${levelFull}] ${title} - ${problemId} \n\n`
     + `[문제 링크](https://jungol.co.kr/problem/${problemId}) \n\n`
-    + `### 성능 요약\n\n메모리: ${detail.m_memory} KB, 시간: ${detail.m_time} ms\n\n`
+    + `### 성능 요약\n\n메모리: ${detail.m_memory} KB, 시간: ${detail.m_time} ms, 언어: ${language}\n\n`
     + `### 제출 일자\n\n${getDateString(new Date(detail.additional?.time ?? Date.now()))}\n\n`
     + `> 출처: 정올(JUNGOL), https://jungol.co.kr/`;
   return { problemId, directory, message, fileName, readme, code };

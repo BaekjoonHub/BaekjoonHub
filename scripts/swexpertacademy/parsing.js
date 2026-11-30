@@ -100,16 +100,19 @@ function parseSubmissionInfo(infoBox) {
   };
 }
 
-/** 제출 일시를 날짜 패턴 매칭으로 추출합니다. */
+/**
+ * 제출 일시를 날짜 패턴 매칭으로 추출해 다른 플랫폼과 같은 형식(getDateString: 'YYYY년 MM월 DD일 HH:MM:SS')으로 돌려줍니다 (#422).
+ * 화면의 글자를 그대로 옮긴다(Date 로 바꾸면 브라우저의 시간대를 탄다). 초가 없으면 00 이다.
+ */
 function parseSubmissionTime(root = document) {
-  const datePattern = /\d{4}-\d{2}-\d{2} \d{2}:\d{2}(:\d{2})?/;
+  const datePattern = /(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})(:\d{2})?/;
   const candidates = [
     querySelectorFallback(['.smt_txt > dd', '.smt_txt dd', '.smt_txt'], root),
     querySelectorFallback(['div.problem_box', '#problemForm'], root),
   ];
   for (const el of candidates) {
     const m = safeText(el).match(datePattern);
-    if (m) return m[0];
+    if (m) return `${m[1]}년 ${m[2]}월 ${m[3]}일 ${m[4]}${m[5] ?? ':00'}`;
   }
   return '';
 }
@@ -328,7 +331,7 @@ export async function fetchSWEASubmissionCode(problemInfo) {
     // 서버 응답은 SyntaxHighlighter 실행 전의 textarea이므로 원문을 변환하지 않고 읽는다.
     const code = detailDoc.querySelector('.code_wrap')?.querySelector('textarea')?.value;
     if (!code?.trim()) throw new Error('코드 원문을 찾지 못했습니다.');
-    const info = [...card.querySelectorAll('.info li')].map((li) => li.querySelector('span')?.textContent?.trim() || '');
+    const info = [...card.querySelectorAll('.info li')].map((li) => safeText(li.querySelector('span'))); // 값 안의 이어진 공백도 줄인다 (#426)
     const [languageRaw, memoryRaw, runtime, length] = info;
     const memory = memoryRaw?.toUpperCase();
     if (!languageRaw) throw new Error('제출 언어를 찾지 못했습니다.');
