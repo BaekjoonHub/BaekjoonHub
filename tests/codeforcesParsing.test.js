@@ -61,6 +61,12 @@ test('같은 문제의 정답이 여럿이면 가장 최근 것만, 다른 문�
   assert.deepEqual(ids([SUBMISSION, older]), [SUBMISSION.id]);
 });
 
+test('같은 문제라도 언어가 다르면(다른 파일이 된다) 따로 고르고, 같은 언어의 다른 컴파일러는 최근 것만 고른다', () => {
+  const python = { ...SUBMISSION, id: 4, creationTimeSeconds: SUBMITTED - 300, programmingLanguage: 'PyPy 3-64' };
+  const olderCpp = { ...SUBMISSION, id: 5, creationTimeSeconds: SUBMITTED - 600, programmingLanguage: 'GNU G++17 7.3.0' };
+  assert.deepEqual(ids([python, olderCpp, SUBMISSION]), [4, SUBMISSION.id]);
+});
+
 test('채점 중인 제출은 verdict 가 없거나 TESTING 이다', () => {
   assert.equal(context.isJudging({ ...SUBMISSION, verdict: undefined }), true);
   assert.equal(context.isJudging({ ...SUBMISSION, verdict: 'TESTING' }), true);

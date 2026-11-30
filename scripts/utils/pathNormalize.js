@@ -57,12 +57,13 @@ function removeSwexpertacademyRank(path) {
 /**
  * Codeforces 난이도 폴더(800 ~ 3500)를 경로에서 제거합니다.
  * 대회 직후의 문제는 난이도가 없다가('Unrated', removeBaekjoonRank 가 지운다) 며칠 뒤에 붙으므로, 그 전후의 폴더가 같은 키가 되어야 한다.
- * 다른 플랫폼의 숫자 폴더는 건드리지 않도록 플랫폼 폴더 바로 아래의 것만 지운다.
+ * 다른 플랫폼의 숫자 폴더는 건드리지 않도록 플랫폼 폴더 바로 아래와 바로 위(`${level}/${platform}/…` 템플릿)의 것만 지운다.
+ * shortcut: 난이도와 플랫폼 폴더 사이에 다른 폴더를 둔 템플릿(`${level}/${language}/${platform}/…`)은 접지 못한다. 그런 템플릿이 보이면 템플릿에서 난이도 위치를 읽는다.
  * @param {string} path - 파일의 경로 문자열
  * @returns {string} 난이도 폴더를 제거한 문자열
  */
 function removeCodeforcesRank(path) {
-  return path.replace(/\/Codeforces\/[0-9]{3,4}\//g, '/Codeforces/');
+  return path.replace(/\/Codeforces\/[0-9]{3,4}\//g, '/Codeforces/').replace(/\/[0-9]{3,4}\/Codeforces\//g, '/Codeforces/');
 }
 
 /**

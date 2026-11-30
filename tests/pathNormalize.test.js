@@ -27,6 +27,9 @@ test('normalizePath: 실데이터 경로의 정규화 결과', () => {
     [`owner/repo/Codeforces/Unrated/2122C. Manhattan${U}Pairs/Manhattan${U}Pairs.cpp`, 'owner/repo/Codeforces/2122C.ManhattanPairs/ManhattanPairs.cpp'],
     [`owner/repo/Codeforces/1500/2122C. Manhattan${U}Pairs/Manhattan${U}Pairs.cpp`, 'owner/repo/Codeforces/2122C.ManhattanPairs/ManhattanPairs.cpp'],
     [`owner/repo/C++/Codeforces/800/4A. Watermelon/Watermelon.cpp`, 'owner/repo/C++/Codeforces/4A.Watermelon/Watermelon.cpp'],
+    // ${level}/${platform}/… 템플릿: 플랫폼 폴더 바로 앞의 난이도도 지운다
+    [`owner/repo/800/Codeforces/4A.${U}Watermelon/Watermelon.cpp`, 'owner/repo/Codeforces/4A.Watermelon/Watermelon.cpp'],
+    [`owner/repo/Unrated/Codeforces/4A.${U}Watermelon/Watermelon.cpp`, 'owner/repo/Codeforces/4A.Watermelon/Watermelon.cpp'],
     ['owner/repo/백준/1500/1000. A＋B/A＋B.py', 'owner/repo/백준/1500/1000.A＋B/A＋B.py'],
     // LeetCode: 문제의 난이도(Easy/Medium/Hard)가 바뀌어도 같은 키가 된다
     [`owner/repo/LeetCode/Easy/1.${U}Two${U}Sum/Two${U}Sum.cpp`, 'owner/repo/LeetCode/1.TwoSum/TwoSum.cpp'],

@@ -38,16 +38,17 @@ export function isJudging(submission) {
 
 /**
  * 내 제출 목록에서 올릴 제출을 고릅니다.
- * 같은 문제의 맞은 제출이 여럿이면 가장 최근 것만 고른다. 차례로 다 올리면 예전 풀이가 최근 풀이를 덮을 수 있다.
+ * 같은 문제를 같은 언어로 맞은 제출이 여럿이면 가장 최근 것만 고른다. 차례로 다 올리면 예전 풀이가 최근 풀이를 덮을 수 있다.
  * @param {Array<object>} submissions - user.status 의 result
  * @param {number} now - 지금 시각 (ms)
  * @returns {Array<object>}
  */
 export function pickUploads(submissions, now) {
-  const newest = new Map(); // 문제 번호 → 제출
+  const newest = new Map(); // 문제 번호와 언어 → 제출
   for (const submission of submissions) {
     if (!isUploadable(submission, now)) continue;
-    const key = `${submission.problem.contestId}${submission.problem.index}`;
+    /* 언어가 다르면 다른 파일이 되므로 따로 고른다. 같은 언어의 다른 컴파일러(C++17, C++20)는 같은 파일이다 */
+    const key = `${submission.problem.contestId}${submission.problem.index}/${codeforcesLanguage(submission.programmingLanguage).join('.')}`;
     const picked = newest.get(key);
     if (isNull(picked) || submission.creationTimeSeconds > picked.creationTimeSeconds) newest.set(key, submission);
   }
