@@ -1,0 +1,82 @@
+import { isNull, log, isNotEmpty, uploadFailureReason } from '../util.js';
+import { Toast, ToastType } from '../toast.js';
+import { getToken, getHook } from '../storage.js';
+import { uploadUnlessSame } from '../upload.js';
+import { checkEnable } from '../enable.js';
+import { pickUploads, isFresh, isJudging, makeData } from './parsing.js';
+import { uploadOneSolveProblemOnGit } from './uploadfunctions.js';
+
+/*
+  Codeforces 는 제출하면 내 제출 목록(/contest/<번호>/my, /problemset/status?my=on)으로 옮겨 간다(페이지를 새로 받는다).
+  그때 공개 API(user.status)로 내 최근 제출을 받아, 방금 맞은 풀이를 GitHub 에 올린다. 코드는 API 가 주지 않아 제출 페이지에서 읽는다.
+  정답인지는 화면의 글자가 아니라 API 가 준 데이터(verdict)로 정한다.
+
+  Codeforces 서버에 요청할 때 지킬 것:
+  - API 는 2초에 한 번까지만 부를 수 있다 (https://codeforces.com/apiHelp). 내 제출 목록을 열었을 때와, 채점 중이라 다시 볼 때(RETRY_DELAYS)만 부른다.
+  - 올릴 풀이 하나에 제출 페이지를 한 번만 받는다.
+*/
+const handled = new Set(); // 이미 올리려 한 제출 번호. 실패한 제출은 페이지를 새로 고치면 다시 올린다
+
+/* 채점 중인 제출이 남아 있을 때 다시 보기까지 기다리는 시간(ms). API 호출 제한보다 길게 둔다. */
+const RETRY_DELAYS = [3000, 5000, 8000, 13000, 21000, 34000];
+
+startLoader();
+
+function startLoader() {
+  const { pathname, search } = location;
+  const mine = /\/my\/?$/.test(pathname) || (/\/status\/?$/.test(pathname) && new URLSearchParams(search).get('my') === 'on');
+  /* 로그인하면 머리글 오른쪽 위에 내 프로필로 가는 링크가 있다 */
+  const handle = document.querySelector('.lang-chooser a[href^="/profile/"]')?.textContent.trim();
+  if (mine && handle) checkSubmissions(handle, 0);
+}
+
+/**
+ * 내 최근 제출을 받아, 방금 맞은 풀이 가운데 아직 올리지 않은 것을 올립니다. reject 되지 않는다.
+ * @param {string} handle - 로그인한 계정
+ * @param {number} retry - 채점 중이라 다시 본 횟수
+ */
+async function checkSubmissions(handle, retry) {
+  try {
+    if (!(await checkEnable())) return;
+    if (isNull(await getToken()) || isNull(await getHook())) {
+      log('GitHub 저장소가 연결되어 있지 않아 올리지 않습니다');
+      return;
+    }
+    const response = await fetch(`/api/user.status?handle=${encodeURIComponent(handle)}&from=1&count=10`, { cache: 'no-store' });
+    /* 실패하면 HTTP 상태와 함께 { status: 'FAILED', comment } 를 준다 */
+    const body = await response.json().catch(() => null);
+    if (body?.status !== 'OK') throw new Error(`내 제출 목록을 받지 못했습니다 (${body?.comment ?? response.status})`);
+    const now = Date.now();
+    for (const submission of pickUploads(body.result, now)) {
+      if (handled.has(submission.id)) continue;
+      handled.add(submission.id);
+      await uploadSubmission(submission);
+    }
+    const judging = body.result.some((submission) => isJudging(submission) && isFresh(submission, now));
+    if (judging && retry < RETRY_DELAYS.length) setTimeout(() => checkSubmissions(handle, retry + 1), RETRY_DELAYS[retry]);
+  } catch (error) {
+    console.error('[BaekjoonHub] Codeforces 의 내 제출 목록을 확인하지 못했습니다.', error);
+  }
+}
+
+/**
+ * 맞은 제출 하나를 GitHub 에 올리고 토스트로 알립니다. reject 되지 않는다.
+ * @param {object} submission - user.status 의 result 항목
+ */
+async function uploadSubmission(submission) {
+  try {
+    const response = await fetch(`/contest/${submission.problem.contestId}/submission/${submission.id}`);
+    if (!response.ok) throw new Error(`제출 페이지를 받지 못했습니다 (${response.status})`);
+    const code = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('#program-source-text')?.textContent;
+    if (!isNotEmpty(code)) throw new Error('제출한 코드를 읽지 못했습니다');
+
+    const bojData = await makeData(submission, code);
+    log('bojData', bojData);
+    await uploadUnlessSame(bojData, (branches, directory, committed) => {
+      if (committed) new Toast(`Codeforces ${bojData.problemId} 풀이를 GitHub 에 올렸습니다.`, ToastType.Succes, 5000);
+    }, uploadOneSolveProblemOnGit);
+  } catch (error) {
+    console.error('[BaekjoonHub] Codeforces 업로드 중 오류가 발생했습니다.', error);
+    Toast.raiseToast(`Codeforces 풀이를 GitHub 에 올리지 못했습니다: ${uploadFailureReason(error)}`);
+  }
+}

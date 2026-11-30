@@ -23,6 +23,11 @@ test('normalizePath: 실데이터 경로의 정규화 결과', () => {
     // SWEA
     [`SWEA/D3/1220. ［S／W${U}문제해결${U}기본］${U}5일차${U}－${U}Magnetic/［S／W${U}문제해결${U}기본］${U}5일차${U}－${U}Magnetic.py`, 'SWEA/1220.［S／W문제해결기본］5일차－Magnetic/［S／W문제해결기본］5일차－Magnetic.py'],
     [`SWEA/Unrated/1949. ［모의${U}SW${U}역량테스트］${U}등산로${U}조성/［모의${U}SW${U}역량테스트］${U}등산로${U}조성.cpp`, 'SWEA/1949.［모의SW역량테스트］등산로조성/［모의SW역량테스트］등산로조성.cpp'],
+    // Codeforces: 난이도가 붙기 전(Unrated)과 붙은 뒤의 폴더가 같은 키가 되고, 다른 플랫폼의 숫자 폴더는 그대로다
+    [`owner/repo/Codeforces/Unrated/2122C. Manhattan${U}Pairs/Manhattan${U}Pairs.cpp`, 'owner/repo/Codeforces/2122C.ManhattanPairs/ManhattanPairs.cpp'],
+    [`owner/repo/Codeforces/1500/2122C. Manhattan${U}Pairs/Manhattan${U}Pairs.cpp`, 'owner/repo/Codeforces/2122C.ManhattanPairs/ManhattanPairs.cpp'],
+    [`owner/repo/C++/Codeforces/800/4A. Watermelon/Watermelon.cpp`, 'owner/repo/C++/Codeforces/4A.Watermelon/Watermelon.cpp'],
+    ['owner/repo/백준/1500/1000. A＋B/A＋B.py', 'owner/repo/백준/1500/1000.A＋B/A＋B.py'],
     // 사용자 지정 디렉토리 템플릿(설정 페이지)이 만드는 경로
     ['owner/repo/백준/Gold V/1000. A＋B/A＋B.py', 'owner/repo/백준/1000.A＋B/A＋B.py'], // ${platform}/${levelFull}/… 세부 티어 스트립(#344)
     [`owner/repo/타겟${U}넘버/타겟${U}넘버.js`, 'owner/repo/타겟넘버/타겟넘버.js'], // ${title}

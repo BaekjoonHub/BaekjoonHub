@@ -124,6 +124,30 @@
         "dist/doj.js"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://leetcode.com/*"
+      ],
+      "css": [
+        "dist/leetcode.css"
+      ],
+      "js": [
+        "dist/leetcode.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://codeforces.com/*"
+      ],
+      "css": [
+        "dist/codeforces.css"
+      ],
+      "js": [
+        "dist/codeforces.js"
+      ],
+      "run_at": "document_idle"
     }
   ]
 }

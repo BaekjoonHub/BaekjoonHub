@@ -199,7 +199,7 @@ describe('모듈 소스', () => {
 
 // 아래 소스 가드는 행동 테스트(githubCommit·solutionVersions·uploadFlow)가 태우지 않는 전체 업로드 경로까지 막는다.
 describe('업로드 소스 가드', () => {
-  const platforms = ['baekjoon', 'programmers', 'swexpertacademy', 'jungol', 'doj'];
+  const platforms = ['baekjoon', 'programmers', 'swexpertacademy', 'jungol', 'doj', 'leetcode', 'codeforces'];
   const uploadFiles = ['scripts/upload.js', 'scripts/uploadAll.js', ...platforms.map((dir) => `scripts/${dir}/uploadfunctions.js`)];
   // 커밋을 직접 만드는 파일. 프로그래머스·정올·DOJ 의 uploadfunctions.js 는 upload.js 의 upload 와 uploadAll.js 의 uploadAllSolved 만 부른다.
   const committingFiles = ['scripts/upload.js', 'scripts/uploadAll.js', 'scripts/baekjoon/uploadfunctions.js', 'scripts/swexpertacademy/uploadfunctions.js'];

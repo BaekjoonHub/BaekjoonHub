@@ -55,6 +55,17 @@ function removeSwexpertacademyRank(path) {
 }
 
 /**
+ * Codeforces 난이도 폴더(800 ~ 3500)를 경로에서 제거합니다.
+ * 대회 직후의 문제는 난이도가 없다가('Unrated', removeBaekjoonRank 가 지운다) 며칠 뒤에 붙으므로, 그 전후의 폴더가 같은 키가 되어야 한다.
+ * 다른 플랫폼의 숫자 폴더는 건드리지 않도록 플랫폼 폴더 바로 아래의 것만 지운다.
+ * @param {string} path - 파일의 경로 문자열
+ * @returns {string} 난이도 폴더를 제거한 문자열
+ */
+function removeCodeforcesRank(path) {
+  return path.replace(/\/Codeforces\/[0-9]{3,4}\//g, '/Codeforces/');
+}
+
+/**
  * 표준 언어 폴더 이름과, 그 이름으로 모을 플랫폼별 표기입니다 (#346 파이썬, #423 나머지).
  * 백준이 같은 언어를 표준 버전·컴파일러별로 나눠 적는 표기를 모은다 (https://help.acmicpc.net/language/info/all, 2026-11-30).
  * 다른 플랫폼은 'C', 'C++', 'Java', 'Kotlin', 'Go', 'JavaScript' 로 적는다.
@@ -122,13 +133,13 @@ function unifyLanguageFolder(path) {
 }
 
 /**
- * 5개 필터를 정해진 순서로 적용해 경로를 정규화합니다.
- * 순서: baekjoonRank -> programmersRank -> spaces -> swexpertacademyRank -> languageFolder
+ * 6개 필터를 정해진 순서로 적용해 경로를 정규화합니다.
+ * 순서: baekjoonRank -> programmersRank -> spaces -> swexpertacademyRank -> codeforcesRank -> languageFolder
  * (기존 storage.js 의 호출 순서와 동일하며, 변경 시 캐시 키가 달라져 중복 업로드가 발생할 수 있습니다.
  *  languageFolder 는 #346 에서 추가 — 'Python 3' 표기까지 수렴하려면 spaces 이후에 와야 합니다.)
  * @param {string} path - 정규화할 경로 문자열
  * @returns {string} 정규화된 경로 문자열
  */
 export function normalizePath(path) {
-  return unifyLanguageFolder(removeSwexpertacademyRank(removeSpaces(removeProgrammersRank(removeBaekjoonRank(path)))));
+  return unifyLanguageFolder(removeCodeforcesRank(removeSwexpertacademyRank(removeSpaces(removeProgrammersRank(removeBaekjoonRank(path))))));
 }
