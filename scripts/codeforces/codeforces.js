@@ -12,7 +12,7 @@ import { uploadOneSolveProblemOnGit } from './uploadfunctions.js';
   정답인지는 화면의 글자가 아니라 API 가 준 데이터(verdict)로 정한다.
 
   Codeforces 서버에 요청할 때 지킬 것:
-  - API 는 2초에 한 번까지만 부를 수 있다 (https://codeforces.com/apiHelp). 내 제출 목록을 열었을 때와, 채점 중이라 다시 볼 때(RETRY_DELAYS)만 부른다.
+  - API 는 2초에 한 번까지만 부를 수 있다 (https://codeforces.com/apiHelp). 내 제출 목록을 열었을 때와, 채점 중이거나 호출이 실패해 다시 볼 때(RETRY_DELAYS)만 부른다.
   - 올릴 풀이 하나에 제출 페이지를 한 번만 받는다.
 */
 const handled = new Set(); // 이미 올리려 한 제출 번호. 실패한 제출은 페이지를 새로 고치면 다시 올린다
@@ -33,7 +33,7 @@ function startLoader() {
 /**
  * 내 최근 제출을 받아, 방금 맞은 풀이 가운데 아직 올리지 않은 것을 올립니다. reject 되지 않는다.
  * @param {string} handle - 로그인한 계정
- * @param {number} retry - 채점 중이라 다시 본 횟수
+ * @param {number} retry - 채점 중이거나 API 가 실패해 다시 본 횟수
  */
 async function checkSubmissions(handle, retry) {
   try {
@@ -42,7 +42,8 @@ async function checkSubmissions(handle, retry) {
       log('GitHub 저장소가 연결되어 있지 않아 올리지 않습니다');
       return;
     }
-    const response = await fetch(`/api/user.status?handle=${encodeURIComponent(handle)}&from=1&count=10`, { cache: 'no-store' });
+    /* shortcut: 최근 50개만 본다. 올릴 수 있는 시간(CODEFORCES_FRESH_MS, 1시간) 안의 제출을 덮을 만큼이다. 한 시간에 50개를 넘게 내는 사람이 보이면 페이지를 넘겨 받는다 */
+    const response = await fetch(`/api/user.status?handle=${encodeURIComponent(handle)}&from=1&count=50`, { cache: 'no-store' });
     /* 실패하면 HTTP 상태와 함께 { status: 'FAILED', comment } 를 준다 */
     const body = await response.json().catch(() => null);
     if (body?.status !== 'OK') throw new Error(`내 제출 목록을 받지 못했습니다 (${body?.comment ?? response.status})`);
@@ -57,6 +58,8 @@ async function checkSubmissions(handle, retry) {
     if (judging && retry < RETRY_DELAYS.length) setTimeout(() => checkSubmissions(handle, retry + 1), RETRY_DELAYS[retry]);
   } catch (error) {
     console.error('[BaekjoonHub] Codeforces 의 내 제출 목록을 확인하지 못했습니다.', error);
+    /* 다른 탭이 2초 안에 API 를 부른 때('Call limit exceeded') 같은 일시적인 실패일 수 있어, 조금 뒤에 다시 본다. 이미 올린 제출은 handled 가 거른다 */
+    if (retry < RETRY_DELAYS.length) setTimeout(() => checkSubmissions(handle, retry + 1), RETRY_DELAYS[retry]);
   }
 }
 

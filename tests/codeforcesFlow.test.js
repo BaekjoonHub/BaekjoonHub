@@ -80,7 +80,7 @@ async function loadCodeforces(url, statuses, { handle = 'me', page = SOURCE_PAGE
   return { fetched, uploaded, errors, toasts };
 }
 
-const STATUS_URL = '/api/user.status?handle=me&from=1&count=10';
+const STATUS_URL = '/api/user.status?handle=me&from=1&count=50';
 
 test('내 제출 목록에서 채점 중이면 다시 보고, 정답이 되면 제출 페이지에서 코드를 읽어 한 번만 올린다', async () => {
   const { fetched, uploaded, errors } = await loadCodeforces('/contest/4/my', [ok([{ ...SUBMISSION, verdict: 'TESTING' }]), ok([SUBMISSION]), ok([SUBMISSION])]);
@@ -114,10 +114,13 @@ test('대회 중에 낸 제출은 제출 페이지도 받지 않고, 채점 중�
   assert.deepEqual(judging.fetched, [STATUS_URL]);
 });
 
-test('API 가 실패를 돌려주면 올리지 않고, 코드를 읽지 못하면 토스트로 알린다', async () => {
-  const limited = await loadCodeforces('/contest/4/my', [{ status: 'FAILED', comment: 'Call limit exceeded' }]);
-  assert.deepEqual(limited.uploaded, []);
+test('API 가 실패를 돌려주면 조금 뒤에 다시 보고, 코드를 읽지 못하면 토스트로 알린다', async () => {
+  // 다른 탭이 2초 안에 API 를 불렀을 때
+  const limited = await loadCodeforces('/contest/4/my', [{ status: 'FAILED', comment: 'Call limit exceeded' }, ok([SUBMISSION])]);
+  assert.equal(limited.errors.length, 1);
   assert.match(String(limited.errors[0][1]), /Call limit exceeded/);
+  assert.deepEqual(limited.fetched, [STATUS_URL, STATUS_URL, '/contest/4/submission/400000001']);
+  assert.equal(limited.uploaded.length, 1);
 
   const unreadable = await loadCodeforces('/contest/4/my', [ok([SUBMISSION])], { page: '<html><body>Just a moment...</body></html>' });
   assert.deepEqual(unreadable.uploaded, []);
