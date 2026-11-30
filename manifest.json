@@ -69,12 +69,9 @@
         "https://acmicpc.net/*"
       ],
       "css": [
-        "css/baekjoon/inject.css"
+        "dist/baekjoon.css"
       ],
       "js": [
-        "library/sha1.min.js",
-        "library/jszip.min.js",
-        "library/FileSaver.min.js",
         "dist/baekjoon.js"
       ],
       "run_at": "document_idle"
@@ -84,13 +81,9 @@
         "https://school.programmers.co.kr/*"
       ],
       "css": [
-        "css/programmers/inject.css",
-        "css/toast.css"
+        "dist/programmers.css"
       ],
       "js": [
-        "library/sha1.min.js",
-        "library/jszip.min.js",
-        "library/FileSaver.min.js",
         "dist/programmers.js"
       ],
       "run_at": "document_idle"
@@ -100,13 +93,9 @@
         "https://swexpertacademy.com/*"
       ],
       "css": [
-        "css/swexpertacademy/inject.css",
-        "css/toast.css"
+        "dist/swexpertacademy.css"
       ],
       "js": [
-        "library/sha1.min.js",
-        "library/jszip.min.js",
-        "library/FileSaver.min.js",
         "dist/swexpertacademy.js"
       ],
       "run_at": "document_end"
@@ -116,11 +105,9 @@
         "https://jungol.co.kr/*"
       ],
       "css": [
-        "css/jungol/inject.css",
-        "css/toast.css"
+        "dist/jungol.css"
       ],
       "js": [
-        "library/sha1.min.js",
         "dist/jungol.js"
       ],
       "run_at": "document_idle"
@@ -131,11 +118,9 @@
         "https://www.doj.kr/*"
       ],
       "css": [
-        "css/toast.css",
-        "css/doj/inject.css"
+        "dist/doj.css"
       ],
       "js": [
-        "library/sha1.min.js",
         "dist/doj.js"
       ],
       "run_at": "document_idle"

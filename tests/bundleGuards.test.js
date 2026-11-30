@@ -11,6 +11,7 @@ const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 const vm = require('node:vm');
 const esbuild = require('esbuild');
 const { source, IMPORT_LINE, EXPORT_LINE } = require('./helpers/source.js');
@@ -46,10 +47,11 @@ function universalStub() {
 }
 
 /**
- * 파일들을 한 컨텍스트에 순서대로 로드한다(라이브러리 뒤에 번들). 최상위 런타임 오류(스텁이라 생기는 것)는 무시하고,
- * 문법 오류(SyntaxError)만 모아 돌려준다.
+ * 파일들을 한 컨텍스트에 순서대로 로드한다. 최상위 런타임 오류(스텁이라 생기는 것)는 무시하고,
+ * 문법 오류(SyntaxError)와 로드하면서 보낸 window.postMessage 만 모아 돌려준다.
  */
 function loadTogether(files) {
+  const problems = [];
   const stub = universalStub();
   const sandbox = {
     console: { log() {}, warn() {}, error() {}, info() {}, debug() {} },
@@ -66,16 +68,17 @@ function loadTogether(files) {
   };
   sandbox.window = sandbox;
   sandbox.self = sandbox;
+  // 콘텐츠 스크립트가 보낸 window.postMessage 는 페이지의 message 리스너에도 전달된다. jszip 3.10 부터 든 setImmediate 폴리필이 로드할 때 보낸다.
+  sandbox.postMessage = (data) => problems.push(`로드하면서 window.postMessage(${JSON.stringify(data)}) 를 보낸다`);
   vm.createContext(sandbox);
-  const syntaxErrors = [];
   for (const filename of files) {
     try {
       vm.runInContext(read(filename), sandbox, { filename });
     } catch (error) {
-      if (error && error.name === 'SyntaxError') syntaxErrors.push(`${filename}: ${error.message}`);
+      if (error && error.name === 'SyntaxError') problems.push(`${filename}: ${error.message}`);
     }
   }
-  return syntaxErrors;
+  return problems;
 }
 
 /** manifest, 확장 페이지, chrome.runtime.getURL('…') 이 가리키는 확장 안의 파일 */
@@ -122,7 +125,7 @@ describe('manifest 와 번들', () => {
     }
   });
 
-  test('manifest 와 확장 페이지가 가리키는 파일이 모두 있고, 번들은 앞에 싣는 라이브러리와 함께 문법 오류 없이 로드된다', () => {
+  test('manifest 와 확장 페이지가 가리키는 파일이 모두 있고, 스크립트와 CSS 는 dist/ 의 번들 하나씩이며 문법 오류 없이 로드된다', () => {
     for (const file of referencedFiles()) assert.ok(fs.existsSync(path.join(ROOT, file)), `${file} 이 없다 (dist/ 는 npm run build 가 만든다)`);
     const loads = [
       ...manifest.content_scripts.map((entry) => entry.js),
@@ -131,9 +134,21 @@ describe('manifest 와 번들', () => {
       pageScripts('welcome.html'),
     ];
     for (const files of loads) {
-      assert.ok(files.at(-1).startsWith('dist/'), `${files.join(', ')}: 마지막에 dist/ 의 번들을 싣는다`);
+      assert.ok(files.length === 1 && files[0].startsWith('dist/'), `${files.join(', ')}: dist/ 의 번들 하나만 싣는다 (라이브러리는 import 해서 번들에 넣는다)`);
       assert.deepEqual(loadTogether(files), [], files.join(', '));
     }
+    for (const { matches, css = [] } of manifest.content_scripts) {
+      assert.ok(css.length <= 1 && css.every((file) => file.startsWith('dist/')), `${matches[0]}: CSS 는 dist/ 의 번들 하나만 싣는다 (함께 쓰는 CSS 는 @import 한다)`);
+    }
+  });
+
+  test('번들에 넣은 js-sha1 로 계산한 blob SHA 가 git 의 값과 같다', () => {
+    // 다른 테스트는 import 를 걷어 내고 전역의 sha1 을 쓴다(helpers/source.js). esbuild 가 패키지에서 고르는 파일은 여기서만 실행한다.
+    const { outputFiles } = esbuild.buildSync({ entryPoints: [path.join(ROOT, 'scripts/util.js')], bundle: true, write: false, format: 'iife', globalName: 'util', logLevel: 'silent' });
+    const sandbox = { TextEncoder };
+    vm.runInNewContext(outputFiles[0].text, sandbox);
+    const body = Buffer.from('가나다\n');
+    assert.equal(sandbox.util.calculateBlobSHA('가나다\n'), crypto.createHash('sha1').update(Buffer.concat([Buffer.from(`blob ${body.length}\0`), body])).digest('hex'));
   });
 
   test('릴리스 zip 의 포함 목록(release.yml)에 manifest 와 확장 페이지가 가리키는 파일이 모두 들어 있고, 번들한 소스는 없다', () => {
@@ -142,7 +157,9 @@ describe('manifest 와 번들', () => {
     const zipped = (file) => include.some((item) => file === item || file.startsWith(`${item}/`)) && !excluded.some((pattern) => pattern.test(file));
     for (const item of include) assert.ok(fs.existsSync(path.join(ROOT, item)), `포함 목록의 ${item} 이 없다 (zip 은 없는 경로를 경고만 하고 넘어간다)`);
     for (const file of referencedFiles()) assert.ok(zipped(file), `${file} 이 릴리스 zip 에 들어가지 않는다. release.yml 의 zip 줄에 더한다`);
-    for (const file of MODULE_FILES) assert.ok(!zipped(file), `${file} 은 dist/ 에 번들되므로 릴리스 zip 에 넣지 않는다`);
+    // css/ 에서 manifest 와 확장 페이지가 직접 가리키지 않는 파일은 dist/<플랫폼>.css 에 번들되는 소스다
+    const bundledCss = fs.readdirSync(path.join(ROOT, 'css'), { recursive: true }).map((file) => 'css/' + file.split(path.sep).join('/')).filter((file) => file.endsWith('.css') && !referencedFiles().includes(file));
+    for (const file of [...MODULE_FILES, ...bundledCss]) assert.ok(!zipped(file), `${file} 은 dist/ 에 번들되므로 릴리스 zip 에 넣지 않는다`);
   });
 });
 
@@ -170,6 +187,7 @@ describe('모듈 소스', () => {
     // export 를 빠뜨린 이름도 잡도록, export 한 이름만이 아니라 모든 모듈의 최상위 선언을 건다.
     const MARK = '__BJH_NOT_IMPORTED_';
     const names = MODULE_FILES.flatMap((file) => Array.from(read(file).matchAll(/^(?:export )?(?:async function|function|const|let|class) ([\w$]+)/gm), (match) => match[1]));
+    names.push('sha1', 'JSZip', 'saveAs'); // 라이브러리의 이름도 전역이 아니라 import 로만 온다
     const define = Object.fromEntries(names.map((name) => [name, MARK + name]));
     for (const file of MODULE_FILES) {
       const { code } = esbuild.transformSync(read(file), { define, logLevel: 'silent' });

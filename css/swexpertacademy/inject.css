@@ -1,3 +1,5 @@
+@import '../toast.css';
+
 #BaekjoonHub_progress_anchor_element {
   margin-right: 20px !important;
 }

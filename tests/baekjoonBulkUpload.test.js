@@ -365,7 +365,7 @@ test('캐시 저장과 업로드 기록이 겹쳐도 둘 다 남는다', async (
 // zip 전체가 열리지 않는다. 한글 40자 제목이면 기본 경로가 265바이트다. (tar · 7-Zip 은 그 zip 을 읽는다)
 test('전체 업로드의 zip: 경로가 너무 긴 문제는 zip 안에서만 줄이고, 그 문제의 파일은 한 폴더에 둔다', () => {
   const { context } = loadParsing(() => ({ status: 200, body: SOURCE }));
-  const JSZip = require('../library/jszip.min.js');
+  const JSZip = require('jszip/dist/jszip.min.js'); // 번들에 들어가는 파일 (package.json 의 browser 필드)
   const bytes = (text) => Buffer.byteLength(text);
   const zip = new JSZip();
   const tree = [];

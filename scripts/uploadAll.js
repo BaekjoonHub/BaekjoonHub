@@ -1,3 +1,5 @@
+import JSZip from 'jszip';
+import { saveAs } from 'file-saver';
 import { getVersion, isNull, asyncPool, isEmpty } from './util.js';
 import { GitHub } from './Github.js';
 import { progressModal, confirmModal } from './toast.js';
@@ -6,8 +8,7 @@ import { updateLocalStorageStats, recordUploadInStats } from './stats.js';
 import { checkEnable } from './enable.js';
 import { versionUpdate, samplesToFileEntries } from './upload.js';
 
-/* 전체 업로드: 맞은 문제를 모아 커밋 하나로 올리는 흐름과 그 버튼·진행 모달. 풀이 하나를 올리는 흐름은 upload.js 에 있다.
-   JSZip 과 saveAs(library/)를 전역으로 쓰므로, 이 모듈을 import 하는 번들은 manifest 에서 두 라이브러리를 먼저 싣는다. */
+/* 전체 업로드: 맞은 문제를 모아 커밋 하나로 올리는 흐름과 그 버튼·진행 모달. 풀이 하나를 올리는 흐름은 upload.js 에 있다. */
 
 /**
  * 전체 업로드: 풀이 하나의 파일들을 zip(커밋 실패 때 내려받는 백업)과 tree 항목에 싣습니다.
