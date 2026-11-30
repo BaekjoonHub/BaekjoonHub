@@ -67,19 +67,27 @@ async function fetchSubmission(id) {
  * @param {number} id - 제출 번호
  */
 async function checkSubmission(id) {
+  let details;
   try {
     if (!(await checkEnable())) return;
     if (isNull(await getToken()) || isNull(await getHook())) {
       log('GitHub 저장소가 연결되어 있지 않아 올리지 않습니다');
       return;
     }
-    let details = await fetchSubmission(id);
+    details = await fetchSubmission(id);
+    /* 채점 중일 때만 다시 본다. 볼 수 없는 제출(null)은 다시 받아도 같다 */
     for (const delay of RETRY_DELAYS) {
-      if (isJudged(details)) break;
+      if (isNull(details) || isJudged(details)) break;
       await new Promise((resolve) => setTimeout(resolve, delay));
       details = await fetchSubmission(id);
     }
-    if (!isUploadable(details, Date.now())) return;
+  } catch (error) {
+    /* 올릴 제출인지 알기 전의 실패라 토스트는 띄우지 않는다. 예전 제출이나 남의 제출을 열었을 때도 생긴다 */
+    console.error('[BaekjoonHub] LeetCode 의 제출 상세를 받지 못했습니다.', error);
+    return;
+  }
+  if (!isUploadable(details, Date.now())) return;
+  try {
     const bojData = await makeData(details);
     log('bojData', bojData);
     await uploadUnlessSame(bojData, (branches, directory, committed) => {

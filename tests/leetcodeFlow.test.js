@@ -19,6 +19,9 @@ const ACCEPTED = {
   question: { questionFrontendId: '1', title: 'Two Sum', titleSlug: 'two-sum', difficulty: 'Easy', topicTags: [{ name: 'Array' }] },
 };
 
+/** 이 자리의 응답은 HTTP 429 로 실패한다 */
+const RATE_LIMITED = Symbol('429');
+
 /** 예약된 작업(프로미스 체인)이 끝날 때까지 기다린다 */
 const settle = async () => {
   for (let i = 0; i < 20; i += 1) await new Promise((resolve) => setImmediate(resolve));
@@ -29,6 +32,7 @@ function loadLeetcode(details, { hook = 'owner/repo' } = {}) {
   const fetched = [];
   const uploaded = [];
   const errors = [];
+  const toasts = [];
   let onMutation;
   const context = vm.createContext({
     console: { log() {}, warn() {}, error: (...args) => errors.push(args) },
@@ -45,7 +49,9 @@ function loadLeetcode(details, { hook = 'owner/repo' } = {}) {
     chrome: { runtime: { id: 'test' } },
     fetch: async (url, init) => {
       fetched.push({ url, init });
-      return { ok: true, status: 200, json: async () => ({ data: { submissionDetails: details.shift() } }) };
+      const next = details.shift();
+      if (next === RATE_LIMITED) return { ok: false, status: 429, json: async () => ({}) };
+      return { ok: true, status: 200, json: async () => ({ data: { submissionDetails: next } }) };
     },
     checkEnable: async () => true,
     getToken: async () => 'token',
@@ -53,7 +59,9 @@ function loadLeetcode(details, { hook = 'owner/repo' } = {}) {
     buildDirectory: async (platform, variables) => variables._defaultDir,
     uploadUnlessSame: async (bojData) => uploaded.push(bojData),
     Toast: class {
-      static raiseToast() {}
+      static raiseToast(message) {
+        toasts.push(message);
+      }
     },
     ToastType: {},
   });
@@ -66,13 +74,13 @@ function loadLeetcode(details, { hook = 'owner/repo' } = {}) {
     onMutation();
     await settle();
   };
-  return { navigate, fetched, uploaded, errors };
+  return { navigate, fetched, uploaded, errors, toasts };
 }
 
 test('제출 상세 화면으로 옮겨 가면 채점이 끝날 때까지 다시 받아, 정답을 한 번만 올린다', async () => {
   // 제출 직후 실제로 받은 순서: 채점 중(16, 시간·메모리 'N/A') 몇 번 뒤에 정답(10)
   const judging = { ...ACCEPTED, statusCode: 16, runtimeDisplay: 'N/A', memoryDisplay: 'N/A' };
-  const { navigate, fetched, uploaded, errors } = loadLeetcode([null, judging, ACCEPTED]);
+  const { navigate, fetched, uploaded, errors } = loadLeetcode([judging, judging, ACCEPTED]);
   await navigate('/problems/two-sum/submissions/123/');
 
   assert.deepEqual(errors, []);
@@ -104,6 +112,23 @@ test('오답이면 한 번만 받고 올리지 않는다', async () => {
   assert.deepEqual(errors, []);
   assert.equal(fetched.length, 1);
   assert.deepEqual(uploaded, []);
+});
+
+test('볼 수 없는 제출(로그인하지 않았거나 남의 제출)은 다시 받지 않는다', async () => {
+  const { navigate, fetched, uploaded, errors } = loadLeetcode([null, ACCEPTED]);
+  await navigate('/problems/two-sum/submissions/126/');
+  assert.deepEqual(errors, []);
+  assert.equal(fetched.length, 1);
+  assert.deepEqual(uploaded, []);
+});
+
+test('제출 상세를 받지 못하면 콘솔에만 남기고 토스트는 띄우지 않는다 (올릴 제출인지 모르므로)', async () => {
+  const { navigate, uploaded, errors, toasts } = loadLeetcode([RATE_LIMITED]);
+  await navigate('/problems/two-sum/submissions/127/');
+  assert.deepEqual(uploaded, []);
+  assert.deepEqual(toasts, []);
+  assert.equal(errors.length, 1);
+  assert.match(String(errors[0][1]), /429/);
 });
 
 test('예전 제출의 상세 화면을 열면 올리지 않고, 저장소가 연결되어 있지 않으면 받지도 않는다', async () => {

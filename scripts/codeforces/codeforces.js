@@ -3,7 +3,7 @@ import { Toast, ToastType } from '../toast.js';
 import { getToken, getHook } from '../storage.js';
 import { uploadUnlessSame } from '../upload.js';
 import { checkEnable } from '../enable.js';
-import { pickUploads, isFresh, isJudging, makeData } from './parsing.js';
+import { pickUploads, isFresh, isJudging, isPractice, makeData } from './parsing.js';
 import { uploadOneSolveProblemOnGit } from './uploadfunctions.js';
 
 /*
@@ -52,7 +52,8 @@ async function checkSubmissions(handle, retry) {
       handled.add(submission.id);
       await uploadSubmission(submission);
     }
-    const judging = body.result.some((submission) => isJudging(submission) && isFresh(submission, now));
+    /* 올릴 수 있는 제출이 채점 중일 때만 다시 본다. 대회 중 제출은 대회 동안 API 를 더 부르지 않으려고 뺀다 */
+    const judging = body.result.some((submission) => isJudging(submission) && isPractice(submission) && isFresh(submission, now));
     if (judging && retry < RETRY_DELAYS.length) setTimeout(() => checkSubmissions(handle, retry + 1), RETRY_DELAYS[retry]);
   } catch (error) {
     console.error('[BaekjoonHub] Codeforces 의 내 제출 목록을 확인하지 못했습니다.', error);

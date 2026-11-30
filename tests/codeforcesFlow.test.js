@@ -103,10 +103,15 @@ test('내 제출 목록이 아니거나 로그인하지 않았으면 아무것�
   assert.deepEqual((await loadCodeforces('/contest/4/my', [ok([SUBMISSION])], { handle: null })).fetched, []);
 });
 
-test('대회 중에 낸 제출은 제출 페이지도 받지 않는다', async () => {
-  const { fetched, uploaded } = await loadCodeforces('/contest/4/my', [ok([{ ...SUBMISSION, author: { ...SUBMISSION.author, participantType: 'CONTESTANT' } }])]);
+test('대회 중에 낸 제출은 제출 페이지도 받지 않고, 채점 중이어도 API 를 다시 부르지 않는다', async () => {
+  const contestant = { ...SUBMISSION, author: { ...SUBMISSION.author, participantType: 'CONTESTANT' } };
+  const { fetched, uploaded } = await loadCodeforces('/contest/4/my', [ok([contestant])]);
   assert.deepEqual(fetched, [STATUS_URL]);
   assert.deepEqual(uploaded, []);
+
+  const judging = await loadCodeforces('/contest/4/my', [ok([{ ...contestant, verdict: 'TESTING' }, { ...SUBMISSION, id: 400000002, problem: { ...SUBMISSION.problem, contestId: 100001 }, verdict: 'TESTING' }])]);
+  assert.deepEqual(judging.errors, []);
+  assert.deepEqual(judging.fetched, [STATUS_URL]);
 });
 
 test('API 가 실패를 돌려주면 올리지 않고, 코드를 읽지 못하면 토스트로 알린다', async () => {

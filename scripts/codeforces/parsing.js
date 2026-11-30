@@ -9,17 +9,21 @@ import { CODEFORCES_FRESH_MS, codeforcesLanguage } from './variables.js';
 */
 
 /**
- * 내 제출 목록의 항목이 올릴 풀이인지 봅니다: 정답이고, 대회가 끝난 뒤에 낸 것(연습·가상 참가)이고, 최근에 낸 것.
+ * 올릴 수 있는 종류의 제출인지 봅니다: 대회가 끝난 뒤에 낸 것(연습·가상 참가)이다.
  * 대회 중에 낸 제출(CONTESTANT, OUT_OF_COMPETITION)은 올리지 않는다. 대회 규칙이 대회 중에 문제에 관한 것을 남과 나누지 못하게 하고
  * (https://codeforces.com/blog/entry/4088), 그때의 OK 는 프리테스트만 통과한 것일 수 있다.
  * shortcut: Gym(대회 번호 100000 이상)과 대회 번호가 없는 문제는 올리지 않는다. 제출 페이지의 주소가 달라서다(/gym/…). 올리려면 주소를 나눈다.
  * @param {object} submission - user.status 의 result 항목
- * @param {number} now - 지금 시각 (ms)
  * @returns {boolean}
  */
-function isUploadable(submission, now) {
+export function isPractice(submission) {
   const contestId = submission.problem?.contestId;
-  return submission.verdict === 'OK' && ['PRACTICE', 'VIRTUAL'].includes(submission.author?.participantType) && Number.isInteger(contestId) && contestId < 100000 && isFresh(submission, now);
+  return ['PRACTICE', 'VIRTUAL'].includes(submission.author?.participantType) && Number.isInteger(contestId) && contestId < 100000;
+}
+
+/** 올릴 풀이인지 봅니다: 연습·가상 참가에서 최근에 낸 정답. */
+function isUploadable(submission, now) {
+  return submission.verdict === 'OK' && isPractice(submission) && isFresh(submission, now);
 }
 
 /** 최근(CODEFORCES_FRESH_MS 안)에 낸 제출인지 봅니다. */
