@@ -90,6 +90,11 @@ test('같은 문제를 여러 C++ 표준으로 풀었으면 가장 새 표준의
   assert.deepEqual(moved, ['C++17 (Clang)/백준/1000.A/A.cc']); // 같은 표준이면 트리 순서
   assert.deepEqual(merged, ['C++17/백준/1000.A/A.cc', 'C++14/백준/1000.A/A.cc', 'C++11/백준/1000.A/A.cc', 'C++98/백준/1000.A/A.cc']);
   assert.equal(treeEntries.find((e) => e.path === 'C++/백준/1000.A/A.cc').sha, 'sha-17-clang');
+  // C2x 는 숫자로 적힌 C 표준(C90·C99·C11)보다 새 표준이다
+  const c = planLanguageFolderMigration([blob('C11/백준/1000.A/A.c', 'sha-c11'), blob('C2x/백준/1000.A/A.c', 'sha-c2x'), blob('C90/백준/1000.A/A.c', 'sha-c90'), blob('C99/백준/1000.A/A.c', 'sha-c99')]);
+  assert.deepEqual(c.moved, ['C2x/백준/1000.A/A.c']);
+  assert.deepEqual(c.merged, ['C11/백준/1000.A/A.c', 'C99/백준/1000.A/A.c', 'C90/백준/1000.A/A.c']);
+  assert.equal(c.treeEntries.find((e) => e.path === 'C/백준/1000.A/A.c').sha, 'sha-c2x');
 });
 
 test('언어 조각 다음 조각을 주면 그 값인 파일만 옮긴다: 언어별 정리 모드에서 사용자가 만든 node.js/ 폴더는 그대로다', () => {

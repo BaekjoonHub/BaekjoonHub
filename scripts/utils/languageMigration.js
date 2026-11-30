@@ -73,13 +73,13 @@ function planLanguageFolderMigration(treeItems, segmentIndex = 0, prefix = [], n
     candidates.push({ item, top, rename: `${top} → ${standard}`, newPath: parts.join('/') });
   }
   // 같은 표준 경로를 두고 경합하면 CPython 계열(Python3 등)이 PyPy 계열보다, 새 C·C++ 표준이 옛 표준보다 우선 이동한다
-  // (같은 문제를 C++14 와 C++17 로 풀었으면 나중 풀이일 C++17 이 남는다). 98·99 는 11 보다 옛 표준이다.
+  // (같은 문제를 C++14 와 C++17 로 풀었으면 나중 풀이일 C++17 이 남는다). 90·98·99 는 11 보다 옛 표준이고, C2x 는 23 으로 읽는다.
   // (Array.prototype.sort 는 안정 정렬이라 같은 계열 안에서는 트리 순서가 유지된다.)
   candidates.sort((a, b) => {
     const rank = (top) => {
       if (top.toLowerCase().startsWith('pypy')) return 1;
-      const standard = /^c(?:\+\+)?(\d\d)/i.exec(top);
-      return standard ? -((Number(standard[1]) + 10) % 100) : 0;
+      const standard = /^c(?:\+\+)?(\d[\dx])/i.exec(top);
+      return standard ? -((Number(standard[1].replace(/x/i, '3')) + 10) % 100) : 0;
     };
     return rank(a.top) - rank(b.top);
   });
