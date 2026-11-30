@@ -7,7 +7,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { evaluate } = require('./helpers/source.js');
 
-const { languageSegmentIndex, languagePrefix, isLanguageInPath } = evaluate(['scripts/utils/directory.js'], ['languageSegmentIndex', 'languagePrefix', 'isLanguageInPath']);
+const { languageSegmentIndex, languagePrefix, languageNext, isLanguageInPath } = evaluate(['scripts/utils/directory.js'], ['languageSegmentIndex', 'languagePrefix', 'languageNext', 'isLanguageInPath']);
 
 function stub(template, orgOption) {
   globalThis.getObjectFromLocalStorage = async () => template;
@@ -43,4 +43,11 @@ test('languagePrefix: 리터럴은 그대로, ${platform} 은 플랫폼 폴더, 
   assert.deepEqual(languagePrefix('${platform}/${language}/${level}/${id}.${title}', '백준'), ['백준']);
   assert.deepEqual(languagePrefix('solutions/${platform}-${level}/${language}/${id}', 'SWEA'), ['solutions', null]);
   assert.deepEqual(languagePrefix('${language}/${platform}', '백준'), []);
+});
+
+test('languageNext: ${language} 다음 조각이 리터럴이면 그 값, ${platform} 이면 플랫폼 폴더, 변수가 섞였거나 마지막 조각이면 null', () => {
+  assert.deepEqual(languageNext('${language}/${platform}/${level}/${id}', '백준'), ['백준']);
+  assert.deepEqual(languageNext('${language}/solutions/${id}', '백준'), ['solutions']);
+  assert.equal(languageNext('${platform}/${language}/${level}/${id}.${title}', '백준'), null);
+  assert.equal(languageNext('${platform}/${language}', '백준'), null);
 });

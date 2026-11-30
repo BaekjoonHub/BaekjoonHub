@@ -1,4 +1,4 @@
-import { convertSingleCharToDoubleChar, toPathSegment, getDateString, isEmpty, isNull } from '../util.js';
+import { toPathSegment, getDateString, isEmpty, isNull } from '../util.js';
 import { extensionFromFileLabel } from '../utils/languageExtension.js';
 import { buildDirectory } from '../utils/directory.js';
 
@@ -37,11 +37,12 @@ export async function parseData() {
   /* 레슨 페이지의 og:url / twitter:url 은 모두 사이트 루트(https://programmers.co.kr/)를 가리키므로
      문제 링크로 쓸 수 없다. 전체 업로드 경로(fetchProblemCodeAndData)와 동일하게 문제 번호로 구성한다. */
   const link = `https://school.programmers.co.kr/learn/courses/30/lessons/${problemId}`;
+  // 구분은 README 에만 쓰므로 폴더 이름용 변환(전각 문자·U+2005)을 거치지 않는다 (#421)
   const division = [...document.querySelector('ol.breadcrumb').childNodes]
     .filter((x) => x.className !== 'active')
-    .map((x) => x.innerText)
-    .map((x) => convertSingleCharToDoubleChar(x))
-    .reduce((a, b) => `${a}/${b}`);
+    .map((x) => (x.innerText || '').trim())
+    .filter((x) => x)
+    .join(' > ');
   const title = document.querySelector('.algorithm-title .challenge-title').textContent.replace(/\\n/g, '').trim();
   const problem_description = document.querySelector('div.guide-section-description > div.markdown').innerHTML;
   /* `split('.')[1]` 은 탭 라벨에 점이 없으면 undefined 라 `제목.undefined` 가 올라갔다
@@ -101,9 +102,9 @@ async function makeData(origin) {
   const readme =
     `# [${levelWithLv}] ${title} - ${problemId} \n\n`
     + `[문제 링크](${link}) \n\n`
-    + (isNull(runtime) ? '' : `### 성능 요약\n\n메모리: ${memory}, 시간: ${runtime}\n\n`)
+    + (isNull(runtime) ? '' : `### 성능 요약\n\n메모리: ${memory}, 시간: ${runtime}, 언어: ${language}\n\n`)
     + `### 구분\n\n`
-    + `${division.replace('/', ' > ')}\n\n`
+    + `${division}\n\n`
     + (isEmpty(result_message) ? '' : `### 채점결과\n\n${result_message}\n\n`)
     + (isEmpty(submissionTime) ? '' : `### 제출 일자\n\n${submissionTime}\n\n`)
     + `### 문제 설명\n\n`
@@ -141,7 +142,7 @@ export async function findAllSolvedProblems() {
  * 개별 문제 페이지에서 코드와 메타데이터를 가져옵니다. 가져오지 못하면 이유를 담아 throw 합니다(전체 업로드가 결과에 보여 준다).
  */
 export async function fetchProblemCodeAndData(problemInfo) {
-  const { problemId, title, level } = problemInfo;
+  const { problemId, level } = problemInfo;
   const res = await fetch(`/learn/courses/30/lessons/${problemId}`);
   if (!res.ok) throw new Error(`프로그래머스 요청 실패 (${res.status})`);
   const html = await res.text();
@@ -151,6 +152,9 @@ export async function fetchProblemCodeAndData(problemInfo) {
   const codeEl = doc.querySelector('textarea#code');
   const code = codeEl ? codeEl.value : '';
   if (!code) throw new Error('제출한 코드를 찾지 못했습니다.');
+
+  // 제목은 단건 업로드처럼 문제 페이지에서 읽는다. 목록 API 의 제목은 띄어쓰기가 다른 문제가 있어 폴더·파일 이름이 달라진다 (#425)
+  const title = doc.querySelector('.algorithm-title .challenge-title')?.textContent.trim() || problemInfo.title;
 
   // Extract language extension from editor tab
   const langTab = doc.querySelector('div.editor ul li.nav-item a, .editor .nav-item a');
@@ -166,9 +170,8 @@ export async function fetchProblemCodeAndData(problemInfo) {
     ? [...breadcrumb.querySelectorAll('li')]
         .filter((x) => !x.classList.contains('active'))
         .map((x) => x.textContent.trim())
-        .map((x) => convertSingleCharToDoubleChar(x))
         .filter((x) => x)
-        .join('/')
+        .join(' > ')
     : '코딩테스트 연습';
 
   // Extract language name for org option

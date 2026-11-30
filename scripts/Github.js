@@ -35,6 +35,8 @@ class GitHubRateLimitError extends GitHubApiError {
    재귀 트리 조회(응답이 레포 크기에 비례)는 길게 둔다. */
 const GITHUB_FETCH_TIMEOUT_MS = 30000;
 const GITHUB_TREE_TIMEOUT_MS = 120000;
+/* 부모 커밋의 tree 를 읽는 요청(빈 커밋을 막는 비교용, #418)은 짧게 끊는다. 업로드에 꼭 필요한 요청이 아니라, 늦으면 비교 없이 커밋한다. */
+const GITHUB_PARENT_TREE_TIMEOUT_MS = 5000;
 /* 트리 생성 요청 하나에 싣는 항목 수. GitHub 는 요청 하나를 10초 넘게 처리하면 끊고 422 "Sorry, your request timed out" 을 준다(#388).
    content 를 직접 실은 항목은 하나에 3~4ms 가 걸린다(2026-11-27 TIL2 실측: 600개 3초, 1,800개 7초, 3,600개는 시간 초과).
    shortcut: 항목 수로만 나눈다, 본문이 큰 묶음에서 다시 시간 초과가 보고되면 바이트 기준도 더한다. */
@@ -138,6 +140,11 @@ export class GitHub {
     return updateHead(this.hook, this.token, ref, commitSHA);
   }
 
+  /** 커밋이 가리키는 tree 의 SHA */
+  async getCommitTreeSHA(commitSHA) {
+    return getCommitTreeSHA(this.hook, this.token, commitSHA);
+  }
+
   /** 커밋 또는 브랜치 시점의 디렉토리 안 파일 목록 ([{name, sha}], sha 는 blob SHA). 디렉토리가 없으면 [] */
   async listDirectory(path, ref, deep = false) {
     return listDirectory(this.hook, this.token, path, ref, deep);
@@ -162,6 +169,9 @@ export class GitHub {
    *
    * treeItems 에 함수를 넘기면 시도마다 "이번 커밋의 부모" 로 호출해 그 위에 올릴 항목을 받는다. 항목이 그 시점의 브랜치
    * 내용에 달려 있을 때 쓴다(풀이 번호는 부모에 있는 파일로 정한다). null 을 돌려주면 커밋하지 않고 {commitSHA: null} 을 반환한다.
+   *
+   * 새 tree 가 부모 커밋의 tree 와 같으면(바뀐 파일이 없다) 역시 커밋하지 않고 {commitSHA: null} 을 반환한다(#418).
+   * 이미 올라간 제출을 다시 올리거나 두 탭이 같은 제출을 함께 올릴 때 빈 커밋이 생기지 않게 한다.
    * @param {string} branch - 브랜치 이름 (예: 'main')
    * @param {Array<{path: string, mode: string, type: string, sha?: string, content?: string}>|function(string): Promise<Array|null>} treeItems
    * @param {string} message - 커밋 메시지
@@ -172,6 +182,8 @@ export class GitHub {
       const { refSHA, ref } = await this.getReference(branch);
       const items = typeof treeItems === 'function' ? await treeItems(refSHA) : treeItems;
       if (items === null) return { commitSHA: null, parentSHA: refSHA };
+      // 부모의 tree 는 새 tree 를 만드는 동안 함께 읽는다(요청이 하나 는다). 읽지 못하거나 늦으면 비교 없이 커밋한다.
+      const parentTreeSHA = this.getCommitTreeSHA(refSHA).catch(() => null);
       // 전체 업로드처럼 항목이 많으면 앞 묶음의 tree 를 base 로 삼아 나눠 쌓는다. 커밋은 마지막 tree 로 하나만 만든다.
       let treeSHA = refSHA;
       let sent = 0;
@@ -179,6 +191,7 @@ export class GitHub {
         treeSHA = (await this.createTree(treeSHA, items.slice(sent, sent + GITHUB_TREE_CHUNK_ITEMS))).sha;
         sent += GITHUB_TREE_CHUNK_ITEMS;
       } while (sent < items.length);
+      if (treeSHA === (await parentTreeSHA)) return { commitSHA: null, parentSHA: refSHA };
       const commitSHA = await this.createCommit(message, treeSHA, refSHA);
       try {
         await this.updateHead(ref, commitSHA);
@@ -222,6 +235,18 @@ async function getReference(hook, token, branch = 'main') {
   });
   if (Array.isArray(data) || isNull(data?.object?.sha)) throw new GitHubApiError(`브랜치를 찾을 수 없습니다: ${branch}`, 404);
   return { refSHA: data.object.sha, ref: data.ref };
+}
+
+/** get the tree SHA of a commit
+ * @see https://docs.github.com/en/rest/git/commits#get-a-commit-object
+ * @param {string} commitSHA - 커밋의 전체 SHA (줄인 SHA 는 404 다)
+ */
+async function getCommitTreeSHA(hook, token, commitSHA) {
+  const data = await githubRequest(`https://api.github.com/repos/${hook}/git/commits/${commitSHA}`, {
+    method: 'GET',
+    headers: { Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json' },
+  }, { timeoutMs: GITHUB_PARENT_TREE_TIMEOUT_MS });
+  return data.tree.sha;
 }
 /** create a Blob
  * @see https://docs.github.com/en/rest/reference/git#create-a-blob

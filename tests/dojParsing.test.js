@@ -94,7 +94,7 @@ test('제출 하나를 업로드 데이터로 만든다: 제목은 한국어 먼
     readme:
       '# [Silver V] 레몬 게임 (Easy) - 1 \n\n' +
       '[문제 링크](https://doj.kr/ko/problems/1) \n\n' +
-      '### 성능 요약\n\n메모리: 4344 KB, 시간: 4 ms\n\n' +
+      '### 성능 요약\n\n메모리: 4344 KB, 시간: 4 ms, 언어: C++\n\n' +
       `### 제출 일자\n\nDATE ${Date.parse(SUBMISSION.createdAt)}\n\n` +
       '> 출처: DOJ, https://doj.kr/',
     code: 'int main() {}\n',

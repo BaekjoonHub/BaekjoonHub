@@ -42,21 +42,32 @@ function folderKey(hook, directory) {
   return normalizePath(`${hook}/${directory}/_`).slice(0, -2);
 }
 
-/** 파일이 있는 실제 폴더를 folders(정규화한 폴더 키 → 실제 폴더 경로)에 기록한다. 다시 올릴 때 폴더가 바뀌었는지 알아내는 근거다(#415). */
-function recordFolder(folders, hook, path) {
+/**
+ * 파일이 있는 실제 폴더를 folders(정규화한 폴더 키 → 실제 폴더 경로, 여럿이면 배열)에 더한다. 다시 올릴 때 폴더가 바뀌었는지 알아내는 근거다(#415).
+ * 같은 키의 폴더는 모두 적는다. 예전 버전이 같은 문제의 폴더를 둘로 만든 저장소에서 파일 목록의 뒤쪽 폴더만 적으면,
+ * 그것이 지금 쓰는 폴더일 때 옛 폴더를 알 수 없어 다시 올려도 합쳐지지 않는다(#419).
+ * @param {boolean} [remove] - 참이면 그 폴더를 뺀다 (옮기면서 지운 옛 폴더)
+ */
+function recordFolder(folders, hook, path, remove = false) {
   const slash = path.lastIndexOf('/');
-  if (slash > 0) folders[folderKey(hook, path.slice(0, slash))] = path.slice(0, slash);
+  if (slash <= 0) return;
+  const folder = path.slice(0, slash);
+  const key = folderKey(hook, folder);
+  const list = [].concat(folders[key] ?? []).filter((recorded) => recorded !== folder);
+  if (!remove) list.push(folder);
+  if (list.length === 0) delete folders[key];
+  else folders[key] = list.length === 1 ? list[0] : list;
 }
 
 /**
- * 캐시에 기록된 이 문제의 실제 폴더 경로입니다. 기록이 없거나(옛 캐시) 지금 폴더와 같으면 null.
+ * 캐시에 기록된 이 문제의 실제 폴더 가운데 이번에 올릴 폴더가 아닌 것들입니다. 기록이 없으면(옛 캐시) [].
  * @param {string} hook - 'owner/repo'
  * @param {string} directory - 이번에 올릴 폴더
- * @returns {Promise<string|null>}
+ * @returns {Promise<string[]>}
  */
-export async function getMovedFromFolder(hook, directory) {
+export async function getMovedFromFolders(hook, directory) {
   const recorded = (await getStats())?.folders?.[folderKey(hook, directory)];
-  return typeof recorded === 'string' && recorded !== directory ? recorded : null;
+  return [].concat(recorded ?? []).filter((folder) => typeof folder === 'string' && folder !== directory);
 }
 
 /**
@@ -68,6 +79,7 @@ export async function getMovedFromFolder(hook, directory) {
  * - createBlob 으로 만든 항목은 GitHub 가 돌려준 sha 를 그대로 쓰고,
  * - content 를 직접 넣은 항목(전체 업로드)은 git blob SHA 를 로컬에서 계산한다(GitHub 의 blob SHA 와 같다).
  * - 파일(blob)이 아닌 항목(type 'tree' 등)은 캐시 대상이 아니므로 건너뛴다.
+ * - 지우는 항목(sha: null, 옮기면서 지운 옛 폴더의 파일)은 folders 에서 그 폴더를 뺀다.
  * @param {object} submission - stats.submission
  * @param {string} hook - 'owner/repo'
  * @param {Array<{path: string, type?: string, sha?: string, content?: string}>} treeItems - createTree 에 넘긴 항목
@@ -76,6 +88,7 @@ export async function getMovedFromFolder(hook, directory) {
 function recordTreeItemsInStats(submission, hook, treeItems, folders) {
   treeItems.forEach((item) => {
     if (!isNull(item.type) && item.type !== 'blob') return;
+    if (item.sha === null && folders) recordFolder(folders, hook, item.path, true);
     let sha = item.sha;
     if (isNull(sha) && typeof item.content === 'string') sha = calculateBlobSHA(item.content);
     if (isNull(sha)) return;
@@ -199,7 +212,7 @@ export async function updateLocalStorageStats({ version = null } = {}) {
       if (before.get(path) !== sha) updateObjectDatafromPath(rebuilt, path, sha);
     });
     Object.entries(stats.folders || {}).forEach(([key, folder]) => {
-      if (beforeFolders[key] !== folder) rebuiltFolders[key] = folder;
+      if (JSON.stringify(beforeFolders[key]) !== JSON.stringify(folder)) rebuiltFolders[key] = folder;
     });
     stats.submission = rebuilt;
     stats.folders = rebuiltFolders;

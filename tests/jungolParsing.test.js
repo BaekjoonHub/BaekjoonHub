@@ -70,7 +70,7 @@ test('제출 상세로 업로드 데이터를 만든다: 문제 본문 없는 RE
     fileName: `어떤${U}함수${U}f（x）.py`,
     readme:
       '# [Bronze I] 어떤 함수 f(x) - 6268 \n\n[문제 링크](https://jungol.co.kr/problem/6268) \n\n'
-      + '### 성능 요약\n\n메모리: 9184 KB, 시간: 23 ms\n\n### 제출 일자\n\nDATE 1795338356997\n\n> 출처: 정올(JUNGOL), https://jungol.co.kr/',
+      + '### 성능 요약\n\n메모리: 9184 KB, 시간: 23 ms, 언어: Python\n\n### 제출 일자\n\nDATE 1795338356997\n\n> 출처: 정올(JUNGOL), https://jungol.co.kr/',
     code: 'print(1)\n',
   });
 });

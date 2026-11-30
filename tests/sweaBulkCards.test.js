@@ -123,6 +123,7 @@ function submissionContext({ passed = true, code = 'a[b[i]]>0', historyStatus = 
     URLSearchParams,
     location: { origin: 'https://swexpertacademy.com' },
     console: { error: (...args) => errors.push(args) },
+    isNull: (value) => value == null,
     getNickname: () => 'my-user',
     languages: {}, resolveLanguageExtension: () => 'py',
     fetch: async (url, options) => {
@@ -152,7 +153,7 @@ test('상세 textarea의 중첩 인덱스, CDATA 모양의 문자열과 공백�
   const result = await ctx.fetchSWEASubmissionCode(problem);
   assert.equal(result.status, 'success');
   assert.equal(result.data.code, code);
-  assert.equal(result.data.memory, '62,720  KB');
+  assert.equal(result.data.memory, '62,720 KB', '값 안의 이어진 공백은 단건 업로드처럼 한 칸으로 줄인다 (#426)');
   assert.equal(requests[1].options.method, 'POST');
   assert.equal(requests[1].options.body.get('contestHistoryId'), 'history-123');
 });

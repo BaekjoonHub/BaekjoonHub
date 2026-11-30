@@ -72,6 +72,17 @@ describe('recordTreeItemsInStats — 업로드한 항목만 캐시에 기록', (
   });
 });
 
+/** vm 의 배열을 이쪽 배열로 옮긴다 (deepEqual 은 프로토타입도 비교한다) */
+const movedFrom = async (sandbox, directory) => Array.from(await sandbox.getMovedFromFolders(HOOK, directory));
+
+/** 저장소에 files 가 있는 상태에서 캐시를 다시 만든다 */
+async function rebuilt(files) {
+  const loaded = loadPlatform(new FakeGithub({ files }), 'swexpertacademy');
+  await settle();
+  await loaded.sandbox.updateLocalStorageStats();
+  return loaded;
+}
+
 describe('문제 폴더의 실제 경로 기록 (#415)', () => {
   test('올린 파일의 폴더를 정규화한 키로 기록하고, 키는 같고 경로만 다른 폴더(lv1 → 1)는 옛 경로로 돌려준다', async () => {
     const { sandbox, store } = await load();
@@ -80,20 +91,34 @@ describe('문제 폴더의 실제 경로 기록 (#415)', () => {
       { path: 'README.md', mode: '100644', type: 'blob', sha: 'sha-root' },
     ]);
     assert.deepEqual(Object.values(store.get('stats').folders), ['프로그래머스/lv1/42862. 체육복']);
-    assert.equal(await sandbox.getMovedFromFolder(HOOK, '프로그래머스/1/42862. 체육복'), '프로그래머스/lv1/42862. 체육복');
-    assert.equal(await sandbox.getMovedFromFolder(HOOK, '프로그래머스/lv1/42862. 체육복'), null, '같은 폴더');
-    assert.equal(await sandbox.getMovedFromFolder(HOOK, '프로그래머스/1/42863. 다른 문제'), null, '다른 문제');
+    assert.deepEqual(await movedFrom(sandbox, '프로그래머스/1/42862. 체육복'), ['프로그래머스/lv1/42862. 체육복']);
+    assert.deepEqual(await movedFrom(sandbox, '프로그래머스/lv1/42862. 체육복'), [], '같은 폴더');
+    assert.deepEqual(await movedFrom(sandbox, '프로그래머스/1/42863. 다른 문제'), [], '다른 문제');
   });
 
   test('재구축은 트리의 실제 폴더를 기록한다', async () => {
-    const server = new FakeGithub({ files: { '프로그래머스/lv1/42862. 체육복/체육복.py': 'a', 'README.md': 'r' } });
-    server.route = ((route) => async (req) => (req.url.includes('/git/trees/HEAD?recursive=1')
-      ? { status: 200, ok: true, json: async () => ({ truncated: false, tree: [...server.commits.c0.files].map(([path, sha]) => ({ path, sha, type: 'blob' })) }) }
-      : route(req)))(server.route);
-    const loaded = loadPlatform(server, 'swexpertacademy');
-    await settle();
-    await loaded.sandbox.updateLocalStorageStats();
-    assert.equal(await loaded.sandbox.getMovedFromFolder(HOOK, '프로그래머스/1/42862. 체육복'), '프로그래머스/lv1/42862. 체육복');
+    const { sandbox } = await rebuilt({ '프로그래머스/lv1/42862. 체육복/체육복.py': 'a', 'README.md': 'r' });
+    assert.deepEqual(await movedFrom(sandbox, '프로그래머스/1/42862. 체육복'), ['프로그래머스/lv1/42862. 체육복']);
+  });
+
+  // #419: 파일 목록에서 'Gold V/' 는 'Gold/' 보다 앞이다. 뒤쪽 폴더만 적으면 지금 쓰는 폴더가 기록되어 옛 폴더를 알 수 없다
+  test('재구축은 같은 문제의 폴더가 둘이면 둘 다 기록하고, 옛 폴더는 옮기면서 지운 뒤에야 기록에서 빠진다', async () => {
+    const [old, now] = ['백준/Gold V/2138. 전구와 스위치', '백준/Gold/2138. 전구와 스위치'];
+    const { sandbox, store } = await rebuilt({ [`${old}/전구와 스위치.py`]: 'a', [`${old}/README.md`]: 'r', [`${now}/전구와 스위치.py`]: 'b' });
+    assert.deepEqual(await movedFrom(sandbox, now), [old]);
+    assert.deepEqual(await movedFrom(sandbox, old), [now]);
+    assert.deepEqual(await movedFrom(sandbox, '백준/Silver/2138. 전구와 스위치'), [old, now], '티어가 또 바뀌면 둘 다 옛 폴더다');
+    // 옮기지 않은 업로드(예제 파일 올리기)는 옛 폴더를 잊지 않는다
+    await sandbox.recordUploadInStats(HOOK, 'main', [{ path: `${now}/input1.txt`, mode: '100644', type: 'blob', sha: 'sha-in' }]);
+    assert.deepEqual(await movedFrom(sandbox, now), [old]);
+    // 옮긴 업로드: 옛 폴더의 파일을 지운 항목(sha null)이 있으면 그 폴더를 기록에서 뺀다
+    await sandbox.recordUploadInStats(HOOK, 'main', [
+      { path: `${now}/전구와 스위치.py`, mode: '100644', type: 'blob', sha: 'sha-c' },
+      { path: `${old}/전구와 스위치.py`, mode: '100644', type: 'blob', sha: null },
+      { path: `${old}/README.md`, mode: '100644', type: 'blob', sha: null },
+    ]);
+    assert.deepEqual(await movedFrom(sandbox, now), []);
+    assert.deepEqual(Object.values(store.get('stats').folders).filter((folder) => `${folder}`.includes('2138')), [now]);
   });
 });
 

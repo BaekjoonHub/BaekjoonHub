@@ -44,6 +44,13 @@ export function languagePrefix(template, platformFolder) {
   });
 }
 
+// `${language}` 바로 다음 조각이 저장소 경로에서 가질 수 있는 값: 리터럴은 그대로, `${platform}` 은 플랫폼 폴더. 변수가 섞였거나 마지막 조각이면 null(아무 값)
+export function languageNext(template, platformFolder) {
+  const segment = template.split('/')[languageSegmentIndex(template) + 1];
+  if (segment === '${platform}') return [platformFolder];
+  return segment === undefined || segment.includes('${') ? null : [segment];
+}
+
 /** 이 플랫폼의 풀이 경로에 언어가 들어가는가: 템플릿이 있으면 `${language}` 포함 여부, 없으면 언어별 정리 옵션 */
 export async function isLanguageInPath(platform) {
   const template = await getDirectoryTemplate(platform);
