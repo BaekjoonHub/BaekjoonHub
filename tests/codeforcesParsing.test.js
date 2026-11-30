@@ -65,6 +65,10 @@ test('같은 문제라도 언어가 다르면(다른 파일이 된다) 따로 �
   const python = { ...SUBMISSION, id: 4, creationTimeSeconds: SUBMITTED - 300, programmingLanguage: 'PyPy 3-64' };
   const olderCpp = { ...SUBMISSION, id: 5, creationTimeSeconds: SUBMITTED - 600, programmingLanguage: 'GNU G++17 7.3.0' };
   assert.deepEqual(ids([python, olderCpp, SUBMISSION]), [4, SUBMISSION.id]);
+  // 표에 없는 언어는 모두 .txt 라 같은 파일이 되므로 최근 것만 고른다
+  const perl = { ...SUBMISSION, id: 6, programmingLanguage: 'Perl 5.20' };
+  const olderD = { ...SUBMISSION, id: 7, creationTimeSeconds: SUBMITTED - 600, programmingLanguage: 'D (DMD 2)' };
+  assert.deepEqual(ids([olderD, perl]), [6]);
 });
 
 test('채점 중인 제출은 verdict 가 없거나 TESTING 이다', () => {
