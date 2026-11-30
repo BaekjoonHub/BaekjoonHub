@@ -7,7 +7,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { evaluate } = require('./helpers/source.js');
 
-const { normalizePath, normalizeLanguageName, removeBaekjoonRank, removeProgrammersRank, removeSpaces, removeSwexpertacademyRank, unifyPythonFolder } = evaluate(['scripts/utils/pathNormalize.js'], ['normalizePath', 'normalizeLanguageName', 'removeBaekjoonRank', 'removeProgrammersRank', 'removeSpaces', 'removeSwexpertacademyRank', 'unifyPythonFolder']);
+const { normalizePath, normalizeLanguageName, removeBaekjoonRank, removeProgrammersRank, removeSpaces, removeSwexpertacademyRank, unifyLanguageFolder } = evaluate(['scripts/utils/pathNormalize.js'], ['normalizePath', 'normalizeLanguageName', 'removeBaekjoonRank', 'removeProgrammersRank', 'removeSpaces', 'removeSwexpertacademyRank', 'unifyLanguageFolder']);
 
 const U = String.fromCodePoint(0x2005); // FOUR-PER-EM SPACE (실제 제목 구분자)
 
@@ -33,6 +33,10 @@ test('normalizePath: 실데이터 경로의 정규화 결과', () => {
     // 언어 폴더 수렴(#346)과 티어 스트립의 결합
     ['owner/repo/PyPy3/백준/Gold/1000. 제목/제목.py', 'owner/repo/Python/백준/1000.제목/제목.py'],
     ['owner/repo/Python 3/백준/1000. 제목/제목.py', 'owner/repo/Python/백준/1000.제목/제목.py'], // removeSpaces 이후 적용
+    // #423: 백준의 C++17·Kotlin (JVM)·node.js 는 다른 플랫폼의 C++·Kotlin·JavaScript 와 같은 키다
+    ['owner/repo/C++17/백준/Gold/1000. 제목/제목.cc', 'owner/repo/C++/백준/1000.제목/제목.cc'],
+    ['owner/repo/Kotlin (JVM)/백준/Gold/1000. 제목/제목.kt', 'owner/repo/Kotlin/백준/1000.제목/제목.kt'],
+    ['owner/repo/백준/node.js/Gold/1000. 제목/제목.js', 'owner/repo/백준/JavaScript/1000.제목/제목.js'], // ${platform}/${language}/…
   ]) {
     assert.equal(normalizePath(input), expected, input);
   }
@@ -56,15 +60,25 @@ test('경로 필터: 티어·레벨·공백 표기는 지우고, 제목이나 �
   }
 });
 
-test('normalizeLanguageName: 파이썬 계열만 Python 으로 모은다 (#346)', () => {
+test('normalizeLanguageName: 표에 있는 표기만 표준 이름으로 모은다 (#346 파이썬, #423 백준의 표준 버전·컴파일러 표기)', () => {
   const toPython = ['Python', 'python', 'PYTHON', 'Python3', 'python3', 'Python 3', 'Python 2', 'Python2', 'Python 3.8', 'PyPy', 'PyPy2', 'PyPy3', 'pypy3', 'PYPY3', `Python${U}3`];
   for (const lang of toPython) assert.equal(normalizeLanguageName(lang), 'Python', JSON.stringify(lang));
-  for (const lang of ['Java', 'C++', 'C', 'C#', 'JavaScript', 'Kotlin', 'MySQL', 'Swift', 'Go', 'Ruby', 'Pythonic', '', undefined, null]) {
+  for (const [lang, expected] of [
+    ['C++17', 'C++'], ['C++14', 'C++'], ['C++20', 'C++'], ['C++98', 'C++'], ['C++26', 'C++'], ['c++17', 'C++'], ['C++17 (Clang)', 'C++'], ['C++17(Clang)', 'C++'],
+    ['C99', 'C'], ['C11', 'C'], ['C90', 'C'], ['C2x', 'C'], ['C99 (Clang)', 'C'], ['C2x(Clang)', 'C'],
+    ['Java 8 (OpenJDK)', 'Java'], ['Java8(OpenJDK)', 'Java'],
+    ['Kotlin (JVM)', 'Kotlin'], ['Kotlin(JVM)', 'Kotlin'], [`Kotlin${U}(JVM)`, 'Kotlin'], ['Kotlin (Native)', 'Kotlin'],
+    ['Go (gccgo)', 'Go'], ['node.js', 'JavaScript'],
+  ]) {
+    assert.equal(normalizeLanguageName(lang), expected, JSON.stringify(lang));
+  }
+  // 표준 이름과, 표에 없는 표기는 그대로다
+  for (const lang of ['Java', 'C++', 'C', 'C#', 'Cython', 'Cobol', 'Crystal', 'D', 'JavaScript', 'TypeScript', 'Kotlin', 'Objective-C++', 'node', 'MySQL', 'Swift', 'Go', 'Golfscript', 'Ruby', 'Rust', 'Pythonic', '', undefined, null]) {
     assert.equal(normalizeLanguageName(lang), lang, `${lang} 무변경`);
   }
 });
 
-test('unifyPythonFolder: 언어 폴더 세그먼트만 Python 으로 수렴하고 hook·제목·파일명은 건드리지 않는다 (#346)', () => {
+test('unifyLanguageFolder: 언어 폴더 세그먼트만 표준 이름으로 수렴하고 hook·제목·파일명은 건드리지 않는다 (#346, #423)', () => {
   for (const [input, expected] of [
     ['owner/repo/Python3/프로그래머스/x', 'owner/repo/Python/프로그래머스/x'],
     ['owner/repo/pypy/백준/x', 'owner/repo/Python/백준/x'],
@@ -77,7 +91,14 @@ test('unifyPythonFolder: 언어 폴더 세그먼트만 Python 으로 수렴하�
     ['owner/repo/백준/1000.Python3풀이/x.py', 'owner/repo/백준/1000.Python3풀이/x.py'],
     ['owner/repo/Python3풀이/x.py', 'owner/repo/Python3풀이/x.py'],
     ['owner/repo/백준/1000.제목/Python3.py', 'owner/repo/백준/1000.제목/Python3.py'], // 파일명
+    ['owner/repo/C++17/백준/x', 'owner/repo/C++/백준/x'],
+    ['owner/repo/Kotlin(JVM)/백준/x', 'owner/repo/Kotlin/백준/x'], // removeSpaces 뒤의 표기
+    ['owner/repo/C99/백준/x', 'owner/repo/C/백준/x'],
+    ['owner/repo/Java8(OpenJDK)/백준/x', 'owner/repo/Java/백준/x'],
+    ['owner/repo/node.js/백준/x', 'owner/repo/JavaScript/백준/x'],
+    ['owner/node.js/백준/1000.C++17풀이/x.cc', 'owner/node.js/백준/1000.C++17풀이/x.cc'], // hook, 제목 폴더
+    ['owner/repo/백준/1000.제목/node.js', 'owner/repo/백준/1000.제목/node.js'], // 파일명
   ]) {
-    assert.equal(unifyPythonFolder(input), expected, input);
+    assert.equal(unifyLanguageFolder(input), expected, input);
   }
 });

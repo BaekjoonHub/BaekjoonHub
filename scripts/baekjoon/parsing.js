@@ -119,7 +119,9 @@ async function makeDetailMessageAndReadme(data) {
     + `### 성능 요약\n\n`
     + `메모리: ${memory} KB, `
     + `시간: ${runtime} ms, `
-    + `언어: ${language}\n\n`
+    + `언어: ${language}`
+    + (isNaN(score) ? '' : `, 점수: ${score}점`) // 부분 점수를 받은 제출이 README 에서 만점 풀이로 읽히지 않게 한다 (#424)
+    + `\n\n`
     + `### 분류\n\n`
     + `${category || "Empty"}\n\n`
     + (deleted

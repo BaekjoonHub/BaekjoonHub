@@ -104,6 +104,9 @@ test('완료 콜백의 세 번째 인자는 새로 커밋했을 때만 true 다 
   const seen = [];
   for (let i = 0; i < 2; i += 1) await sandbox.uploadUnlessSame(solved('baekjoon', 'print(1)\n'), (branches, directory, committed) => seen.push(committed), sandbox.uploadOneSolveProblemOnGit);
   assert.deepEqual(seen, [true, undefined], '같은 코드를 다시 올리면 커밋 없이 완료 표시만 한다');
+  // 같은 코드 검사를 거치지 않는 경로(수동 업로드, 두 탭의 동시 업로드)에서 바뀐 파일이 없어 커밋하지 않았을 때
+  await sandbox.uploadOneSolveProblemOnGit(solved('baekjoon', 'print(1)\n'), (branches, directory, committed) => seen.push(committed));
+  assert.equal(seen[2], false, '커밋하지 않았으면 올렸다고 알리지 않는다');
 });
 
 test('GitHub 403: 요청 한도 초과와 토큰 문제를 서로 다른 안내로 알린다 (백준 업로드)', async () => {
@@ -152,16 +155,18 @@ test('백준 수동 업로드: 토큰이나 저장소가 없으면 업로드 완
   }
 });
 
+/** 채점 현황 줄의 수동 업로드 버튼 */
+function makeButton() {
+  const classes = new Set(['bjh-manual-upload-btn', 'bjh-upload-icon']);
+  return { classes, title: 'GitHub에 업로드', classList: { add: (c) => classes.add(c), remove: (...cs) => cs.forEach((c) => classes.delete(c)), contains: (c) => classes.has(c) } };
+}
+
 test('백준 수동 업로드: 대기 중인 버튼을 다시 눌러도 같은 제출을 한 번만 올리고, 건너뛰면 버튼을 원래대로 돌린다', async () => {
   const server = new FakeGithub();
   const { sandbox, store } = loadPlatform(server, 'baekjoon');
   await settle();
   sandbox.Toast = { raiseToast: () => {} };
-  sandbox.findData = async () => solved('baekjoon', 'print(1)\n');
-  const makeButton = () => {
-    const classes = new Set(['bjh-manual-upload-btn', 'bjh-upload-icon']);
-    return { classes, title: 'GitHub에 업로드', classList: { add: (c) => classes.add(c), remove: (...cs) => cs.forEach((c) => classes.delete(c)), contains: (c) => classes.has(c) } };
-  };
+  sandbox.findData = async (data) => solved('baekjoon', `print("${data.elementId}")\n`); // 제출마다 코드가 다르다
   const first = makeButton();
   const waiting = makeButton();
   sandbox.__args = [[{ elementId: 'solution-1' }, first], [{ elementId: 'solution-2' }, waiting], [{ elementId: 'solution-2' }, waiting]];
@@ -178,6 +183,30 @@ test('백준 수동 업로드: 대기 중인 버튼을 다시 눌러도 같은 �
   await settle();
   assert.deepEqual([...skipped.classes].sort(), ['bjh-manual-upload-btn', 'bjh-upload-icon']);
   assert.equal(skipped.title, 'GitHub에 업로드');
+});
+
+// #418: 수동 업로드는 같은 코드인지 보지 않고 올린다(README 를 새로 올리는 길). 내용이 그대로면 커밋만 생기지 않아야 한다
+test('백준 수동 업로드: 이미 올라간 제출의 버튼을 누르면 커밋 없이 업로드 완료로 바뀐다', async () => {
+  const server = new FakeGithub();
+  const { sandbox } = loadPlatform(server, 'baekjoon');
+  await settle();
+  sandbox.Toast = { raiseToast: () => {} };
+  sandbox.findData = async () => solved('baekjoon', 'print(1)\n');
+  const press = async () => {
+    const button = makeButton();
+    vm.runInContext('queueManualUpload({ elementId: "solution-1" }, __button)', Object.assign(sandbox, { __button: button }));
+    await settle();
+    return button;
+  };
+  assert.ok((await press()).classes.has('bjh-upload-success'));
+  assert.equal(server.history().length, 2, '처음에는 커밋한다 (init 포함 2개)');
+  const again = await press(); // 페이지를 새로 연 뒤 같은 제출의 버튼
+  assert.equal(server.history().length, 2, '바뀐 파일이 없으면 커밋하지 않는다');
+  assert.ok(again.classes.has('bjh-upload-success'), '버튼은 업로드 완료로 바뀐다');
+
+  sandbox.findData = async () => solved('baekjoon', 'print(1)\n', { readme: '# new readme\n' }); // 같은 코드, 새 README
+  await press();
+  assert.equal(server.history().length, 3, 'README 가 바뀌면 같은 코드여도 커밋한다');
 });
 
 describe('updateLocalStorageStats — 레포 파일 목록으로 캐시 재구축', () => {

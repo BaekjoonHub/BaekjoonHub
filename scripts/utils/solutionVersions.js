@@ -1,6 +1,6 @@
 import { calculateBlobSHA } from '../util.js';
 import { getKeepSolutionVersionsOption } from '../storage.js';
-import { getMovedFromFolder } from '../stats.js';
+import { getMovedFromFolders } from '../stats.js';
 
 /**
  * 같은 문제를 다시 풀었을 때 서로 다른 풀이를 번호 붙은 파일로 모두 남기는 옵션(bjhKeepSolutionVersions, 기본 꺼짐)의 규칙.
@@ -68,6 +68,19 @@ export function planFolderMove(oldFiles, newFiles, oldDir, newDir, uploadPaths) 
 }
 
 /**
+ * 경로의 어느 조각에 이 문제의 번호가 낱말로 들어 있는가(앞뒤가 영문자·숫자가 아니다). 기본 경로의 문제 폴더는 `번호. 제목` 이다.
+ * 옛 폴더를 옮기는 것은 새 폴더와 옛 폴더가 둘 다 그럴 때뿐이다. 캐시 키만 보고 옮기면 다른 문제의 파일을 옮길 수 있다:
+ * `${platform}/${level}/${language}` 처럼 번호가 없는 템플릿은 여러 문제가 한 폴더를 쓰고(백준/Silver/Python 과 백준/Gold/Python 은 같은 키),
+ * 번호가 한 자리인 문제의 폴더(DOJ/1, DOJ/2)는 레벨 폴더처럼 접혀 같은 키가 되며, 제목만 쓰는 템플릿은 제목이 같은 다른 문제와 겹친다.
+ * @param {string} path - 폴더 경로
+ * @param {string|number} [problemId]
+ * @returns {boolean}
+ */
+function hasProblemNumber(path, problemId) {
+  return Boolean(problemId) && path.split(/[^0-9A-Za-z]+/).includes(`${problemId}`);
+}
+
+/**
  * 업로드할 tree 항목을 옵션에 맞게 준비합니다. git.commitTreeItems 의 두 번째 인자로 `.items` 를 넘기고,
  * 커밋한 뒤 `.committed` 를 recordUploadInStats 에 넘기면 된다.
  * - 옵션이 꺼져 있고 옮길 폴더도 없으면 items 도 committed 도 넘긴 treeItems 그대로다(예전 동작).
@@ -76,6 +89,7 @@ export function planFolderMove(oldFiles, newFiles, oldDir, newDir, uploadPaths) 
  *   같은 코드가 이미 있으면 README·예제 파일도 올리지 않는다.
  * - 캐시에 기록된 이 문제의 폴더가 directory 와 다르면(레벨·티어 폴더가 바뀜) items 는 함수이고, 옛 폴더의 파일을 새 폴더로
  *   옮기는 항목을 같은 커밋에 더한다(planFolderMove). 옛 폴더를 읽는 API 호출이 이때만 더 든다. 기록이 없으면 옮기지 않는다.
+ *   기록된 폴더가 여럿이면(예전 버전이 둘로 만든 폴더, #419) 모두 옮긴다. 경로에 이 문제의 번호가 없는 폴더는 옮기지 않는다(hasProblemNumber).
  *   옮길 때는 두 폴더를 하위 폴더까지 읽고(하위 폴더마다 호출 하나), committed 에 옮긴 파일과 새 폴더에 남은 파일도 담는다.
  *   두 폴더는 캐시에서 같은 키라, 지운 옛 파일의 sha 가 캐시에 남으면 다음 업로드가 다른 코드를 같은 코드로 보고 건너뛴다.
  * @param {GitHub} git
@@ -83,20 +97,28 @@ export function planFolderMove(oldFiles, newFiles, oldDir, newDir, uploadPaths) 
  * @param {string} fileName - 풀이 파일 이름
  * @param {string} code - 올릴 코드
  * @param {Array<{path: string}>} treeItems - 풀이 파일(`${directory}/${fileName}`)을 포함한 올릴 항목
+ * @param {string|number} [problemId] - 문제 번호. 없으면 옛 폴더를 옮기지 않는다
  * @returns {Promise<{items: Array|function, committed: Array}>}
  */
-export async function prepareSolutionItems(git, directory, fileName, code, treeItems) {
+export async function prepareSolutionItems(git, directory, fileName, code, treeItems, problemId) {
   const keep = await getKeepSolutionVersionsOption();
-  const oldDir = await getMovedFromFolder(git.hook, directory);
+  const oldDirs = hasProblemNumber(directory, problemId)
+    ? (await getMovedFromFolders(git.hook, directory)).filter((oldDir) => hasProblemNumber(oldDir, problemId))
+    : [];
   const prepared = { items: treeItems, committed: treeItems };
-  if (!keep && !oldDir) return prepared;
+  if (!keep && oldDirs.length === 0) return prepared;
   if (keep) prepared.committed = [];
   const solutionPath = `${directory}/${fileName}`;
   // 풀이 파일 이름은 옮겨 온 파일까지 본 뒤에 정하므로, 켜져 있으면 풀이 경로는 옮길 파일을 막지 않는다
   const uploadPaths = new Set(treeItems.map((item) => item.path).filter((path) => !keep || path !== solutionPath));
   prepared.items = async (headSHA) => {
-    const newFiles = await git.listDirectory(directory, headSHA, Boolean(oldDir));
-    const move = oldDir ? planFolderMove(await git.listDirectory(oldDir, headSHA, true), newFiles, oldDir, directory, uploadPaths) : { items: [], moved: [], kept: [] };
+    const newFiles = await git.listDirectory(directory, headSHA, oldDirs.length > 0);
+    const move = { items: [], moved: [], kept: [] };
+    for (const oldDir of oldDirs) {
+      // 앞의 옛 폴더에서 옮겨 온 파일도 새 폴더에 있는 것으로 본다(이름이 겹치면 먼저 옮긴 파일이 남는다)
+      const part = planFolderMove(await git.listDirectory(oldDir, headSHA, true), [...newFiles, ...move.moved], oldDir, directory, uploadPaths);
+      for (const list of ['items', 'moved', 'kept']) move[list].push(...part[list]);
+    }
     const plan = keep ? planSolutionVersion([...newFiles, ...move.moved], fileName, code) : { fileName };
     if (plan.skip) {
       prepared.committed = [];

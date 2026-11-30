@@ -337,6 +337,74 @@ describe('폴더가 바뀐 문제를 다시 올릴 때', () => {
     }
   });
 
+  // #419: 예전 버전이 같은 문제의 폴더를 둘로 만든 저장소. 재구축이 둘 다 기록하므로 다시 올릴 때 한 폴더로 합친다
+  test('같은 문제의 옛 폴더가 둘이면 둘 다 새 폴더로 합치고, 이름이 겹치면 먼저 옮긴 파일이 남는다', async () => {
+    for (const platform of UPLOADERS) {
+      const p = paths(platform);
+      const olds = platform === 'baekjoon' ? ['백준/Bronze V/1000. A+B', '백준/Silver/1000. A+B'] : ['SWEA/D2/1234. 문제', 'SWEA/D4/1234. 문제'];
+      const other = { '백준/Gold/9999. 다른 문제/다른.py': 'other\n' };
+      const server = new FakeGithub({
+        files: {
+          [`${olds[0]}/${p.fileName}`]: A, [`${olds[0]}/README.md`]: '# first\n', [`${olds[0]}/both.txt`]: 'first\n', [`${olds[0]}/only-first.txt`]: '1\n',
+          [`${olds[1]}/${p.fileName}`]: C, [`${olds[1]}/both.txt`]: 'second\n', [`${olds[1]}/only-second.txt`]: '2\n',
+          ...other,
+        },
+      });
+      const loaded = await load(server, platform);
+      await loaded.sandbox.updateLocalStorageStats(); // 저장소의 파일 목록으로 캐시를 다시 만든다
+      await submit(loaded, platform, B);
+      const files = server.filesAtHead();
+      assert.deepEqual(namesIn(server, p.directory), ['README.md', 'both.txt', 'only-first.txt', 'only-second.txt', p.fileName].sort(), `${platform}: 새 폴더`);
+      assert.equal(files[p.plain], B, `${platform}: 새 풀이가 이긴다`);
+      assert.equal(files[`${p.directory}/both.txt`], 'first\n', `${platform}: 먼저 옮긴 파일이 남는다`);
+      for (const old of olds) assert.deepEqual(namesIn(server, old), [], `${platform}: ${old} 는 비었다`);
+      assert.equal(files['백준/Gold/9999. 다른 문제/다른.py'], 'other\n', `${platform}: 다른 문제의 파일은 그대로다`);
+      assert.equal(server.history().length, 2, `${platform}: 커밋 하나`);
+      assert.equal(await loaded.sandbox.getStatsSHAfromPath(`${HOOK}/${p.directory}/both.txt`), blobSha('first\n'), `${platform}: 캐시에는 남은 파일의 sha`);
+      const requests = server.requests.length;
+      await submit(loaded, platform, D);
+      assert.ok(!server.requests.slice(requests).some((r) => r.includes('/contents/')), `${platform}: 합친 뒤에는 옛 폴더를 다시 읽지 않는다`);
+    }
+  });
+
+  // 캐시 키는 레벨·티어 폴더를 접으므로, 키가 같다고 같은 문제의 폴더는 아니다. 새 폴더와 옛 폴더 경로에 모두 문제 번호가 있을 때만 옮긴다
+  test('키가 같아도 이 문제의 번호가 경로에 없는 폴더의 파일은 옮기지 않는다', async () => {
+    for (const [label, existing, overrides] of [
+      // `${platform}/${level}/${language}`: 여러 문제가 한 폴더를 쓴다
+      ['번호 없는 템플릿', { '백준/Silver/Python/다른 문제.py': 'other\n', '백준/Silver/Python/README.md': '# other\n' }, { directory: '백준/Gold/Python' }],
+      // `${platform}/${level}/${title}`: 제목이 같은 다른 문제
+      ['제목만 쓰는 템플릿', { '백준/Silver/수열/수열.py': 'other\n' }, { directory: '백준/Gold/수열', fileName: '수열.py', problemId: '2000' }],
+      // `DOJ/${id}`: 한 자리 번호 폴더는 프로그래머스 레벨 폴더처럼 접혀 DOJ/1 과 DOJ/2 가 같은 키다
+      ['한 자리 번호 폴더', { 'DOJ/1/레몬.cpp': 'other\n', 'DOJ/1/README.md': '# other\n' }, { directory: 'DOJ/2', fileName: '귤.cpp', problemId: '2' }],
+    ]) {
+      for (const platform of UPLOADERS) {
+        const server = new FakeGithub({ files: existing });
+        const loaded = await load(server, platform);
+        await loaded.sandbox.updateLocalStorageStats();
+        await submit(loaded, platform, A, overrides);
+        const files = server.filesAtHead();
+        for (const [path, content] of Object.entries(existing)) assert.equal(files[path], content, `${label} ${platform}: ${path}`);
+        assert.equal(files[`${overrides.directory}/${overrides.fileName ?? PLATFORMS[platform].fileName}`], A, `${label} ${platform}: 새 풀이`);
+        assert.deepEqual(server.listingRefs(), [], `${label} ${platform}: 폴더 목록을 읽지 않는다`);
+      }
+    }
+  });
+
+  // `${platform}/${level}/${id}. ${title}/${language}`: 문제 폴더가 마지막 조각이 아니어도 옮긴다
+  test('문제 번호가 경로 가운데 있는 템플릿도 티어가 바뀌면 옛 폴더를 옮긴다', async () => {
+    for (const platform of UPLOADERS) {
+      const { problemId, fileName } = PLATFORMS[platform];
+      const [old, directory] = [`백준/Silver/${problemId}. 문제/Python`, `백준/Gold/${problemId}. 문제/Python`];
+      const server = new FakeGithub({ files: { [`${old}/${fileName}`]: A, [`${old}/README.md`]: '# old\n', [`${old}/input1.txt`]: 'in\n' } });
+      const loaded = await load(server, platform);
+      await loaded.sandbox.updateLocalStorageStats();
+      await submit(loaded, platform, B, { directory });
+      assert.deepEqual(namesIn(server, directory), ['README.md', 'input1.txt', fileName].sort(), platform);
+      assert.equal(server.filesAtHead()[`${directory}/${fileName}`], B, platform);
+      assert.deepEqual(namesIn(server, old), [], `${platform}: 옛 폴더는 비었다`);
+    }
+  });
+
   test('옵션이 켜져 있으면 옮겨 온 옛 풀이를 두고 새 풀이는 다음 번호로 저장한다', async () => {
     for (const platform of UPLOADERS) {
       const p = paths(platform);
@@ -349,6 +417,26 @@ describe('폴더가 바뀐 문제를 다시 올릴 때', () => {
       assert.equal(server.history().length, 2, platform);
     }
   });
+});
+
+test('hasProblemNumber — 경로의 어느 조각에 문제 번호가 낱말로 들어 있는가', async () => {
+  const { sandbox } = await load(new FakeGithub(), 'baekjoon');
+  for (const [path, problemId, expected] of [
+    ['백준/Gold/1000. A+B', '1000', true], // 기본 경로
+    ['백준/Gold/1000', 1000, true], // ${platform}/${level}/${id}
+    ['백준/Gold/1000. A+B/Python', '1000', true], // 번호가 가운데 조각
+    ['SWEA/D4-1234_문제', '1234', true], // ${platform}/${level}-${id}_${title}
+    ['DOJ/2', '2', true],
+    ['DOJ/1', '2', false],
+    ['백준/Gold/Python', '1000', false], // ${platform}/${level}/${language}
+    ['백준/Gold/10000. 큰 수', '1000', false], // 다른 번호의 일부
+    ['DOJ/Silver/java25', '25', false], // 언어 이름 속의 숫자
+    ['프로그래머스/lv2/Python', '2', false],
+    ['백준/Gold/1000. A+B', undefined, false],
+    ['백준/Gold/1000. A+B', '', false],
+  ]) {
+    assert.equal(sandbox.hasProblemNumber(path, problemId), expected, `${path} ${problemId}`);
+  }
 });
 
 test('planFolderMove — 새 경로에 같은 blob 을 더하고 옛 경로를 지운다, 새 폴더에 있거나 이번에 올릴 이름은 지우기만 한다', async () => {

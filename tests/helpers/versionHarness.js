@@ -50,6 +50,11 @@ class FakeGithub {
     return sha;
   }
 
+  /** tree SHA 는 실제 git 처럼 내용으로 정한다: 파일이 같은 두 tree 는 SHA 가 같다 (바뀐 파일이 없는 커밋을 알아보는 근거) */
+  treeSha(files) {
+    return `t${crypto.createHash('sha1').update(JSON.stringify([...files].sort())).digest('hex').slice(0, 12)}`;
+  }
+
   /** 지금 브랜치 끝의 파일 (경로 → 내용) */
   filesAtHead() {
     return Object.fromEntries([...this.commits[this.head].files].map(([p, sha]) => [p, this.blobs.get(sha)]));
@@ -100,8 +105,17 @@ class FakeGithub {
         else return jsonResponse(422, { message: `unknown blob ${item.sha}` });
       }
       this.seq += 1;
-      this.trees[`t${this.seq}`] = files;
-      return jsonResponse(201, { sha: `t${this.seq}` });
+      const sha = this.treeSha(files);
+      this.trees[sha] = files;
+      return jsonResponse(201, { sha });
+    }
+    if (method === 'GET' && apiPath.startsWith('/git/commits/')) {
+      const commit = this.commits[apiPath.slice('/git/commits/'.length)];
+      return commit ? jsonResponse(200, { tree: { sha: this.treeSha(commit.files) } }) : jsonResponse(404, { message: 'Not Found' });
+    }
+    if (method === 'GET' && apiPath === '/git/trees/HEAD') { // ?recursive=1: 브랜치 끝의 파일 목록, git tree 처럼 경로 순
+      const tree = [...this.commits[this.head].files].sort(([a], [b]) => (a < b ? -1 : 1)).map(([path, sha]) => ({ path, sha, mode: '100644', type: 'blob' }));
+      return jsonResponse(200, { tree, truncated: false });
     }
     if (method === 'POST' && apiPath === '/git/commits') {
       this.seq += 1;
@@ -140,9 +154,9 @@ class FakeGithub {
  * mock: 메인 스크립트·uploadfunctions 가 부르지만 이 테스트에서는 의미 없는 플랫폼 util/parsing 함수
  */
 const PLATFORMS = {
-  baekjoon: { dir: 'baekjoon', main: 'baekjoon.js', directory: '백준/Bronze/1000. A+B', fileName: 'A+B.py' },
-  programmers: { dir: 'programmers', main: 'programmers.js', directory: '프로그래머스/2/12345. 두 수의 합 #1', fileName: '두 수의 합.py' },
-  swexpertacademy: { dir: 'swexpertacademy', main: 'swexpertacademy.js', directory: 'SWEA/D3/1234. 문제', fileName: '문제.py' },
+  baekjoon: { dir: 'baekjoon', main: 'baekjoon.js', problemId: '1000', directory: '백준/Bronze/1000. A+B', fileName: 'A+B.py' },
+  programmers: { dir: 'programmers', main: 'programmers.js', problemId: '12345', directory: '프로그래머스/2/12345. 두 수의 합 #1', fileName: '두 수의 합.py' },
+  swexpertacademy: { dir: 'swexpertacademy', main: 'swexpertacademy.js', problemId: '1234', directory: 'SWEA/D3/1234. 문제', fileName: '문제.py' },
 };
 
 /**
@@ -198,9 +212,9 @@ function loadPlatform(server, platform, { keep = false, stats = undefined } = {}
 
 /** 플랫폼의 beginUpload 가 받는 파싱 결과 모양 */
 function solved(platform, code, overrides = {}) {
-  const { directory, fileName } = PLATFORMS[platform];
+  const { problemId, directory, fileName } = PLATFORMS[platform];
   return {
-    problemId: '1000', message: 'commit message', readme: '# readme\n', directory, fileName, code, ...overrides,
+    problemId, message: 'commit message', readme: '# readme\n', directory, fileName, code, ...overrides,
   };
 }
 

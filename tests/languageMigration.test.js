@@ -1,13 +1,13 @@
 'use strict';
 
 // #346 언어 폴더 마이그레이션 순수 플래너 검증.
-// 글루(runLanguageFolderMigrationIfNeeded)는 chrome.*/GitHub 의존이라 Node 로 실행 불가하며,
-// 여기서는 커밋 내용을 결정하는 planLanguageFolderMigration 과
-// 완료 플래그 조건(isMigrationComplete)의 계획 정확성을 고정한다.
+// 커밋 내용을 결정하는 planLanguageFolderMigration 과 완료 플래그 조건(isMigrationComplete)의 계획 정확성을 고정한다.
+// 글루(runLanguageFolderMigrationIfNeeded)는 저장소와 GitHub 를 스텁으로 바꿔 완료 표시의 판 번호만 확인한다.
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { evaluate } = require('./helpers/source.js');
+const vm = require('node:vm');
+const { evaluate, source } = require('./helpers/source.js');
 
 const { planLanguageFolderMigration, isMigrationComplete } = evaluate(['scripts/utils/pathNormalize.js', 'scripts/utils/languageMigration.js'], ['planLanguageFolderMigration', 'isMigrationComplete']);
 
@@ -55,8 +55,48 @@ test('표준 폴더 Python, 비파이썬 언어·플랫폼 폴더, 최상위 파
     blob('Python&nbsp;3/백준/1000.제목/제목.py'), // NBSP 엔티티 표기 — 현행 한계(비대상) 명시
     treeDir('Python3'), // tree 항목은 blob 이동으로 자연 정리되므로 계획에서 제외
   ]);
-  assert.deepEqual(plan, { treeEntries: [], moved: [], merged: [], blocked: [] });
+  assert.deepEqual(plan, { treeEntries: [], moved: [], merged: [], blocked: [], renamed: [] });
   assert.equal(isMigrationComplete(plan), true);
+});
+
+// #423: 백준의 C++17·Kotlin (JVM)·node.js 폴더는 다른 플랫폼의 C++·Kotlin·JavaScript 폴더와 나뉘어 있었다
+test('C++17·Kotlin (JVM)·node.js 폴더도 표준 폴더로 옮기고, 바꾼 폴더 이름을 renamed 로 알린다', () => {
+  const plan = planLanguageFolderMigration([
+    blob('C++/백준/Gold/1000.A/A.cc', 'sha-std'),
+    blob('C++/프로그래머스/0/1.A/A.cpp'),
+    blob('C++14/백준/Gold/1000.A/A.cc', 'sha-14'), // 표준 폴더에 같은 파일이 있다
+    blob('C++17/백준/Silver/2000.B/B.cc'),
+    blob('C99/백준/1.A/A.c'),
+    blob('Java/백준/1.A/A.java'),
+    blob('Kotlin (JVM)/백준/1.A/A.kt'),
+    blob('Kotlin (Native)/백준/2.B/B.kt'),
+    blob('node.js/백준/1.A/A.js'),
+  ]);
+  assert.deepEqual(plan.moved, ['C++17/백준/Silver/2000.B/B.cc', 'C99/백준/1.A/A.c', 'Kotlin (JVM)/백준/1.A/A.kt', 'Kotlin (Native)/백준/2.B/B.kt', 'node.js/백준/1.A/A.js']);
+  assert.deepEqual(plan.merged, ['C++14/백준/Gold/1000.A/A.cc']);
+  assert.deepEqual(plan.blocked, []);
+  assert.deepEqual(plan.treeEntries.filter((e) => e.sha !== null).map((e) => e.path), ['C++/백준/Silver/2000.B/B.cc', 'C/백준/1.A/A.c', 'Kotlin/백준/1.A/A.kt', 'Kotlin/백준/2.B/B.kt', 'JavaScript/백준/1.A/A.js']);
+  assert.deepEqual(plan.renamed, ['C++17 → C++', 'C++14 → C++', 'C99 → C', 'Kotlin (JVM) → Kotlin', 'Kotlin (Native) → Kotlin', 'node.js → JavaScript']);
+});
+
+test('같은 문제를 여러 C++ 표준으로 풀었으면 가장 새 표준의 풀이가 남는다 (98 은 11 보다 옛 표준이다)', () => {
+  const { treeEntries, moved, merged } = planLanguageFolderMigration([
+    blob('C++11/백준/1000.A/A.cc', 'sha-11'),
+    blob('C++14/백준/1000.A/A.cc', 'sha-14'),
+    blob('C++17 (Clang)/백준/1000.A/A.cc', 'sha-17-clang'),
+    blob('C++17/백준/1000.A/A.cc', 'sha-17'),
+    blob('C++98/백준/1000.A/A.cc', 'sha-98'),
+  ]);
+  assert.deepEqual(moved, ['C++17 (Clang)/백준/1000.A/A.cc']); // 같은 표준이면 트리 순서
+  assert.deepEqual(merged, ['C++17/백준/1000.A/A.cc', 'C++14/백준/1000.A/A.cc', 'C++11/백준/1000.A/A.cc', 'C++98/백준/1000.A/A.cc']);
+  assert.equal(treeEntries.find((e) => e.path === 'C++/백준/1000.A/A.cc').sha, 'sha-17-clang');
+});
+
+test('언어 조각 다음 조각을 주면 그 값인 파일만 옮긴다: 언어별 정리 모드에서 사용자가 만든 node.js/ 폴더는 그대로다', () => {
+  const items = [blob('node.js/백준/Gold/1000.A/A.js'), blob('node.js/package.json'), blob('node.js/src/a.js'), blob('Python3/notes/a.md')];
+  const platforms = ['백준', '프로그래머스', 'SWEA', '정올', 'DOJ'];
+  assert.deepEqual(planLanguageFolderMigration(items, 0, [], platforms).moved, ['node.js/백준/Gold/1000.A/A.js']);
+  assert.equal(planLanguageFolderMigration(items).moved.length, 4, '주지 않으면 지금까지처럼 모두 옮긴다');
 });
 
 test('부분집합 목적지: 충돌 파일은 병합 삭제(표준 파일 유지), 나머지는 이동 — 반쪽 폴더가 남지 않는다', () => {
@@ -162,4 +202,38 @@ test('앞 조각이 맞지 않는 폴더는 건드리지 않는다: 사용자의
   assert.deepEqual(planLanguageFolderMigration(items, 1, ['solutions']).moved, []);
   // null 은 변수가 든 조각 — 아무 값이나 맞는다
   assert.deepEqual(planLanguageFolderMigration(items, 1, [null]).moved.sort(), ['notes/Python3/foo.md', '백준/PyPy3/Silver/10828.스택/스택.py', '백준2/Python3/foo.md']);
+});
+
+// #423: 표를 넓히기 전에 끝난 저장소(완료 표시 true)에는 C++17·node.js 폴더가 그대로 남아 있다
+test('옛 완료 표시(true)가 있어도 한 번 더 검사해 옮기고, 표준 상태가 확인된 뒤에 판 번호를 적는다', async () => {
+  const HOOK = 'tester/algorithm';
+  const store = { BaekjoonHub_LangFolderMigration: { [HOOK]: true } };
+  const commits = [];
+  let tree = [blob('C++17/백준/1000.A/A.cc'), blob('Python/백준/1.B/B.py')];
+  let treeReads = 0;
+  const context = vm.createContext({
+    isNull: (value) => value == null,
+    log: () => {},
+    getOrgOption: async () => 'language',
+    getObjectFromLocalStorage: async (key) => store[key],
+    saveObjectInLocalStorage: async (obj) => { Object.assign(store, JSON.parse(JSON.stringify(obj))); },
+  });
+  for (const file of ['scripts/utils/pathNormalize.js', 'scripts/utils/directory.js', 'scripts/utils/languageMigration.js']) vm.runInContext(source(file), context, { filename: file });
+  const git = {
+    getDefaultBranchOnRepo: async () => 'main',
+    getReference: async () => ({ refSHA: 'c0', ref: 'refs/heads/main' }),
+    getTreeWithTruncation: async () => { treeReads += 1; return { tree, truncated: false }; },
+    createTree: async () => ({ sha: 't1' }),
+    createCommit: async (message) => { commits.push(message); return 'n1'; },
+    updateHead: async () => {},
+  };
+  assert.equal(await context.runLanguageFolderMigrationIfNeeded(git, HOOK), true);
+  assert.deepEqual(commits, ['refactor: 언어 폴더 표준화 C++17 → C++ -BaekjoonHub']);
+  assert.equal(store.BaekjoonHub_LangFolderMigration[HOOK], true, '커밋 직후에는 완료로 적지 않는다');
+
+  tree = [blob('C++/백준/1000.A/A.cc'), blob('Python/백준/1.B/B.py')];
+  assert.equal(await context.runLanguageFolderMigrationIfNeeded(git, HOOK), false);
+  assert.equal(store.BaekjoonHub_LangFolderMigration[HOOK], 2);
+  assert.equal(await context.runLanguageFolderMigrationIfNeeded(git, HOOK), false);
+  assert.equal(treeReads, 2, '판 번호가 적힌 뒤에는 저장소를 읽지 않는다');
 });

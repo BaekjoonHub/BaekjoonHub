@@ -184,6 +184,15 @@ test('README: 성능 요약 줄에 언어가 들어가고, 추가 영역은 출�
   assert.ok(withSections.endsWith('### 출력 \n\n 출력\n\n### 인터랙션\n\n질의\n\n### 구현\n\n함수\n\n'));
 });
 
+// #424: 점수는 커밋 메시지에만 있어, 부분 점수를 받은 제출의 README 가 만점 풀이로 읽혔다
+test('README: 점수가 있는 제출은 성능 요약 줄에 점수가 있고, 점수가 없는 제출은 지금과 같다', async () => {
+  const context = load();
+  const partial = await readme(context, { result: '54점' });
+  assert.match(partial.readme, /### 성능 요약\n\n메모리: 50628 KB, 시간: 532 ms, 언어: Java 11, 점수: 54점\n\n### 분류/);
+  assert.match(partial.message, /Score: 54 point/);
+  assert.match((await readme(context)).readme, /언어: Java 11\n\n### 분류/);
+});
+
 test('캐시 항목의 형식 표식이 없거나 다르면 문제 페이지를 다시 받고, 같으면 그대로 쓴다', async () => {
   const requested = [];
   let cached;
