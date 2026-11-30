@@ -67,12 +67,13 @@ function removeCodeforcesRank(path) {
 
 /**
  * LeetCode 난이도 폴더(Easy, Medium, Hard)를 경로에서 제거합니다.
- * LeetCode 가 문제의 난이도를 바꾸기도 하므로, 그 전후의 폴더가 같은 키가 되어야 한다. 플랫폼 폴더 바로 아래의 것만 지운다.
+ * LeetCode 가 문제의 난이도를 바꾸기도 하므로, 그 전후의 폴더가 같은 키가 되어야 한다.
+ * 다른 플랫폼에는 이 이름의 폴더가 없어, 경로 템플릿에서 `${level}` 이 어디에 있든 지운다.
  * @param {string} path - 파일의 경로 문자열
  * @returns {string} 난이도 폴더를 제거한 문자열
  */
 function removeLeetcodeRank(path) {
-  return path.replace(/\/LeetCode\/(Easy|Medium|Hard)\//g, '/LeetCode/');
+  return path.replace(/\/(Easy|Medium|Hard)\//g, '/');
 }
 
 /**

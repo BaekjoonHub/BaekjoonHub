@@ -31,6 +31,7 @@ test('normalizePath: 실데이터 경로의 정규화 결과', () => {
     // LeetCode: 문제의 난이도(Easy/Medium/Hard)가 바뀌어도 같은 키가 된다
     [`owner/repo/LeetCode/Easy/1.${U}Two${U}Sum/Two${U}Sum.cpp`, 'owner/repo/LeetCode/1.TwoSum/TwoSum.cpp'],
     [`owner/repo/LeetCode/Medium/1.${U}Two${U}Sum/Two${U}Sum.cpp`, 'owner/repo/LeetCode/1.TwoSum/TwoSum.cpp'],
+    [`owner/repo/Hard/LeetCode/1.${U}Two${U}Sum/Two${U}Sum.cpp`, 'owner/repo/LeetCode/1.TwoSum/TwoSum.cpp'], // ${level}/${platform}/… 템플릿
     // 사용자 지정 디렉토리 템플릿(설정 페이지)이 만드는 경로
     ['owner/repo/백준/Gold V/1000. A＋B/A＋B.py', 'owner/repo/백준/1000.A＋B/A＋B.py'], // ${platform}/${levelFull}/… 세부 티어 스트립(#344)
     [`owner/repo/타겟${U}넘버/타겟${U}넘버.js`, 'owner/repo/타겟넘버/타겟넘버.js'], // ${title}

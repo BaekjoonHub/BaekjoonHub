@@ -122,13 +122,20 @@ test('볼 수 없는 제출(로그인하지 않았거나 남의 제출)은 다�
   assert.deepEqual(uploaded, []);
 });
 
-test('제출 상세를 받지 못하면 콘솔에만 남기고 토스트는 띄우지 않는다 (올릴 제출인지 모르므로)', async () => {
-  const { navigate, uploaded, errors, toasts } = loadLeetcode([RATE_LIMITED]);
-  await navigate('/problems/two-sum/submissions/127/');
-  assert.deepEqual(uploaded, []);
-  assert.deepEqual(toasts, []);
-  assert.equal(errors.length, 1);
-  assert.match(String(errors[0][1]), /429/);
+test('제출 상세 받기가 실패하면 다시 받고, 끝내 실패하면 콘솔에만 남기고 토스트는 띄우지 않는다 (올릴 제출인지 모르므로)', async () => {
+  const recovered = loadLeetcode([RATE_LIMITED, ACCEPTED]);
+  await recovered.navigate('/problems/two-sum/submissions/127/');
+  assert.deepEqual(recovered.errors, []);
+  assert.equal(recovered.fetched.length, 2);
+  assert.equal(recovered.uploaded.length, 1);
+
+  const failed = loadLeetcode(Array(7).fill(RATE_LIMITED));
+  await failed.navigate('/problems/two-sum/submissions/128/');
+  assert.equal(failed.fetched.length, 7);
+  assert.deepEqual(failed.uploaded, []);
+  assert.deepEqual(failed.toasts, []);
+  assert.equal(failed.errors.length, 1);
+  assert.match(String(failed.errors[0][1]), /429/);
 });
 
 test('예전 제출의 상세 화면을 열면 올리지 않고, 저장소가 연결되어 있지 않으면 받지도 않는다', async () => {

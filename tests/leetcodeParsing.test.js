@@ -78,7 +78,9 @@ test('백분위나 분류가 없는 제출은 그 부분을 빼고 만든다', a
 test('언어는 코드(lang.name)로 찾고, 표에 없으면 화면 표기와 .txt 다', () => {
   assert.deepEqual(plain(context.leetcodeLanguage({ name: 'cpp', verboseName: 'C++' })), ['C++', 'cpp']);
   assert.deepEqual(plain(context.leetcodeLanguage({ name: 'golang', verboseName: 'Go' })), ['Go', 'go']);
-  assert.deepEqual(plain(context.leetcodeLanguage({ name: 'mysql', verboseName: 'MySQL' })), ['MySQL', 'sql']);
+  // SQL 방언은 확장자 앞에 방언을 넣어, 같은 문제를 다른 방언으로 풀어도 앞의 파일을 덮지 않는다
+  assert.deepEqual(plain(context.leetcodeLanguage({ name: 'mysql', verboseName: 'MySQL' })), ['MySQL', 'mysql.sql']);
+  assert.deepEqual(plain(context.leetcodeLanguage({ name: 'postgresql', verboseName: 'PostgreSQL' })), ['PostgreSQL', 'postgresql.sql']);
   assert.deepEqual(plain(context.leetcodeLanguage({ name: 'cangjie', verboseName: 'Cangjie' })), ['Cangjie', 'txt']);
   assert.deepEqual(plain(context.leetcodeLanguage({ name: 'constructor', verboseName: 'X' })), ['X', 'txt']);
 });

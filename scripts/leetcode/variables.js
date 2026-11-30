@@ -34,10 +34,11 @@ const leetcodeLanguages = {
   erlang: ['Erlang', 'erl'],
   racket: ['Racket', 'rkt'],
   bash: ['Bash', 'sh'],
-  mysql: ['MySQL', 'sql'],
-  mssql: ['MS SQL Server', 'sql'],
-  postgresql: ['PostgreSQL', 'sql'],
-  oraclesql: ['Oracle', 'sql'],
+  /* SQL 방언은 확장자 앞에 방언을 넣는다. 같은 문제를 다른 방언으로 풀어도 앞의 파일을 덮지 않게 */
+  mysql: ['MySQL', 'mysql.sql'],
+  mssql: ['MS SQL Server', 'mssql.sql'],
+  postgresql: ['PostgreSQL', 'postgresql.sql'],
+  oraclesql: ['Oracle', 'oracle.sql'],
   pythondata: ['Pandas', 'py'],
 };
 

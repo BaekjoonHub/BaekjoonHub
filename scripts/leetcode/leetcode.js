@@ -14,7 +14,7 @@ import { uploadOneSolveProblemOnGit } from './uploadfunctions.js';
   - 대회 화면(/contest/…)의 제출은 보지 않는다. 대회 중에는 풀이를 공개할 수 없다.
 
   LeetCode 서버에 요청할 때 지킬 것:
-  - 스스로 주기적으로 받지 않는다. 제출 상세 화면으로 옮겨 간 때와, 채점 중이라 다시 볼 때(RETRY_DELAYS)만 제출 상세를 받는다.
+  - 스스로 주기적으로 받지 않는다. 제출 상세 화면으로 옮겨 간 때와, 채점 중이거나 받기가 실패해 다시 볼 때(RETRY_DELAYS)만 제출 상세를 받는다.
 */
 let observer;
 let lastPath = null;
@@ -63,6 +63,30 @@ async function fetchSubmission(id) {
 }
 
 /**
+ * 채점이 끝난 제출 상세를 받습니다. 채점 중이거나 받기가 실패하면(429·5xx 같은 일시적인 실패일 수 있다) RETRY_DELAYS 만큼 기다렸다가 다시 받는다.
+ * 볼 수 없는 제출(null)은 다시 받아도 같아 바로 돌려준다.
+ * @param {number} id - 제출 번호
+ * @returns {Promise<(object|null)>} submissionDetails. 다시 받기를 다 써도 받지 못하면 마지막 오류를 던진다
+ */
+async function fetchJudged(id) {
+  let details;
+  let failure;
+  for (const delay of [0, ...RETRY_DELAYS]) {
+    if (delay > 0) await new Promise((resolve) => setTimeout(resolve, delay));
+    try {
+      details = await fetchSubmission(id);
+      failure = null;
+    } catch (error) {
+      failure = error;
+      continue;
+    }
+    if (isNull(details) || isJudged(details)) return details;
+  }
+  if (failure) throw failure;
+  return details;
+}
+
+/**
  * 제출 하나를 보고, 방금 맞은 풀이면 GitHub 에 올리고 토스트로 알립니다. reject 되지 않는다.
  * @param {number} id - 제출 번호
  */
@@ -74,13 +98,7 @@ async function checkSubmission(id) {
       log('GitHub 저장소가 연결되어 있지 않아 올리지 않습니다');
       return;
     }
-    details = await fetchSubmission(id);
-    /* 채점 중일 때만 다시 본다. 볼 수 없는 제출(null)은 다시 받아도 같다 */
-    for (const delay of RETRY_DELAYS) {
-      if (isNull(details) || isJudged(details)) break;
-      await new Promise((resolve) => setTimeout(resolve, delay));
-      details = await fetchSubmission(id);
-    }
+    details = await fetchJudged(id);
   } catch (error) {
     /* 올릴 제출인지 알기 전의 실패라 토스트는 띄우지 않는다. 예전 제출이나 남의 제출을 열었을 때도 생긴다 */
     console.error('[BaekjoonHub] LeetCode 의 제출 상세를 받지 못했습니다.', error);
