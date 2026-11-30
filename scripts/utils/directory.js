@@ -23,7 +23,7 @@ function applyDirectoryTemplate(template, variables) {
 }
 
 // 경로 템플릿을 저장하는 플랫폼(welcome.js 의 TEMPLATE_PLATFORMS 와 같은 키)과, 각 parsing.js 가 `${platform}` 으로 넘기는 폴더 이름
-export const PLATFORM_FOLDERS = { baekjoon: '백준', programmers: '프로그래머스', swea: 'SWEA', jungol: '정올', doj: 'DOJ' };
+export const PLATFORM_FOLDERS = { baekjoon: '백준', programmers: '프로그래머스', swea: 'SWEA', jungol: '정올', doj: 'DOJ', leetcode: 'LeetCode', codeforces: 'Codeforces' };
 
 // 플랫폼별 템플릿 저장/조회
 export async function getDirectoryTemplate(platform) {

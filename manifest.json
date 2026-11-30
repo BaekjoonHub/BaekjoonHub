@@ -3,7 +3,7 @@
   "name": "백준허브(BaekjoonHub)",
   "description": "Automatically integrate your BOJ submissions to GitHub",
   "homepage_url": "https://github.com/BaekjoonHub/BaekjoonHub",
-  "version": "1.8.3",
+  "version": "1.9.0",
   "author": "flaxinger",
   "action": {
     "default_icon": "assets/thumbnail.png",
@@ -122,6 +122,30 @@
       ],
       "js": [
         "dist/doj.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://leetcode.com/*"
+      ],
+      "css": [
+        "dist/leetcode.css"
+      ],
+      "js": [
+        "dist/leetcode.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://codeforces.com/*"
+      ],
+      "css": [
+        "dist/codeforces.css"
+      ],
+      "js": [
+        "dist/codeforces.js"
       ],
       "run_at": "document_idle"
     }
