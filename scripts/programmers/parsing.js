@@ -44,7 +44,6 @@ export async function parseData() {
     .filter((x) => x)
     .join(' > ');
   const title = document.querySelector('.algorithm-title .challenge-title').textContent.replace(/\\n/g, '').trim();
-  const problem_description = document.querySelector('div.guide-section-description > div.markdown').innerHTML;
   /* `split('.')[1]` 은 탭 라벨에 점이 없으면 undefined 라 `제목.undefined` 가 올라갔다
      (실제 사례: 프로그래머스 SQL 문제). 대량 업로드 경로와 같은 헬퍼로 통일한다. */
   const language_extension = extensionFromFileLabel(document.querySelector('div.editor > ul > li.nav-item > a').innerText);
@@ -72,7 +71,7 @@ export async function parseData() {
   /*프로그래밍 언어별 폴더 정리 옵션을 위한 언어 값 가져오기*/
   const language = document.querySelector('div#tour7 > button').textContent.trim();
 
-  return makeData({ link, problemId, level, title, problem_description, division, language_extension, code, result_message, runtime, memory, language, submissionTime: getDateString(new Date(Date.now())) });
+  return makeData({ link, problemId, level, title, division, language_extension, code, result_message, runtime, memory, language, submissionTime: getDateString(new Date(Date.now())) });
 }
 
 /* 통과 칸 글자에서 가장 느린 칸의 시간·메모리를 고른다. SQL 처럼 측정값이 없으면 undefined */
@@ -86,7 +85,7 @@ function parsePassedPerformance(texts) {
 /* 전체 업로드(fetchProblemCodeAndData)는 채점 결과와 제출 시각을 볼 수 없어 runtime·memory·result_message·submissionTime 없이 부른다.
    그때 README 에는 성능 요약·채점결과·제출 일자 절이 없다(커밋 메시지는 전체 업로드가 쓰지 않는다). */
 async function makeData(origin) {
-  const { problem_description, problemId, level, result_message, division, language_extension, title, runtime, memory, code, language, link, submissionTime } = origin;
+  const { problemId, level, result_message, division, language_extension, title, runtime, memory, code, language, link, submissionTime } = origin;
   const directory = await buildDirectory('programmers', {
     platform: '프로그래머스',
     level,
@@ -107,8 +106,6 @@ async function makeData(origin) {
     + `${division}\n\n`
     + (isEmpty(result_message) ? '' : `### 채점결과\n\n${result_message}\n\n`)
     + (isEmpty(submissionTime) ? '' : `### 제출 일자\n\n${submissionTime}\n\n`)
-    + `### 문제 설명\n\n`
-    + `${problem_description}\n\n`
     + `> 출처: 프로그래머스 코딩 테스트 연습, https://school.programmers.co.kr/learn/challenges`;
   return { problemId, directory, message, fileName, readme, code };
 }
@@ -160,10 +157,6 @@ export async function fetchProblemCodeAndData(problemInfo) {
   const langTab = doc.querySelector('div.editor ul li.nav-item a, .editor .nav-item a');
   const language_extension = extensionFromFileLabel(langTab ? langTab.textContent : '');
 
-  // Extract problem description
-  const descEl = doc.querySelector('div.guide-section-description > div.markdown');
-  const problem_description = descEl ? descEl.innerHTML : '';
-
   // Extract division from breadcrumb
   const breadcrumb = doc.querySelector('ol.breadcrumb');
   const division = breadcrumb
@@ -180,5 +173,5 @@ export async function fetchProblemCodeAndData(problemInfo) {
 
   const link = `https://school.programmers.co.kr/learn/courses/30/lessons/${problemId}`;
 
-  return makeData({ link, problemId, level, title, problem_description, division, language_extension, code, language });
+  return makeData({ link, problemId, level, title, division, language_extension, code, language });
 }
