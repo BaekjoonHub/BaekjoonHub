@@ -167,7 +167,6 @@ const PLATFORMS = {
 function loadPlatform(server, platform, { keep = false, stats = undefined } = {}) {
   const info = PLATFORMS[platform];
   const store = new Map([
-    ['isSync', true],
     ['BaekjoonHub_token', 'token'],
     ['BaekjoonHub_hook', HOOK],
   ]);
@@ -189,7 +188,6 @@ function loadPlatform(server, platform, { keep = false, stats = undefined } = {}
           get: (key, cb) => setImmediate(() => cb({ [key]: clone(store.get(key)) })),
           set: (obj, cb) => setImmediate(() => { for (const [k, v] of Object.entries(obj)) store.set(k, clone(v)); if (cb) cb(); }),
         },
-        sync: { get: () => {}, set: () => {} },
       },
     },
     normalizePath,

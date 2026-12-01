@@ -225,8 +225,8 @@ test('403 은 요청 한도 초과(x-ratelimit-remaining 이 0 이거나 retry-a
 describe('githubRequest·getReference·getFile', () => {
   test('GET 은 브라우저 HTTP 캐시를 쓰지 않고 재검증한다 (다른 탭이 옮긴 ref 를 60초 동안 못 보는 문제)', async () => {
     const gh = loadGithub((req) => jsonResponse(200, req.method === 'GET' ? { ref: 'refs/heads/main', object: { sha: 'c0' } } : { sha: 's' }));
-    await gh.sandbox.getReference(HOOK, 'token', 'main');
-    await gh.sandbox.createCommit(HOOK, 'token', 'm', 't', 'c0');
+    await new gh.GitHub(HOOK, 'token').getReference('main');
+    await new gh.GitHub(HOOK, 'token').createCommit('m', 't', 'c0');
     assert.equal(gh.requests[0].init.cache, 'no-cache');
     assert.equal(gh.requests[1].init.cache, undefined, 'POST 에는 캐시 옵션을 붙이지 않는다');
   });
@@ -238,14 +238,14 @@ describe('githubRequest·getReference·getFile', () => {
       ['object 가 없는 응답', { ref: 'refs/heads/main' }],
     ]) {
       const gh = loadGithub(() => jsonResponse(200, body));
-      await assert.rejects(gh.sandbox.getReference(HOOK, 'token', 'main'), (error) => error instanceof gh.GitHubApiError && error.status === 404, label);
+      await assert.rejects(new gh.GitHub(HOOK, 'token').getReference('main'), (error) => error instanceof gh.GitHubApiError && error.status === 404, label);
     }
   });
 
   test('getFile 은 404 를 null 로, 다른 API 는 404 를 오류로 돌려준다', async () => {
     const gh = loadGithub(() => jsonResponse(404, { message: 'Not Found' }));
     assert.equal(await gh.sandbox.getFile(HOOK, 'token', 'a/b.py'), null);
-    await assert.rejects(gh.sandbox.getReference(HOOK, 'token', 'main'), (error) => error instanceof gh.GitHubApiError && error.status === 404);
+    await assert.rejects(new gh.GitHub(HOOK, 'token').getReference('main'), (error) => error instanceof gh.GitHubApiError && error.status === 404);
   });
 
   // '#' 은 변환 표에 없어 폴더 이름에 그대로 남는다. 인코딩하지 않으면 '#' 뒤가 fragment 로 잘려 같은 코드 확인이 404 가 된다
@@ -273,7 +273,7 @@ describe('외톨이 서러게이트 — 올리는 바이트와 캐시 SHA 가 �
       { path: 'b.py', mode: '100644', type: 'blob', content: '정상 \u{1F600}\n' },
       { path: 'c.py', mode: '100644', type: 'blob', sha: 'blob-sha' },
     ];
-    await gh.sandbox.createTree(HOOK, 'token', 'c0', items);
+    await new gh.GitHub(HOOK, 'token').createTree('c0', items);
     const sent = gh.requests[0].body.tree;
     assert.equal(sent[0].content, FIXED);
     assert.equal(sent[1].content, '정상 \u{1F600}\n');
@@ -284,8 +284,9 @@ describe('외톨이 서러게이트 — 올리는 바이트와 캐시 SHA 가 �
   test('createBlob 의 base64 는 U+FFFD 로 바꾼 UTF-8 바이트이고, 큰 입력도 스택 넘침 없이 보낸다', async () => {
     const gh = loadGithub(() => jsonResponse(201, { sha: 's' }));
     const big = '가나다 abc \u{1F600}\r\n'.repeat(40000);
-    await gh.sandbox.createBlob(HOOK, 'token', LONE, 'a.py');
-    await gh.sandbox.createBlob(HOOK, 'token', big, 'b.py');
+    const git = new gh.GitHub(HOOK, 'token');
+    await git.createBlob(LONE, 'a.py');
+    await git.createBlob(big, 'b.py');
     const decoded = gh.requests.map((r) => Buffer.from(r.body.content, 'base64').toString('utf8'));
     assert.equal(gh.requests[0].body.encoding, 'base64');
     assert.deepEqual(decoded, [FIXED, big]);

@@ -49,7 +49,7 @@ function planSolutionVersion(files, fileName, code) {
  * @returns {{items: Array<object>, moved: Array<{name: string, sha: string}>, kept: Array<object>}}
  *   moved: 새 폴더로 옮겨 오는 파일. kept: 이름이 겹쳐 새 폴더에 그대로 남는 파일의 항목(커밋하지 않고 캐시에만 기록한다)
  */
-export function planFolderMove(oldFiles, newFiles, oldDir, newDir, uploadPaths) {
+function planFolderMove(oldFiles, newFiles, oldDir, newDir, uploadPaths) {
   const taken = new Map(newFiles.map(({ name, sha }) => [name, sha]));
   const items = [];
   const moved = [];

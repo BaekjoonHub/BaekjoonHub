@@ -16,10 +16,10 @@ import { findUsername, findUniqueResultTableListByUsername, findDataOfSubmission
 export async function uploadOneSolveProblemOnGit(bojData, cb) {
   try {
     return await uploadWithSavedAuth(upload, bojData, cb, () => {
-      if (typeof Toast !== 'undefined') Toast.raiseToast('GitHub 토큰이 만료되었습니다. BaekjoonHub 설정에서 토큰을 새로고침해주세요.');
+      Toast.raiseToast('GitHub 토큰이 만료되었습니다. BaekjoonHub 설정에서 토큰을 새로고침해주세요.');
     });
   } catch (e) {
-    if (e.name === 'GitHubRateLimitError' && typeof Toast !== 'undefined') Toast.raiseToast(e.message);
+    if (e.name === 'GitHubRateLimitError') Toast.raiseToast(e.message);
     throw e;
   }
 }
@@ -64,14 +64,8 @@ export async function uploadExamplesFromProblemPage(samples) {
   const git = new GitHub(hook, token);
   const default_branch = await git.getDefaultBranchOnRepo();
 
-  const fileEntries = samplesToFileEntries(samples);
   const tree_items = [];
-  for (const entry of fileEntries) {
-    const blob = await git.createBlob(entry.content, `${directory}/${entry.filename}`);
-    tree_items.push(blob);
-  }
-
+  for (const entry of samplesToFileEntries(samples)) tree_items.push(await git.createBlob(entry.content, `${directory}/${entry.filename}`));
   await git.commitTreeItems(default_branch, tree_items, commitMessage);
-
   await recordUploadInStats(hook, default_branch, tree_items);
 }

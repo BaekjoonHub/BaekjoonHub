@@ -266,7 +266,6 @@ test('예제 업로드의 제목은 solved.ac → 페이지 제목 → 문제 <�
     getToken: async () => 'token',
     getHook: async () => 'me/repo',
     recordUploadInStats: async () => {},
-    Toast: undefined,
     GitHub: class {
       async getDefaultBranchOnRepo() { return 'main'; }
       async createBlob(content, path) { blobs.push(path); return { path }; }

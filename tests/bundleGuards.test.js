@@ -199,9 +199,10 @@ describe('모듈 소스', () => {
 
 // 아래 소스 가드는 행동 테스트(githubCommit·solutionVersions·uploadFlow)가 태우지 않는 전체 업로드 경로까지 막는다.
 describe('업로드 소스 가드', () => {
-  const platforms = ['baekjoon', 'programmers', 'swexpertacademy', 'jungol', 'doj', 'leetcode', 'codeforces'];
+  // 전체 업로드가 있는 플랫폼. 정올·DOJ·LeetCode·Codeforces 는 uploadfunctions.js 없이 upload.js 의 uploadOrThrow 를 쓴다.
+  const platforms = ['baekjoon', 'programmers', 'swexpertacademy'];
   const uploadFiles = ['scripts/upload.js', 'scripts/uploadAll.js', ...platforms.map((dir) => `scripts/${dir}/uploadfunctions.js`)];
-  // 커밋을 직접 만드는 파일. 프로그래머스·정올·DOJ 의 uploadfunctions.js 는 upload.js 의 upload 와 uploadAll.js 의 uploadAllSolved 만 부른다.
+  // 커밋을 직접 만드는 파일. 프로그래머스의 uploadfunctions.js 는 upload.js 의 upload 와 uploadAll.js 의 uploadAllSolved 만 부른다.
   const committingFiles = ['scripts/upload.js', 'scripts/uploadAll.js', 'scripts/baekjoon/uploadfunctions.js', 'scripts/swexpertacademy/uploadfunctions.js'];
 
   test('업로드 코드는 commitTreeItems 로만 커밋한다 (ref 를 직접 옮기면 fast-forward 재시도가 빠진다)', () => {
@@ -240,7 +241,7 @@ describe('업로드 소스 가드', () => {
 
   test('전체 업로드 버튼에는 진입 파일이 그 플랫폼의 uploadAllSolvedProblem 을 넘긴다', () => {
     // 버튼(util.js)은 uploadfunctions.js 를 import 하지 않는다. 인자를 빠뜨리면 버튼을 눌렀을 때에야 TypeError 가 난다.
-    for (const dir of ['baekjoon', 'programmers', 'swexpertacademy']) {
+    for (const dir of platforms) {
       assert.match(codeOf(`scripts/${dir}/${dir}.js`), /insertUploadAllButton\(uploadAllSolvedProblem\)/, dir);
     }
   });

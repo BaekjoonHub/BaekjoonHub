@@ -1,4 +1,4 @@
-import { uploadedTreeUrl, parseNumberFromString, isNull, maxValuesGroupBykey } from '../util.js';
+import { uploadedTreeUrl, parseNumberFromString, isNull } from '../util.js';
 import { Toast } from '../toast.js';
 import { getStats, getHook } from '../storage.js';
 import { uploadAllIcon, confirmUploadAll, extractUploadedProblemIds } from '../uploadAll.js';
@@ -78,14 +78,16 @@ function compareSubmission(a, b) {
   return b.submissionId - a.submissionId;
 }
 
-/**
- * 파싱된 문제별로 최고의 성능의 제출 내역을 하나씩 뽑아서 배열로 반환합니다.
- * @param {array} submissions - 제출 목록 배열
- * @returns {array} - 목록 중 문제별로 최고의 성능 제출 내역을 담은 배열
- */
+/** 제출 목록에서 문제마다 가장 좋은 제출 하나씩을 고릅니다 (compareSubmission). */
 export function selectBestSubmissionList(submissions) {
-  if (isNull(submissions) || submissions.length === 0) return [];
-  return maxValuesGroupBykey(submissions, 'problemId', (a, b) => -compareSubmission(a, b));
+  const best = {}; // 문제 번호 → 제출. 번호가 키라서 결과는 번호가 작은 문제부터다 (전체 업로드가 이 순서로 받고 올린다)
+  for (const submission of submissions || []) {
+    const picked = best[submission.problemId];
+    // 앞서 고른 제출이 더 좋을 때만 그대로 둔다
+    if (picked && compareSubmission(picked, submission) < 0) continue;
+    best[submission.problemId] = submission;
+  }
+  return Object.values(best);
 }
 
 /**

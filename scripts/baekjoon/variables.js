@@ -1,8 +1,7 @@
 /* 백준 번들이 함께 쓰는 상수와 상태 */
 
 // prettier-ignore
-// Languages supported by BOJ (출처: https://help.acmicpc.net/language/info/all 의 언어 이름과 Main.<확장자>)
-// Version/compiler variants are handled by getLanguageExtension() via startsWith matching.
+// 백준의 언어 이름 → 확장자 (출처: https://help.acmicpc.net/language/info/all 의 언어 이름과 Main.<확장자>). 버전·컴파일러가 붙은 표기는 getLanguageExtension 이 앞부분으로 찾는다.
 const languageExtensions = {
     "아희": "aheui",
     "엄준식": "umm",
@@ -67,13 +66,7 @@ const languageExtensions = {
     "Whitespace": "ws",
 }
 
-/**
- * Returns the file extension for a given BOJ language string.
- * Exact match is tried first; otherwise the longest startsWith-matching key wins.
- * Falls back to 'txt' for unknown languages.
- * @param {string} language
- * @returns {string}
- */
+/** 백준이 표기한 언어의 확장자. 표에 그대로 있으면 그것, 아니면 그 표기의 앞부분과 맞는 가장 긴 이름의 것, 없으면 'txt' */
 export function getLanguageExtension(language) {
   if (language in languageExtensions) return languageExtensions[language];
 
@@ -84,25 +77,14 @@ export function getLanguageExtension(language) {
   return match ? languageExtensions[match] : 'txt';
 }
 
-/* 채점 결과에 대한 각 구분 정보 */
+/* 채점 현황 표의 결과 칸(data-color)에 백준이 쓰는 값 가운데 이 확장이 가리는 것 */
 export const RESULT_CATEGORY = {
   RESULT_PENDING: 'wait',
   RESULT_PENDING_REJUDGE: 'rejudge-wait',
-  RESULT_NO_JUDGE: 'no-judge',
   RESULT_PREPARE_FOR_JUDGE: 'compile',
   RESULT_JUDGING: 'judging',
   RESULT_ACCEPTED: 'ac',
   RESULT_PARTIALLY_ACCEPTED: 'pac',
-  RESULT_PRESENTATION_ERROR: 'pe',
-  RESULT_WRONG_ANSWER: 'wa',
-  RESULT_ACCEPTED_NOT_CORRECT: 'awa',
-  RESULT_TIME_LIMIT_EXCEEDED: 'tle',
-  RESULT_MEMORY_LIMIT_EXCEEDED: 'mle',
-  RESULT_OUTPUT_LIMIT_EXCEEDED: 'ole',
-  RESULT_RUNTIME_ERROR: 'rte',
-  RESULT_COMPILATION_ERROR: 'ce',
-  RESULT_UNVAILABLE: 'co',
-  RESULT_DELETED: 'del',
 };
 
 /* state of upload for progress */

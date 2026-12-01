@@ -58,6 +58,7 @@ function loadLeetcode(details, { hook = 'owner/repo' } = {}) {
     getHook: async () => hook,
     buildDirectory: async (platform, variables) => variables._defaultDir,
     uploadUnlessSame: async (bojData) => uploaded.push(bojData),
+    uploadOrThrow: async () => {},
     Toast: class {
       static raiseToast(message) {
         toasts.push(message);
@@ -65,7 +66,7 @@ function loadLeetcode(details, { hook = 'owner/repo' } = {}) {
     },
     ToastType: {},
   });
-  for (const file of ['scripts/util.js', 'scripts/leetcode/variables.js', 'scripts/leetcode/parsing.js', 'scripts/leetcode/uploadfunctions.js', 'scripts/leetcode/leetcode.js']) {
+  for (const file of ['scripts/util.js', 'scripts/leetcode/variables.js', 'scripts/leetcode/parsing.js', 'scripts/leetcode/leetcode.js']) {
     vm.runInContext(source(file), context, { filename: file });
   }
   /** 사이트가 새로 고침 없이 주소를 바꾼 것처럼 한다 */

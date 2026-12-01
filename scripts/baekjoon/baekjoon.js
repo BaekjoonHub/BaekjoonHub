@@ -1,4 +1,4 @@
-import { log, isNull, isEmpty, getVersion, preProcessEmptyObj, isNotEmpty } from '../util.js';
+import { log, isNull, isEmpty, getVersion, isNotEmpty } from '../util.js';
 import { Toast } from '../toast.js';
 import { getStats, getToken, getHook, getSaveExamplesOption } from '../storage.js';
 import { versionUpdate, uploadUnlessSame } from '../upload.js';
@@ -106,7 +106,6 @@ function askToWatchSolution(row) {
 
 /* 파싱 직후 실행되는 함수 */
 async function beginUpload(bojData) {
-  bojData = preProcessEmptyObj(bojData);
   log('bojData', bojData);
   if (!isNull(bojData) && isNotEmpty(bojData.code) && isNotEmpty(bojData.readme) && isNotEmpty(bojData.directory)) {
     await uploadUnlessSame(bojData, markUploadedCSS, uploadOneSolveProblemOnGit);

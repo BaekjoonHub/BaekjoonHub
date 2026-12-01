@@ -113,49 +113,95 @@ export class GitHub {
     this.token = token;
   }
 
-  async getReference(branch = 'main') {
-    return getReference(this.hook, this.token, branch);
+  /**
+   * 이 저장소의 API(`/repos/<hook>` 아래의 path)를 부릅니다. body 는 JSON 으로 싣는다.
+   * @param {string} path - '' 또는 '/git/…' 꼴
+   * @param {{method?: string, body?: object, timeoutMs?: number, notFoundAsNull?: boolean}} [options] - timeoutMs·notFoundAsNull 은 githubRequest 의 것
+   */
+  request(path, { method = 'GET', body, ...options } = {}) {
+    const init = { method, headers: { Authorization: `token ${this.token}`, Accept: 'application/vnd.github.v3+json' } };
+    if (body !== undefined) {
+      init.headers['content-type'] = 'application/json';
+      init.body = JSON.stringify(body);
+    }
+    return githubRequest(`https://api.github.com/repos/${this.hook}${path}`, init, options);
   }
 
   async getDefaultBranchOnRepo() {
-    return getDefaultBranchOnRepo(this.hook, this.token);
+    return (await this.request('')).default_branch;
   }
 
+  /** @returns {Promise<{refSHA: string, ref: string}>} 브랜치 끝 커밋의 SHA 와 ref 이름('refs/heads/main') */
+  async getReference(branch = 'main') {
+    /* 단수 엔드포인트(git/ref)를 쓴다. 복수(git/refs/heads/<이름>)는 정확히 일치하는 브랜치가 없으면 404 가 아니라
+       이름이 그것으로 시작하는 ref 들의 배열을 200 으로 돌려줘(예: main 삭제 후 main-v2 만 남음), 없는 브랜치가
+       TypeError 로 끝나 "브랜치 없음(404)" 대응을 건너뛰었다. */
+    const data = await this.request(`/git/ref/heads/${branch}`);
+    if (Array.isArray(data) || isNull(data?.object?.sha)) throw new GitHubApiError(`브랜치를 찾을 수 없습니다: ${branch}`, 404);
+    return { refSHA: data.object.sha, ref: data.ref };
+  }
+
+  /** 커밋이 가리키는 tree 의 SHA. commitSHA 는 전체 SHA 여야 한다(줄인 SHA 는 404 다) */
+  async getCommitTreeSHA(commitSHA) {
+    return (await this.request(`/git/commits/${commitSHA}`, { timeoutMs: GITHUB_PARENT_TREE_TIMEOUT_MS })).tree.sha;
+  }
+
+  /** blob 을 만들고 그것을 path 에 두는 tree 항목을 돌려준다 */
   async createBlob(content, path) {
-    return createBlob(this.hook, this.token, content, path);
+    // b64EncodeUnicode 는 UTF-8 바이트(외톨이 서러게이트는 U+FFFD)를 싣는다 — calculateBlobSHA 가 해시하는 바이트와 같다.
+    const data = await this.request('/git/blobs', { method: 'POST', body: { content: b64EncodeUnicode(content), encoding: 'base64' } });
+    return { path, sha: data.sha, mode: '100644', type: 'blob' };
   }
 
-  async createTree(refSHA, tree_items) {
-    log('GitHub createTree', 'refSHA:', refSHA, 'tree_items:', tree_items);
-    return createTree(this.hook, this.token, refSHA, tree_items);
+  /** refSHA 의 tree 위에 항목을 얹은 새 tree 를 만든다 */
+  createTree(refSHA, tree_items) {
+    /* content 를 직접 싣는 항목은 외톨이 서러게이트를 U+FFFD 로 바꿔 보낸다. 그대로 보내면 GitHub 가 '?' 로 저장해
+       로컬에서 계산한 blob SHA(calculateBlobSHA, U+FFFD 기준)와 달라지고, 같은 코드도 캐시 비교에서 매번 새 코드로 보인다. */
+    const tree = tree_items.map((item) => (typeof item.content === 'string' ? { ...item, content: toWellFormedText(item.content) } : item));
+    return this.request('/git/trees', { method: 'POST', body: { tree, base_tree: refSHA }, timeoutMs: GITHUB_TREE_TIMEOUT_MS });
   }
 
   async createCommit(message, treeSHA, refSHA) {
-    log('GitHub createCommit', 'message:', message, 'treeSHA:', treeSHA, 'refSHA:', refSHA);
-    return createCommit(this.hook, this.token, message, treeSHA, refSHA);
+    return (await this.request('/git/commits', { method: 'POST', body: { message, tree: treeSHA, parents: [refSHA] } })).sha;
   }
 
+  /** ref 를 fast-forward 로만 옮긴다. force 로 옮기면 그 사이 다른 탭·기기가 올린 커밋이 브랜치 이력에서 사라지므로, force 는 인자로도 받지 않는다. */
   async updateHead(ref, commitSHA) {
-    log('GitHub updateHead', 'ref:', ref, 'commitSHA:', commitSHA);
-    return updateHead(this.hook, this.token, ref, commitSHA);
+    return (await this.request(`/git/${ref}`, { method: 'PATCH', body: { sha: commitSHA, force: false } })).sha;
   }
 
-  /** 커밋이 가리키는 tree 의 SHA */
-  async getCommitTreeSHA(commitSHA) {
-    return getCommitTreeSHA(this.hook, this.token, commitSHA);
-  }
-
-  /** 커밋 또는 브랜치 시점의 디렉토리 안 파일 목록 ([{name, sha}], sha 는 blob SHA). 디렉토리가 없으면 [] */
-  async listDirectory(path, ref, deep = false) {
-    return listDirectory(this.hook, this.token, path, ref, deep);
-  }
-
-  async getTree() {
-    return getTree(this.hook, this.token);
-  }
-
+  /**
+   * 커밋 또는 ref 시점의 재귀 트리.
+   * recursive 응답은 10만 항목/7MB 초과 시 truncated:true 와 함께 불완전한 배열이 오므로,
+   * 트리 내용을 근거로 레포에 쓰는 쪽(마이그레이션)은 truncated 를 확인해야 한다.
+   * @return {Promise<{tree: Array, truncated: boolean}>}
+   */
   async getTreeWithTruncation(ref = 'HEAD') {
-    return getTreeWithTruncation(this.hook, this.token, ref);
+    // 재귀 트리 응답은 레포 크기에 비례해 수 MB 가 될 수 있어 트리 생성과 같은 제한 시간을 준다
+    const data = await this.request(`/git/trees/${ref}?recursive=1`, { timeoutMs: GITHUB_TREE_TIMEOUT_MS });
+    return { tree: data.tree, truncated: data.truncated === true };
+  }
+
+  /**
+   * 커밋 또는 브랜치 시점의 디렉토리 안 파일 목록.
+   * contents API 는 디렉토리당 1,000개까지만 돌려주므로 그 이상이면 목록이 잘렸을 수 있어 오류로 멈춘다
+   * (번호를 잘못 매기느니 업로드하지 않는다).
+   * @param {string} path - 디렉토리 경로
+   * @param {string} ref - 커밋 SHA 또는 브랜치 이름
+   * @param {boolean} [deep] - true 면 하위 폴더의 파일까지 읽는다. name 은 path 기준 상대 경로('sub/a.txt')이고, 하위 폴더마다 요청이 하나 더 든다
+   * @return {Promise<Array<{name: string, sha: string}>>} sha 는 blob SHA. 디렉토리가 없으면 []
+   */
+  async listDirectory(path, ref, deep = false) {
+    const data = await this.request(`/contents/${encodePath(path)}?ref=${encodeURIComponent(ref)}`, { notFoundAsNull: true });
+    if (!Array.isArray(data)) return []; // 없는 경로(404) 이거나 디렉토리가 아닌 경로
+    if (data.length >= 1000) throw new GitHubApiError(`디렉토리 ${path} 의 파일이 1,000개 이상이라 목록을 끝까지 읽을 수 없습니다.`, 0);
+    const files = data.filter((item) => item.type === 'file').map(({ name, sha }) => ({ name, sha }));
+    if (!deep) return files;
+    for (const { name: dir } of data.filter((item) => item.type === 'dir')) {
+      const nested = await this.listDirectory(`${path}/${dir}`, ref, true);
+      files.push(...nested.map(({ name, sha }) => ({ name: `${dir}/${name}`, sha })));
+    }
+    return files;
   }
 
   /**
@@ -197,177 +243,17 @@ export class GitHub {
         await this.updateHead(ref, commitSHA);
         return { commitSHA, parentSHA: refSHA };
       } catch (error) {
-        if (!GitHub.isNotFastForwardError(error) || attempt >= GITHUB_COMMIT_MAX_ATTEMPTS) throw error;
+        // fast-forward 가 아니라서 거절된 것(그 사이 브랜치가 움직였다)만 최신 ref 위에 다시 커밋한다
+        const moved = error instanceof GitHubApiError && error.status === 422 && /fast[\s-]?forward/i.test(error.message || '');
+        if (!moved || attempt >= GITHUB_COMMIT_MAX_ATTEMPTS) throw error;
         log('GitHub commitTreeItems: 그 사이 브랜치가 움직여 최신 ref 위에 다시 커밋합니다.', { attempt, parent: refSHA });
         await new Promise((resolve) => setTimeout(resolve, GITHUB_COMMIT_RETRY_DELAY_MS * attempt));
       }
     }
   }
-
-  /** ref 갱신이 fast-forward 가 아니라서 거절된 오류인지 (최신 ref 위에 다시 커밋하면 되는 경합) */
-  static isNotFastForwardError(error) {
-    return error instanceof GitHubApiError && error.status === 422 && /fast[\s-]?forward/i.test(error.message || '');
-  }
 }
 
-/** get a repo default branch
- * @see https://docs.github.com/en/rest/reference/repos
- */
-async function getDefaultBranchOnRepo(hook, token) {
-  const data = await githubRequest(`https://api.github.com/repos/${hook}`, {
-    method: 'GET',
-    headers: { Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json' },
-  });
-  return data.default_branch;
-}
-
-/** get a reference
- * @see https://docs.github.com/en/rest/reference/git#get-a-reference
- * @param {string} ref - reference name
- */
-async function getReference(hook, token, branch = 'main') {
-  /* 단수 엔드포인트(git/ref)를 쓴다. 복수(git/refs/heads/<이름>)는 정확히 일치하는 브랜치가 없으면 404 가 아니라
-     이름이 그것으로 시작하는 ref 들의 배열을 200 으로 돌려줘(예: main 삭제 후 main-v2 만 남음), 없는 브랜치가
-     TypeError 로 끝나 "브랜치 없음(404)" 대응을 건너뛰었다. */
-  const data = await githubRequest(`https://api.github.com/repos/${hook}/git/ref/heads/${branch}`, {
-    method: 'GET',
-    headers: { Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json' },
-  });
-  if (Array.isArray(data) || isNull(data?.object?.sha)) throw new GitHubApiError(`브랜치를 찾을 수 없습니다: ${branch}`, 404);
-  return { refSHA: data.object.sha, ref: data.ref };
-}
-
-/** get the tree SHA of a commit
- * @see https://docs.github.com/en/rest/git/commits#get-a-commit-object
- * @param {string} commitSHA - 커밋의 전체 SHA (줄인 SHA 는 404 다)
- */
-async function getCommitTreeSHA(hook, token, commitSHA) {
-  const data = await githubRequest(`https://api.github.com/repos/${hook}/git/commits/${commitSHA}`, {
-    method: 'GET',
-    headers: { Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json' },
-  }, { timeoutMs: GITHUB_PARENT_TREE_TIMEOUT_MS });
-  return data.tree.sha;
-}
-/** create a Blob
- * @see https://docs.github.com/en/rest/reference/git#create-a-blob
- * @param {string} content - the content on base64 to add the repository
- * @param {string} path - the path to add the repository
- */
-async function createBlob(hook, token, content, path) {
-  // b64EncodeUnicode 는 UTF-8 바이트(외톨이 서러게이트는 U+FFFD)를 싣는다 — calculateBlobSHA 가 해시하는 바이트와 같다.
-  const data = await githubRequest(`https://api.github.com/repos/${hook}/git/blobs`, {
-    method: 'POST',
-    body: JSON.stringify({ content: b64EncodeUnicode(content), encoding: 'base64' }),
-    headers: { Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json', 'content-type': 'application/json' },
-  });
-  return { path, sha: data.sha, mode: '100644', type: 'blob' };
-}
-
-/** create a new tree in git
- * @see https://docs.github.com/en/rest/reference/git#create-a-tree
- * @param {object} tree_items - the tree items
- * @param {string} refSHA - the root sha of the tree
- */
-async function createTree(hook, token, refSHA, tree_items) {
-  /* content 를 직접 싣는 항목은 외톨이 서러게이트를 U+FFFD 로 바꿔 보낸다. 그대로 보내면 GitHub 가 '?' 로 저장해
-     로컬에서 계산한 blob SHA(calculateBlobSHA, U+FFFD 기준)와 달라지고, 같은 코드도 캐시 비교에서 매번 새 코드로 보인다. */
-  const tree = tree_items.map((item) => (typeof item.content === 'string' ? { ...item, content: toWellFormedText(item.content) } : item));
-  return githubRequest(`https://api.github.com/repos/${hook}/git/trees`, {
-    method: 'POST',
-    body: JSON.stringify({ tree, base_tree: refSHA }),
-    headers: { Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json', 'content-type': 'application/json' },
-  }, { timeoutMs: GITHUB_TREE_TIMEOUT_MS });
-}
-
-/** create a commit in git
- * @see https://docs.github.com/en/rest/reference/git#create-a-commit
- * @param {string} message - the commit message
- * @param {string} treeSHA - the tree sha
- * @param {string} refSHA - the parent sha
- */
-async function createCommit(hook, token, message, treeSHA, refSHA) {
-  const data = await githubRequest(`https://api.github.com/repos/${hook}/git/commits`, {
-    method: 'POST',
-    body: JSON.stringify({ message, tree: treeSHA, parents: [refSHA] }),
-    headers: { Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json', 'content-type': 'application/json' },
-  });
-  return data.sha;
-}
-
-/** update a ref (fast-forward only)
- * force 로 ref 를 옮기면 그 사이 다른 탭·기기가 올린 커밋이 브랜치 이력에서 사라지므로, force 는 인자로도 받지 않는다.
- * @see https://docs.github.com/en/rest/reference/git#update-a-reference
- * @param {string} ref - the ref to update
- * @param {string} commitSHA - the commit sha
- */
-async function updateHead(hook, token, ref, commitSHA) {
-  const data = await githubRequest(`https://api.github.com/repos/${hook}/git/${ref}`, {
-    method: 'PATCH',
-    body: JSON.stringify({ sha: commitSHA, force: false }),
-    headers: { Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json', 'content-type': 'application/json' },
-  });
-  return data.sha;
-}
-
-/** get a tree recursively
- * @see https://docs.github.com/en/rest/reference/git#get-a-tree
- */
-async function getTree(hook, token) {
-  return (await getTreeWithTruncation(hook, token)).tree;
-}
-
-/** get a tree recursively at a specific commit/ref, preserving the truncated flag.
- * recursive 응답은 10만 항목/7MB 초과 시 truncated:true 와 함께 불완전한 배열이 오므로,
- * 트리 내용을 근거로 레포에 쓰기를 수행하는 소비자(마이그레이션 등)는 이 함수를 사용해야 한다.
- * @see https://docs.github.com/en/rest/git/trees#get-a-tree
- * @param {string} ref - commit SHA or ref name (default: HEAD)
- * @return {Promise<{tree: Array, truncated: boolean}>}
- */
-async function getTreeWithTruncation(hook, token, ref = 'HEAD') {
-  // 재귀 트리 응답은 레포 크기에 비례해 수 MB 가 될 수 있어 트리 생성과 같은 제한 시간을 준다
-  const data = await githubRequest(`https://api.github.com/repos/${hook}/git/trees/${ref}?recursive=1`, {
-    method: 'GET',
-    headers: { Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json' },
-  }, { timeoutMs: GITHUB_TREE_TIMEOUT_MS });
-  return { tree: data.tree, truncated: data.truncated === true };
-}
-
-/** list the files of a directory at a commit/branch
- * @see https://docs.github.com/en/rest/repos/contents#get-repository-content
- * 디렉토리면 항목 배열을 돌려주고(항목의 sha 는 blob SHA), 없는 경로는 404 다. 이 API 는 디렉토리당 1,000개까지만 돌려주므로
- * 그 이상이면 목록이 잘렸을 수 있어 오류로 멈춘다(번호를 잘못 매기느니 업로드하지 않는다).
- * 경로의 각 조각은 encodeURIComponent 로 인코딩한다(공백·한글·#·+ 가 든 문제 이름).
- * @param {string} path - the directory path
- * @param {string} ref - commit SHA or branch name
- * @param {boolean} [deep] - true 면 하위 폴더의 파일까지 읽는다. name 은 path 기준 상대 경로('sub/a.txt')이고, 하위 폴더마다 요청이 하나 더 든다
- * @return {Promise<Array<{name: string, sha: string}>>} - 파일 항목. 디렉토리가 없으면 []
- */
-async function listDirectory(hook, token, path, ref, deep = false) {
-  const data = await githubRequest(`https://api.github.com/repos/${hook}/contents/${encodePath(path)}?ref=${encodeURIComponent(ref)}`, {
-    method: 'GET',
-    headers: { Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json' },
-  }, { notFoundAsNull: true });
-  if (!Array.isArray(data)) return []; // 없는 경로(404) 이거나 디렉토리가 아닌 경로
-  if (data.length >= 1000) throw new GitHubApiError(`디렉토리 ${path} 의 파일이 1,000개 이상이라 목록을 끝까지 읽을 수 없습니다.`, 0);
-  const files = data.filter((item) => item.type === 'file').map(({ name, sha }) => ({ name, sha }));
-  if (!deep) return files;
-  for (const { name: dir } of data.filter((item) => item.type === 'dir')) {
-    const nested = await listDirectory(hook, token, `${path}/${dir}`, ref, true);
-    files.push(...nested.map(({ name, sha }) => ({ name: `${dir}/${name}`, sha })));
-  }
-  return files;
-}
-
-/** get a file from the repository
- * @see https://docs.github.com/en/rest/repos/contents#get-repository-content
- * @param {string} path - the file path
- */
+/** 저장소의 파일 하나(contents API 응답, sha 는 blob SHA). 없으면 null */
 export async function getFile(hook, token, path) {
-  return githubRequest(`https://api.github.com/repos/${hook}/contents/${encodePath(path)}`, {
-    method: 'GET',
-    headers: {
-      Authorization: `token ${token}`,
-      Accept: 'application/vnd.github.v3+json',
-    },
-  }, { notFoundAsNull: true }); // 파일이 존재하지 않으면 null
+  return new GitHub(hook, token).request(`/contents/${encodePath(path)}`, { notFoundAsNull: true });
 }

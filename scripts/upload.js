@@ -6,8 +6,8 @@ import { updateLocalStorageStats, getStatsSHAfromPath, recordUploadInStats } fro
 
 /* 모든 플랫폼이 함께 쓰는 업로드 흐름.
    플랫폼 모듈을 import 하지 않고 플랫폼 함수를 인자로 받는다. 풀이 하나를 올리는 함수(uploadUnlessSame 의 uploadOne)는
-   각 플랫폼의 uploadfunctions.js 가 정의한다(토큰 만료 때 할 일이 플랫폼마다 다르다).
-   백준·프로그래머스·SWEA 의 것은 같은 부분을 uploadWithSavedAuth 에 맡긴다. */
+   백준·프로그래머스·SWEA 는 자기 uploadfunctions.js 에 두고(실패했을 때 할 일이 플랫폼마다 다르다) 같은 부분을 uploadWithSavedAuth 에 맡긴다.
+   정올·DOJ·LeetCode·Codeforces 는 uploadOrThrow 를 그대로 넘긴다. */
 
 /* 버전은 재구축과 같은 저장에 기록한다(레포 파일 목록을 읽지 못했으면 기록하지 않아 다음에 다시 재구축한다).
    재구축 결과를 받아 버전을 붙여 다시 저장하면, 그 사이 다른 탭이 남긴 업로드 기록을 덮는다. */
@@ -71,6 +71,19 @@ export async function uploadWithSavedAuth(commit, bojData, cb, onTokenExpired) {
     console.error('GitHub 토큰이 만료되었거나 유효하지 않습니다.', e);
     if (onTokenExpired) onTokenExpired();
   }
+}
+
+/**
+ * 저장된 토큰과 저장소로 풀이 하나를 올립니다(정올·DOJ·LeetCode·Codeforces). 연결이 없을 때를 포함해 실패는 던지고,
+ * 부른 쪽이 채점 결과 대화상자나 토스트로 알린다.
+ * @param {object} bojData - 플랫폼의 파싱 결과
+ * @param {function} cb - 업로드 뒤 완료 표시 콜백 (branches, directory, committed)
+ */
+export async function uploadOrThrow(bojData, cb) {
+  const token = await getToken();
+  const hook = await getHook();
+  if (isNull(token) || isNull(hook)) throw new Error('GitHub 저장소가 연결되어 있지 않습니다. BaekjoonHub 설정을 확인해 주세요.');
+  return upload(token, hook, bojData, cb);
 }
 
 /** 백준의 예제 입출력(samples)을 올릴 파일 목록으로 바꿉니다. 예제가 하나면 파일 이름에 번호를 붙이지 않는다. */

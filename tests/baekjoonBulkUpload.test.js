@@ -313,7 +313,7 @@ test('확인 모달은 확인을 누를 때만 true 이고, 취소·Esc 면 fals
 
 /** 실제 storage.js · stats.js · baekjoon/storage.js 를 올린다. 저장소 읽기·쓰기는 다음 매크로태스크에 끝나 겹친 저장이 실제처럼 엇갈리고, 타이머는 테스트가 직접 넘긴다. */
 async function loadCaches() {
-  const stored = { isSync: true, stats: { version: '1.7.2', branches: {}, submission: {}, problems: {} } };
+  const stored = { stats: { version: '1.7.2', branches: {}, submission: {} } };
   const timers = [];
   const counts = { cleared: 0 };
   const area = {
@@ -324,7 +324,7 @@ async function loadCaches() {
     console: { log: () => {}, warn: console.warn, error: console.error },
     TextEncoder,
     normalizePath,
-    chrome: { storage: { local: area, sync: area }, runtime: { getManifest: () => ({ version: '1.7.2' }) } },
+    chrome: { storage: { local: area }, runtime: { getManifest: () => ({ version: '1.7.2' }) } },
     setTimeout: (fn) => { const timer = { fn }; timers.push(timer); return timer; },
     clearTimeout: (timer) => { counts.cleared += 1; if (timers.includes(timer)) timers.splice(timers.indexOf(timer), 1); },
   });

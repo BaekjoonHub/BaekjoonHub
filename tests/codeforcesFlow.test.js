@@ -66,6 +66,7 @@ async function loadCodeforces(url, statuses, { handle = 'me', page = SOURCE_PAGE
     getHook: async () => 'owner/repo',
     buildDirectory: async (platform, variables) => variables._defaultDir,
     uploadUnlessSame: async (bojData) => uploaded.push(bojData),
+    uploadOrThrow: async () => {},
     Toast: class {
       static raiseToast(message) {
         toasts.push(message);
@@ -73,7 +74,7 @@ async function loadCodeforces(url, statuses, { handle = 'me', page = SOURCE_PAGE
     },
     ToastType: {},
   });
-  for (const file of ['scripts/util.js', 'scripts/codeforces/variables.js', 'scripts/codeforces/parsing.js', 'scripts/codeforces/uploadfunctions.js', 'scripts/codeforces/codeforces.js']) {
+  for (const file of ['scripts/util.js', 'scripts/codeforces/variables.js', 'scripts/codeforces/parsing.js', 'scripts/codeforces/codeforces.js']) {
     vm.runInContext(source(file), context, { filename: file });
   }
   await settle();

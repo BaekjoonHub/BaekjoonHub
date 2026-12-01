@@ -1,10 +1,9 @@
 import { isNull, log, uploadFailureReason } from '../util.js';
 import { Toast, ToastType } from '../toast.js';
 import { getToken, getHook } from '../storage.js';
-import { uploadUnlessSame } from '../upload.js';
+import { uploadUnlessSame, uploadOrThrow } from '../upload.js';
 import { checkEnable } from '../enable.js';
 import { SUBMISSION_QUERY, isJudged, isUploadable, makeData } from './parsing.js';
-import { uploadOneSolveProblemOnGit } from './uploadfunctions.js';
 
 /*
   LeetCode 는 제출하면 새로 고침 없이 /problems/<문제>/submissions/<제출 번호>/ 로 옮겨 간다. 주소가 바뀌는 것을 MutationObserver 로 알아채고,
@@ -110,7 +109,7 @@ async function checkSubmission(id) {
     log('bojData', bojData);
     await uploadUnlessSame(bojData, (branches, directory, committed) => {
       if (committed) new Toast(`LeetCode ${bojData.problemId}번 풀이를 GitHub 에 올렸습니다.`, ToastType.Succes, 5000);
-    }, uploadOneSolveProblemOnGit);
+    }, uploadOrThrow);
   } catch (error) {
     console.error('[BaekjoonHub] LeetCode 업로드 중 오류가 발생했습니다.', error);
     Toast.raiseToast(`LeetCode 풀이를 GitHub 에 올리지 못했습니다: ${uploadFailureReason(error)}`);

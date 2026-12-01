@@ -1,4 +1,4 @@
-import { isNull, isEmpty, filter, preProcessEmptyObj, toPathSegment, parseNumberFromString, getDateString, unescapeHtml, log, solvedTierName } from '../util.js';
+import { isNull, isEmpty, preProcessEmptyObj, toPathSegment, parseNumberFromString, getDateString, unescapeHtml, log, solvedTierName } from '../util.js';
 import { buildDirectory } from '../utils/directory.js';
 import { RESULT_CATEGORY, getLanguageExtension } from './variables.js';
 import { fetchBoj } from './fetch.js';
@@ -41,16 +41,13 @@ export function parseSampleData(doc = document) {
 export async function findData(data) {
   try {
     if (isNull(data)) {
-      let table = findFromResultTable();
+      const table = findFromResultTable();
       if (isEmpty(table)) return null;
-      table = filter(table, {
-        'resultCategory': RESULT_CATEGORY.RESULT_ACCEPTED,
-        'username': findUsername(),
-        'language': table[0]["language"]
-      })
-      if (isEmpty(table)) return null;
-      // 자동 업로드 시 가장 최근 accepted 제출을 사용 (과거 best가 아닌 현재 제출)
-      data = table[0];
+      // 자동 업로드는 맨 위 제출과 같은 언어로 낸 내 제출 가운데 가장 최근에 맞은 것을 쓴다 (과거 best 가 아닌 현재 제출).
+      // includes: 부분 점수('pac')도 맞은 것으로 본다
+      const username = findUsername();
+      data = table.find((row) => row.resultCategory.includes(RESULT_CATEGORY.RESULT_ACCEPTED) && row.username.includes(username) && row.language.includes(table[0].language));
+      if (isNull(data)) return null;
     }
     return await findDataOfSubmission(data);
   } catch (error) {

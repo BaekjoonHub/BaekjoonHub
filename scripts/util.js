@@ -1,63 +1,28 @@
 import { sha1 } from 'js-sha1';
 
-/**
- *현재 익스텐션의 버전정보를 반환합니다.
- * @returns {string} - 현재 익스텐션의 버전정보
- */
 export function getVersion() {
   return chrome.runtime.getManifest().version;
 }
 
-/**
- * 해당 값이 null 또는 undefined인지 체크합니다.
- * @param {any} value - 체크할 값
- * @returns {boolean} - null이면 true, null이 아니면 false
- */
+/** null 또는 undefined 인가 */
 export function isNull(value) {
   return value === null || value === undefined;
 }
 
-/**
- * 해당 값이 비어있거나 빈 문자열인지 체크합니다.
- * @param {any} value - 체크할 값
- * @returns {boolean} - 비어있으면 true, 비어있지 않으면 false
- */
+/** null·undefined 이거나 길이가 0 인가 (빈 문자열, 빈 배열) */
 export function isEmpty(value) {
   return isNull(value) || (value.hasOwnProperty('length') && value.length === 0);
 }
 
-/**
- * UTF-8문자열의 길이를 한글을 3byte로 계산하며 반환합니다.
- * \r\n escape문자는 \n으로 변환됩니다.
- * @param {string} str - 계산할 문자열
- * @returns {number} - 계산된 길이
- */
-function utf8Length(str) {
-  const normalizedStr = str.replace(/\r\n/g, '\n');
-  return (new TextEncoder().encode(normalizedStr)).length;
-}
-
-/**
- * 'codeLength' 값이 비어있다면 'code'의 길이로 계산해서 채웁니다.
- * 'problem_tags' 값이 비어있다면 '분류 없음'으로 채웁니다.
- * @param {Object} obj - 체크하여 길이를 계산할 객체
- * @returns {Object} - 반환할 객체
- */
+/** 코드가 있는 풀이의 빈 codeLength 를 코드의 UTF-8 바이트 수(\r\n 은 \n 으로 센다)로, 빈 problem_tags 를 '분류 없음' 으로 채웁니다. */
 export function preProcessEmptyObj(obj) {
-  if (isEmpty(obj['codeLength']) && !isEmpty(obj['code'])) {
-    const code = obj['code'];
-    obj['codeLength'] = utf8Length(code);
-  }
-  if (isEmpty(obj['problem_tags']) && !isEmpty(obj['code'])) {
-    obj['problem_tags'] = ['분류 없음'];
-  }
+  if (isEmpty(obj.code)) return obj;
+  if (isEmpty(obj.codeLength)) obj.codeLength = new TextEncoder().encode(obj.code.replace(/\r\n/g, '\n')).length;
+  if (isEmpty(obj.problem_tags)) obj.problem_tags = ['분류 없음'];
   return obj;
 }
-/** 객체 또는 배열의 모든 요소를 재귀적으로 순회하여 값이 비어있지 않은지 체크합니다.
- * 자기 자신의 null값이거나 빈 문자열, 빈 배열, 빈 객체인 경우이거나, 요소 중 하나라도 값이 비어있으면 false를 반환합니다.
- * @param {any} obj - 체크할 객체 또는 배열
- * @returns {boolean} - 비어있지 않으면 true, 비어있으면 false
- */
+
+/** 값이 비어 있지 않고, 객체·배열이면 그 안의 값까지 모두 비어 있지 않은가 (빈 객체·빈 배열·빈 문자열·null 이 하나라도 있으면 false) */
 export function isNotEmpty(obj) {
   if (isEmpty(obj)) return false;
   if (typeof obj !== 'object') return true;
@@ -69,11 +34,7 @@ export function isNotEmpty(obj) {
   }
   return true;
 }
-/**
- * escape된 문자열을 unescape하여 반환합니다.
- * @param {string} text - unescape할 문자열
- * @returns {string} - unescape된 문자열
- */
+/** HTML 엔티티(&amp; &lt; &gt; &apos; &quot; &nbsp; 와 그 숫자 표기)를 글자로 되돌립니다. */
 export function unescapeHtml(text) {
   const unescaped = {
     '&amp;': '&',
@@ -94,12 +55,8 @@ export function unescapeHtml(text) {
   });
 }
 
-/** 일반 특수문자를 전각문자로 변환하는 함수
- * @param {string} text - 변환할 문자열
- * @returns {string} - 전각문자로 변환된 문자열
- */
-export function convertSingleCharToDoubleChar(text) {
-  // singleChar to doubleChar mapping
+/** 폴더·파일 이름에 쓰기 곤란한 특수문자를 전각 문자로 바꿉니다. */
+function convertSingleCharToDoubleChar(text) {
   const map = {
     '!': '！',
     '%': '％',
@@ -192,63 +149,16 @@ export function toWellFormedText(str) {
   return str.replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '�');
 }
 
+/** 문자열에서 처음 나오는 숫자. 없으면 NaN */
 export function parseNumberFromString(str) {
-  const numbers = str.match(/\d+/g);
-  if (isNotEmpty(numbers) && numbers.length > 0) {
-    return Number(numbers[0]);
-  }
-  return NaN;
+  const number = str.match(/\d+/);
+  return number ? Number(number[0]) : NaN;
 }
 
-/** key 값을 기준으로 array를 그룹핑하여 map으로 반환합니다.
- * @param {object} array - array to be sorted
- * @param {string} key - key to sort
- * @returns {object} - key 기준으로 그룹핑된 객체들 배열을 value로 갖는 map
- */
-function groupBy(array, key) {
-  return array.reduce(function (rv, x) {
-    (rv[x[key]] = rv[x[key]] || []).push(x);
-    return rv;
-  }, {});
-}
-
-/**
- * arr에서 같은 key 그룹 내의 요소 중 최고의 값을 리스트화하여 반환합니다.
- * @param arr: 비교할 요소가 있는 배열
- * @param key: 같은 그룹으로 묶을 키 값
- * @param compare: 비교할 함수
- * @returns {array<object>} : 같은 key 그룹 내의 요소 중 최고의 값을 반환합니다.
- * */
-export function maxValuesGroupBykey(arr, key, compare) {
-  const map = groupBy(arr, key);
-  const result = [];
-  for (const [key, value] of Object.entries(map)) {
-    const maxValue = value.reduce((max, current) => {
-      return compare(max, current) > 0 ? max : current;
-    });
-    result.push(maxValue);
-  }
-  return result;
-}
-
-/** 배열 내의 key에 val 값을 포함하고 있는 요소만을 반환합니다.
- * @param {array} arr - array to be filtered
- * @param {object} conditions - object of key, values to be used in filter
- * @returns {array} - filtered array
- */
-export function filter(arr, conditions) {
-  return arr.filter((item) => {
-    for (const [key, value] of Object.entries(conditions)) if (!item[key].includes(value)) return false;
-    return true;
-  });
-}
-
-/** calculate github blob file SHA
+/** git blob SHA
  * git 은 `blob <바이트 수>\0<바이트>` 의 SHA-1 을 쓴다. 헤더의 크기와 해시하는 바이트가 모두 UTF-8(TextEncoder)
  * 기준이어야 한다. 예전에는 크기(Blob)와 해시(js-sha1 의 문자열 인코딩)가 서로 다른 방식으로 인코딩해,
  * 외톨이 서러게이트가 섞이면 크기와 본문이 어긋난 SHA 가 나왔다.
- * @param {string} content - file content
- * @returns {string} - SHA hash
  */
 export function calculateBlobSHA(content) {
   const encoder = new TextEncoder();
@@ -260,13 +170,7 @@ export function calculateBlobSHA(content) {
   return sha1(bytes);
 }
 
-/**
- * asyncPool https://github.com/rxaviers/async-pool/blob/master/lib/es7.js
- * @param {number} poolLimit - pool limit
- * @param {array} array - array to be processed
- * @param {function} iteratorFn - iterator function
- * @returns {array} - processed array
- */
+/** 배열의 항목을 한 번에 poolLimit 개까지만 함께 처리합니다. (https://github.com/rxaviers/async-pool/blob/master/lib/es7.js) */
 export async function asyncPool(poolLimit, array, iteratorFn) {
   const ret = [];
   const executing = [];
@@ -285,21 +189,10 @@ export async function asyncPool(poolLimit, array, iteratorFn) {
   return Promise.all(ret);
 }
 
-/**
- * 백준의 날짜 형식과 같게 포맷된 스트링을 반환하는 함수
- * @example 2023년 09월 23일 16:26:26
- * @param {Date} date
- * @return {string} 포맷된 스트링
- */
+/** README 의 제출 일자 형식(백준의 날짜 표기와 같다): '2023년 09월 23일 16:26:26' */
 export function getDateString(date) {
-  const year = date.getFullYear();
-  const month = (date.getMonth() + 1).toString().padStart(2, '0');
-  const day = date.getDate().toString().padStart(2, '0');
-  const hours = date.getHours().toString().padStart(2, '0');
-  const minutes = date.getMinutes().toString().padStart(2, '0');
-  const seconds = date.getSeconds().toString().padStart(2, '0');
-
-  return `${year}년 ${month}월 ${day}일 ${hours}:${minutes}:${seconds}`;
+  const two = (number) => `${number}`.padStart(2, '0');
+  return `${date.getFullYear()}년 ${two(date.getMonth() + 1)}월 ${two(date.getDate())}일 ${two(date.getHours())}:${two(date.getMinutes())}:${two(date.getSeconds())}`;
 }
 
 /**

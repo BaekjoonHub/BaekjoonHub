@@ -1,10 +1,9 @@
 import { isNull, log, isNotEmpty, uploadFailureReason } from '../util.js';
 import { Toast, ToastType } from '../toast.js';
 import { getToken, getHook } from '../storage.js';
-import { uploadUnlessSame } from '../upload.js';
+import { uploadUnlessSame, uploadOrThrow } from '../upload.js';
 import { checkEnable } from '../enable.js';
 import { pickUploads, isFresh, isJudging, isPractice, makeData } from './parsing.js';
-import { uploadOneSolveProblemOnGit } from './uploadfunctions.js';
 
 /*
   Codeforces 는 제출하면 내 제출 목록(/contest/<번호>/my, /problemset/status?my=on)으로 옮겨 간다(페이지를 새로 받는다).
@@ -78,7 +77,7 @@ async function uploadSubmission(submission) {
     log('bojData', bojData);
     await uploadUnlessSame(bojData, (branches, directory, committed) => {
       if (committed) new Toast(`Codeforces ${bojData.problemId} 풀이를 GitHub 에 올렸습니다.`, ToastType.Succes, 5000);
-    }, uploadOneSolveProblemOnGit);
+    }, uploadOrThrow);
   } catch (error) {
     console.error('[BaekjoonHub] Codeforces 업로드 중 오류가 발생했습니다.', error);
     Toast.raiseToast(`Codeforces 풀이를 GitHub 에 올리지 못했습니다: ${uploadFailureReason(error)}`);

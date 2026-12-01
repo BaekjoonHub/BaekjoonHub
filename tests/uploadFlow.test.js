@@ -109,6 +109,25 @@ test('완료 콜백의 세 번째 인자는 새로 커밋했을 때만 true 다 
   assert.equal(seen[2], false, '커밋하지 않았으면 올렸다고 알리지 않는다');
 });
 
+test('uploadOrThrow(정올·DOJ·LeetCode·Codeforces 가 넘기는 업로드 함수): 토큰이나 저장소가 없으면 요청 없이 던지고, 있으면 커밋한다', async () => {
+  for (const missing of ['BaekjoonHub_token', 'BaekjoonHub_hook', null]) {
+    const server = new FakeGithub();
+    const { sandbox, store } = loadPlatform(server, 'baekjoon');
+    await settle();
+    if (missing) store.delete(missing);
+    const before = server.requests.length;
+    const seen = [];
+    const upload = sandbox.uploadOrThrow(solved('baekjoon', 'print(1)\n'), (branches, directory, committed) => seen.push(committed));
+    if (missing === null) {
+      await upload;
+      assert.deepEqual(seen, [true]);
+      continue;
+    }
+    await assert.rejects(upload, /연결되어 있지 않습니다/, missing);
+    assert.deepEqual([seen, server.requests.length], [[], before], missing);
+  }
+});
+
 test('GitHub 403: 요청 한도 초과와 토큰 문제를 서로 다른 안내로 알린다 (백준 업로드)', async () => {
   const shown = {};
   for (const [kind, headers] of [['limit', { 'x-ratelimit-remaining': '0' }], ['token', { 'x-ratelimit-remaining': '4990' }]]) {
