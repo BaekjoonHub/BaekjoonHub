@@ -1,5 +1,6 @@
 // SWEA 결과창의 확인·닫기는 폼을 다시 제출해 페이지를 옮기므로, 자동 업로드가 끝날 때까지 그 클릭을 미룬다(swexpertacademy.js).
 // 업로드 중 결과 버튼이 사라진 경우는 일부러 검증하지 않는다 (업로드 결과와 무관한 화면 동작).
+// #431: 풀이 화면에는 아이콘을 넣을 결과 페이지 DOM 이 없어, 업로드 결과를 문제 번호가 든 토스트로 알린다(swexpertacademy/util.js).
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -131,4 +132,53 @@ test('제자리 업로드가 실패해 결과 페이지로 이동할 때 보류�
   assert.match(s.context.window.location.href, /problemSolver\.do\?contestProbId=abc&nickName=my-user&extension=BaekjoonHub/);
   assert.equal(s.clicks(), 0);
   assert.equal(s.timers.size, 0);
+});
+
+/** swexpertacademy/util.js 의 업로드 표시. resultPage 면 결과 페이지처럼 아이콘을 넣을 버튼이 있다. 토스트는 [문구, 종류] 로 모은다 */
+function loadStatus({ resultPage }) {
+  const toasts = [];
+  const icon = { style: {}, addEventListener() {} }; // 결과 페이지에 넣은 #BaekjoonHub_progress_elem
+  let inserted = null;
+  const context = vm.createContext({
+    document: {
+      getElementById: (id) => (inserted && id === 'BaekjoonHub_progress_elem' ? icon : null),
+      createElement: () => ({}),
+      querySelector: () => (resultPage ? { prepend: (elem) => { inserted = elem; } } : null),
+    },
+    Toast: class { constructor(message) { toasts.push([message, 'success']); } static raiseToast(message) { toasts.push([message, 'danger']); } },
+    ToastType: {},
+    setTimeout: () => 0,
+    isNull: (value) => value === null || value === undefined,
+    uploadedTreeUrl: () => 'https://github.com/tester/repo/tree/main/SWEA',
+  });
+  for (const file of ['scripts/swexpertacademy/variables.js', 'scripts/swexpertacademy/util.js']) vm.runInContext(source(file), context);
+  return { context, toasts, icon, inserted: () => inserted };
+}
+
+test('풀이 화면은 아이콘 없이 올리고 결과를 문제 번호가 든 토스트로 알린다', () => {
+  const s = loadStatus({ resultPage: false });
+  s.context.markUploadFailedCSS();
+  assert.deepEqual(s.toasts, [], '업로드를 시작하기 전의 실패는 알리지 않는다');
+  s.context.startUpload('1959');
+  assert.equal(s.inserted(), null, '화면 구석에 배지를 띄우지 않는다');
+  s.context.markUploadedCSS({}, 'SWEA/D2/1959', true);
+  s.context.markUploadedCSS({}, 'SWEA/D2/1959', undefined);
+  s.context.markUploadFailedCSS();
+  assert.deepEqual(s.toasts, [
+    ['SWEA 1959번 풀이를 GitHub 에 올렸습니다.', 'success'],
+    ['SWEA 1959번: 같은 코드가 이미 GitHub 에 올라가 있습니다.', 'success'],
+    ['SWEA 1959번 풀이를 GitHub 에 올리지 못했습니다.', 'danger'],
+  ]);
+});
+
+test('결과 페이지는 지금처럼 버튼 옆 아이콘으로 표시하고 토스트를 띄우지 않는다', () => {
+  const s = loadStatus({ resultPage: true });
+  s.context.startUpload('1959');
+  assert.equal(s.inserted()?.id, 'BaekjoonHub_progress_anchor_element');
+  s.context.markUploadedCSS({}, 'SWEA/D2/1959', true);
+  assert.equal(s.icon.className, 'markuploaded');
+  assert.equal(s.icon.style.cursor, 'pointer');
+  s.context.markUploadFailedCSS();
+  assert.equal(s.icon.className, 'markuploadfailed');
+  assert.deepEqual(s.toasts, []);
 });
