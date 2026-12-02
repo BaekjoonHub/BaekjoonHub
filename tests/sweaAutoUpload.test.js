@@ -139,6 +139,8 @@ function loadStatus({ resultPage }) {
   const toasts = [];
   const icon = { style: {}, addEventListener() {} }; // 결과 페이지에 넣은 #BaekjoonHub_progress_elem
   let inserted = null;
+  const timers = new Map(); // 아직 지우지 않은 워치독
+  let nextTimer = 0;
   const context = vm.createContext({
     document: {
       getElementById: (id) => (inserted && id === 'BaekjoonHub_progress_elem' ? icon : null),
@@ -147,12 +149,13 @@ function loadStatus({ resultPage }) {
     },
     Toast: class { constructor(message) { toasts.push([message, 'success']); } static raiseToast(message) { toasts.push([message, 'danger']); } },
     ToastType: {},
-    setTimeout: () => 0,
+    setTimeout: (callback) => { nextTimer += 1; timers.set(nextTimer, callback); return nextTimer; },
+    clearTimeout: (id) => timers.delete(id),
     isNull: (value) => value === null || value === undefined,
     uploadedTreeUrl: () => 'https://github.com/tester/repo/tree/main/SWEA',
   });
   for (const file of ['scripts/swexpertacademy/variables.js', 'scripts/swexpertacademy/util.js']) vm.runInContext(source(file), context);
-  return { context, toasts, icon, inserted: () => inserted };
+  return { context, toasts, icon, inserted: () => inserted, fire: (id) => timers.get(id)?.() };
 }
 
 test('풀이 화면은 아이콘 없이 올리고 결과를 문제 번호가 든 토스트로 알린다', () => {
@@ -169,6 +172,17 @@ test('풀이 화면은 아이콘 없이 올리고 결과를 문제 번호가 든
     ['SWEA 1959번: 같은 코드가 이미 GitHub 에 올라가 있습니다.', 'success'],
     ['SWEA 1959번 풀이를 GitHub 에 올리지 못했습니다.', 'danger'],
   ]);
+});
+
+test('같은 풀이 화면에서 다시 Pass 하면 앞 업로드의 워치독이 새 업로드를 실패로 알리지 않는다', () => {
+  const s = loadStatus({ resultPage: false });
+  s.context.startUpload('1959'); // 워치독 1
+  s.context.markUploadedCSS({}, 'SWEA/D2/1959', true);
+  s.context.startUpload('1959'); // 워치독 2: 첫 업로드의 20초가 지나기 전에 다시 제출해 맞음
+  s.fire(1); // 두 번째 업로드가 진행 중일 때 첫 업로드의 20초가 지난다
+  assert.deepEqual(s.toasts, [['SWEA 1959번 풀이를 GitHub 에 올렸습니다.', 'success']]);
+  s.fire(2);
+  assert.deepEqual(s.toasts.at(-1), ['SWEA 1959번 풀이를 GitHub 에 올리지 못했습니다.', 'danger'], '두 번째 업로드 자신의 워치독은 그대로 실패를 알린다');
 });
 
 test('결과 페이지는 지금처럼 버튼 옆 아이콘으로 표시하고 토스트를 띄우지 않는다', () => {

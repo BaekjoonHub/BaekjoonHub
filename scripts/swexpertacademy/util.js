@@ -64,6 +64,8 @@ export function markUploadFailedCSS() {
  */
 function startUploadCountDown() {
   uploadState.uploading = true;
+  // 풀이 화면에서 다시 Pass 하면 앞 업로드의 워치독이 새 업로드를 실패로 알리지 않게 지운다
+  clearTimeout(uploadState.countdown);
   uploadState.countdown = setTimeout(() => {
     if (uploadState.uploading === true) {
       markUploadFailedCSS();
