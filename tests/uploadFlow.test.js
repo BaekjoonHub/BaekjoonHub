@@ -10,10 +10,12 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
+const { source, evaluate } = require('./helpers/source.js');
 
 const { FakeGithub, loadPlatform, solved, settle, HOOK, VERSION } = require('./helpers/versionHarness.js');
 
 const API = `https://api.github.com/repos/${HOOK}`;
+const { PROBLEM_CACHE_FORMAT } = evaluate(['scripts/baekjoon/storage.js'], ['PROBLEM_CACHE_FORMAT']);
 
 function jsonResponse(status, body, headers = {}) {
   return { status, ok: status >= 200 && status < 300, json: async () => body, headers: { get: (name) => headers[name.toLowerCase()] ?? null } };
@@ -179,6 +181,55 @@ function makeButton() {
   const classes = new Set(['bjh-manual-upload-btn', 'bjh-upload-icon']);
   return { classes, title: 'GitHub에 업로드', classList: { add: (c) => classes.add(c), remove: (...cs) => cs.forEach((c) => classes.delete(c)), contains: (c) => classes.has(c) } };
 }
+
+test('백준 수동 업로드: 2667번처럼 추가 영역이 없는 문제도 파싱한 코드와 README를 올린다', async () => {
+  const server = new FakeGithub();
+  const { sandbox } = loadPlatform(server, 'baekjoon');
+  await settle();
+  // 2667번 공개 페이지에는 추가 영역이 없고, 예제 입출력은 있다. 설명과 코드는 대체 값이다.
+  Object.assign(sandbox, {
+    getProblemFromStats: async () => ({
+      format: PROBLEM_CACHE_FORMAT, problemId: '2667', title: '단지번호붙이기',
+      problem_description: '설명', problem_input: '입력', problem_output: '출력',
+      sections: [], samples: [{ input: 'example input', output: 'example output' }],
+    }),
+    PROBLEM_CACHE_FORMAT,
+    getSubmitCodeFromStats: async () => '// source placeholder\n',
+    getSolvedACFromStats: async () => ({ titleKo: '단지번호붙이기', level: 6, tags: [] }),
+    buildDirectory: async (_platform, variables) => variables._defaultDir,
+  });
+  for (const file of ['scripts/baekjoon/variables.js', 'scripts/baekjoon/parsing.js']) {
+    vm.runInContext(source(file), sandbox, { filename: file });
+  }
+  const data = { problemId: '2667', submissionId: '1', result: '맞았습니다!!', language: 'Java 11', memory: '1000', runtime: '10', submissionTime: '2026년 12월 2일 10:00:00' };
+  const parsed = await sandbox.findData(data);
+  assert.ok(parsed, '문제 정보와 코드를 읽으면 업로드 데이터를 만든다');
+  assert.deepEqual(Object.keys(parsed).filter((key) => !sandbox.isNotEmpty(parsed[key])), ['sections']);
+  const button = makeButton();
+  sandbox.__item = { data, button };
+  await vm.runInContext('manualUploadQueue.push(__item); processManualUploadQueue();', sandbox);
+  assert.equal(button.title, '업로드 완료');
+  const files = server.filesAtHead();
+  assert.equal(files[`${parsed.directory}/${parsed.fileName}`], parsed.code);
+  assert.equal(files[`${parsed.directory}/README.md`], parsed.readme);
+});
+
+test('백준 수동 업로드: 선택 정보가 비어 있어도 올리지만, 코드나 README나 저장 경로가 없으면 올리지 않는다', async () => {
+  const server = new FakeGithub();
+  const { sandbox } = loadPlatform(server, 'baekjoon');
+  await settle();
+  for (const missing of [null, 'code', 'readme', 'directory', 'data']) {
+    const data = solved('baekjoon', '// source placeholder\n', { sections: [], samples: [], submissionTime: null });
+    if (missing && missing !== 'data') data[missing] = '';
+    sandbox.findData = async () => missing === 'data' ? null : data;
+    const button = makeButton();
+    const before = server.requests.length;
+    sandbox.__item = { data: {}, button };
+    await vm.runInContext('manualUploadQueue.push(__item); processManualUploadQueue();', sandbox);
+    assert.equal(button.title, missing ? '데이터 파싱 실패' : '업로드 완료', String(missing));
+    if (missing) assert.equal(server.requests.length, before, String(missing));
+  }
+});
 
 test('백준 수동 업로드: 대기 중인 버튼을 다시 눌러도 같은 제출을 한 번만 올리고, 건너뛰면 버튼을 원래대로 돌린다', async () => {
   const server = new FakeGithub();

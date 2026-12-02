@@ -147,7 +147,7 @@ async function processManualUploadQueue() {
     show('BaekjoonHub_progress', '업로드 중...');
     try {
       const bojData = await findData(data);
-      if (isNotEmpty(bojData)) {
+      if (!isNull(bojData) && isNotEmpty(bojData.code) && isNotEmpty(bojData.readme) && isNotEmpty(bojData.directory)) {
         await uploadOneSolveProblemOnGit(bojData, markUploadedCSS);
         show('bjh-upload-success', '업로드 완료');
       } else {
