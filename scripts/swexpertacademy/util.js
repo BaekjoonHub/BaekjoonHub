@@ -1,11 +1,15 @@
 import { isNull, uploadedTreeUrl } from '../util.js';
+import { Toast, ToastType } from '../toast.js';
 import { uploadAllIcon, confirmUploadAll } from '../uploadAll.js';
 import { uploadState } from './variables.js';
 
 /**
- * 로딩 버튼 추가
+ * 결과 페이지(problemSolver.do)의 버튼 옆에 로딩 아이콘을 넣고 20초 워치독을 켭니다.
+ * 풀이 화면(solvingProblem.do)에는 넣을 곳이 없어 아이콘 없이 올리고, 끝나면 문제 번호를 넣은 토스트로 알린다(#431).
+ * @param {string} problemId - 토스트에 쓸 문제 번호
  */
-export function startUpload() {
+export function startUpload(problemId) {
+  uploadState.problemId = problemId;
   // getElementById는 미존재 시 null을 반환하므로 isNull로 체크해야 한다.
   let elem = document.getElementById('BaekjoonHub_progress_anchor_element');
   if (isNull(elem)) {
@@ -17,68 +21,41 @@ export function startUpload() {
     || document.querySelector('div.box-list div.right_answer span.btn_right')
     || document.querySelector('div.right_answer span.btn_right')
     || document.querySelector('div.box-list-inner');
-  if (!isNull(target)) {
-    target.prepend(elem);
-  } else {
-    /* 결과 페이지 DOM이 없는 화면(제자리 업로드: solvingProblem.do 등)에서는
-       우하단 고정 배지로 진행 상태를 표시한다. */
-    elem.classList.add('BJH_fixed_badge');
-    document.body.appendChild(elem);
-  }
+  if (!isNull(target)) target.prepend(elem);
   startUploadCountDown();
 }
 /**
- * 업로드 완료 아이콘 표시 및 링크 생성
+ * 업로드 완료를 알립니다. 결과 페이지에서는 완료 아이콘을 표시하고, 아이콘을 누르면 업로드된 GitHub 폴더로 이동한다.
+ * 아이콘이 없는 풀이 화면에서는 토스트로 알린다.
  * @param {object} branches - 브랜치 정보 ('userName/repositoryName': 'branchName')
  * @param {string} directory - 디렉토리 정보 ('백준/Gold/1. 문제이름')
- * 1. 업로드 완료 아이콘을 표시합니다.
- * 2. 아이콘 클릭 시 업로드된 GitHub 링크로 이동하는 이벤트 리스너를 등록합니다.
+ * @param {boolean} [committed] - 새로 커밋했는가. 같은 코드라 건너뛰었거나 바뀐 파일이 없으면 참이 아니다
  */
-export function markUploadedCSS(branches, directory) {
+export function markUploadedCSS(branches, directory, committed) {
   uploadState.uploading = false;
   const elem = document.getElementById('BaekjoonHub_progress_elem');
-  if (isNull(elem)) return;
+  if (isNull(elem)) {
+    const id = uploadState.problemId;
+    new Toast(committed ? `SWEA ${id}번 풀이를 GitHub 에 올렸습니다.` : `SWEA ${id}번: 같은 코드가 이미 GitHub 에 올라가 있습니다.`, ToastType.Succes, 5000);
+    return;
+  }
   elem.className = 'markuploaded';
   const uploadedUrl = uploadedTreeUrl(branches, directory);
-  /* 고정 배지(제자리 업로드)에서는 내부 글리프(~13x24px)가 아니라 48px 원 전체가
-     클릭 타깃이 되도록 anchor 에 리스너를 건다. 새 탭으로 열어 현재 화면을 유지한다. */
-  const anchor = document.getElementById('BaekjoonHub_progress_anchor_element');
-  const isFixedBadge = !isNull(anchor) && anchor.classList.contains('BJH_fixed_badge');
-  const clickTarget = isFixedBadge ? anchor : elem;
-  clickTarget.addEventListener("click", function() {
-    if (isFixedBadge) window.open(uploadedUrl, '_blank');
-    else window.location.href = uploadedUrl;
+  elem.addEventListener("click", function() {
+    window.location.href = uploadedUrl;
   });
-  clickTarget.style.cursor = "pointer";
-  scheduleFixedBadgeRemoval();
+  elem.style.cursor = "pointer";
 }
 
 /**
- * 업로드 실패 아이콘 표시
+ * 업로드 실패를 알립니다. 결과 페이지에서는 실패 아이콘을, 아이콘이 없는 풀이 화면에서는 토스트를 띄운다.
  */
 export function markUploadFailedCSS() {
   uploadState.uploading = false;
   const elem = document.getElementById('BaekjoonHub_progress_elem');
-  if (isNull(elem)) return;
-  elem.className = 'markuploadfailed';
-  scheduleFixedBadgeRemoval();
-}
-
-/**
- * 제자리 업로드의 우하단 고정 배지가 화면을 계속 가리지 않도록,
- * 최종 상태(✓/✗) 표시 후 일정 시간이 지나면 제거합니다.
- * (결과 페이지의 인라인 아이콘에는 영향 없음. 새 제출로 업로드가 다시
- * 진행 중인 경우에는 제거하지 않는다.)
- */
-function scheduleFixedBadgeRemoval(delayMs = 20000) {
-  const anchor = document.getElementById('BaekjoonHub_progress_anchor_element');
-  if (isNull(anchor) || !anchor.classList.contains('BJH_fixed_badge')) return;
-  setTimeout(() => {
-    const cur = document.getElementById('BaekjoonHub_progress_anchor_element');
-    if (!isNull(cur) && cur.classList.contains('BJH_fixed_badge') && uploadState.uploading !== true) {
-      cur.remove();
-    }
-  }, delayMs);
+  if (!isNull(elem)) elem.className = 'markuploadfailed';
+  // startUpload 전의 실패(결과 페이지의 파싱 오류)는 지금처럼 알리지 않는다
+  else if (!isNull(uploadState.problemId)) Toast.raiseToast(`SWEA ${uploadState.problemId}번 풀이를 GitHub 에 올리지 못했습니다.`);
 }
 
 /**
@@ -87,6 +64,8 @@ function scheduleFixedBadgeRemoval(delayMs = 20000) {
  */
 function startUploadCountDown() {
   uploadState.uploading = true;
+  // 풀이 화면에서 다시 Pass 하면 앞 업로드의 워치독이 새 업로드를 실패로 알리지 않게 지운다
+  clearTimeout(uploadState.countdown);
   uploadState.countdown = setTimeout(() => {
     if (uploadState.uploading === true) {
       markUploadFailedCSS();

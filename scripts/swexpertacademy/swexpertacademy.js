@@ -146,7 +146,7 @@ async function uploadSolvedResult() {
 /**
  * 결과 페이지(problemSolver.do)로 이동하지 않고, 해당 페이지 HTML을 fetch하여
  * 현재 화면에서 파싱·업로드까지 처리합니다. (전체 업로드 경로와 동일한 fetch 방식)
- * - 성공/업로드 단계 실패: true 반환 (진행 상태는 우하단 고정 배지로 표시.
+ * - 성공/업로드 단계 실패: true 반환 (결과는 토스트로 알린다: markUploadedCSS, markUploadFailedCSS.
  *   업로드 단계 오류는 페이지를 이동해도 동일하게 실패하므로 폴백하지 않는다)
  * - 데이터 확보(fetch/파싱) 실패: false 반환 → 호출부가 기존 내비게이션 방식으로 폴백
  * @param {string} solverUrl - 결과 페이지 URL (extension=BaekjoonHub 파라미터 포함)
@@ -276,7 +276,7 @@ async function beginUpload(bojData) {
   /* 파싱 결과가 유효할 때만 로딩 UI를 띄우고 업로드를 진행한다.
      파싱 실패 시 로딩 UI 없이 조용히 종료한다 (프로그래머스와 동일한 동작). */
   if (isNotEmpty(bojData)) {
-    startUpload();
+    startUpload(bojData.problemId);
     const stats = await getStats();
     const hook = await getHook();
     const token = await getToken();
