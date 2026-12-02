@@ -11,10 +11,10 @@ import { findAllSolvedProblemsSWEA, fetchSWEASubmissionCode } from './parsing.js
 /**
  * 맞은 풀이 하나를 GitHub 에 올립니다. (uploadWithSavedAuth: scripts/upload.js)
  * @param {object} bojData - 파싱 결과 { code, readme, directory, fileName, message }
- * @param {function} cb - 업로드 뒤 완료 표시 콜백 (branches, directory)
+ * @param {function} cb - 업로드 뒤 완료 표시 콜백 (branches, directory, 커밋했는가)
  */
 export async function uploadOneSolveProblemOnGit(bojData, cb) {
-  // 토큰 만료는 확정된 실패이므로 20초 워치독을 기다리지 않고 즉시 실패 아이콘을 표시한다.
+  // 토큰 만료는 확정된 실패이므로 20초 워치독을 기다리지 않고 즉시 실패를 표시한다.
   return uploadWithSavedAuth(uploadSWEA, bojData, cb, () => markUploadFailedCSS());
 }
 
@@ -39,22 +39,23 @@ async function uploadSWEA(token, hook, { code, readme, directory, fileName, mess
   let default_branch = isNull(cachedBranch) ? await git.getDefaultBranchOnRepo() : cachedBranch;
   /* 풀이별 파일 보관 옵션이 켜져 있으면 풀이 파일의 경로(이름_002.py …)를 커밋의 부모에서 정한다(utils/solutionVersions.js) */
   const commit = await prepareSolutionItems(git, directory, fileName, code, tree_items, problemId);
+  let commitSHA;
   try {
-    await git.commitTreeItems(default_branch, commit.items, message);
+    ({ commitSHA } = await git.commitTreeItems(default_branch, commit.items, message));
   } catch (e) {
     if (isNull(cachedBranch) || !(e instanceof GitHubApiError && e.status === 404)) throw e;
     const liveBranch = await git.getDefaultBranchOnRepo();
     if (liveBranch === default_branch) throw e;
     default_branch = liveBranch;
-    await git.commitTreeItems(default_branch, commit.items, message);
+    ({ commitSHA } = await git.commitTreeItems(default_branch, commit.items, message));
   }
 
   /* stats의 값을 갱신합니다. 업로드한 두 파일의 blob sha를 로컬에서 계산해 기록하므로(recordTreeItemsInStats)
      같은 문제 재제출 시 원격 조회 없이 즉시 스킵된다. 저장 직전에 다시 읽어 다른 탭의 기록을 덮지 않는다. */
   const stats = await recordUploadInStats(hook, default_branch, commit.committed);
-  // 콜백 함수 실행
+  // 콜백 함수 실행 (세 번째 인자는 upload 와 같이 커밋했는가: 풀이 화면의 토스트 문구를 정한다)
   if (typeof cb === 'function') {
-    cb(stats.branches, directory);
+    cb(stats.branches, directory, commitSHA !== null);
   }
 
   /* default branch가 '기존의 다른 브랜치'로 전환된 경우에는 캐시된 브랜치의 getReference가

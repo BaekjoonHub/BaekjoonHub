@@ -100,15 +100,18 @@ test('토큰 오류(401)는 브랜치를 다시 찾지 않고 바로 실패로 �
   assert.deepEqual(store.get('stats').submission, {}, '캐시에 아무것도 기록하지 않는다');
 });
 
-test('완료 콜백의 세 번째 인자는 새로 커밋했을 때만 true 다 (정올·DOJ 가 "올렸습니다" 안내를 이 값으로 정한다)', async () => {
-  const { sandbox } = loadPlatform(new FakeGithub(), 'baekjoon'); // 정올·DOJ 와 같은 upload.js 의 upload 를 쓴다
-  await settle();
-  const seen = [];
-  for (let i = 0; i < 2; i += 1) await sandbox.uploadUnlessSame(solved('baekjoon', 'print(1)\n'), (branches, directory, committed) => seen.push(committed), sandbox.uploadOneSolveProblemOnGit);
-  assert.deepEqual(seen, [true, undefined], '같은 코드를 다시 올리면 커밋 없이 완료 표시만 한다');
-  // 같은 코드 검사를 거치지 않는 경로(수동 업로드, 두 탭의 동시 업로드)에서 바뀐 파일이 없어 커밋하지 않았을 때
-  await sandbox.uploadOneSolveProblemOnGit(solved('baekjoon', 'print(1)\n'), (branches, directory, committed) => seen.push(committed));
-  assert.equal(seen[2], false, '커밋하지 않았으면 올렸다고 알리지 않는다');
+test('완료 콜백의 세 번째 인자는 새로 커밋했을 때만 true 다 (정올·DOJ 와 SWEA 풀이 화면이 "올렸습니다" 안내를 이 값으로 정한다)', async () => {
+  // 백준은 정올·DOJ 와 같은 upload.js 의 upload 를, SWEA 는 자체 uploadSWEA 를 쓴다
+  for (const platform of ['baekjoon', 'swexpertacademy']) {
+    const { sandbox } = loadPlatform(new FakeGithub(), platform);
+    await settle();
+    const seen = [];
+    for (let i = 0; i < 2; i += 1) await sandbox.uploadUnlessSame(solved(platform, 'print(1)\n'), (branches, directory, committed) => seen.push(committed), sandbox.uploadOneSolveProblemOnGit);
+    assert.deepEqual(seen, [true, undefined], `${platform}: 같은 코드를 다시 올리면 커밋 없이 완료 표시만 한다`);
+    // 같은 코드 검사를 거치지 않는 경로(수동 업로드, 두 탭의 동시 업로드)에서 바뀐 파일이 없어 커밋하지 않았을 때
+    await sandbox.uploadOneSolveProblemOnGit(solved(platform, 'print(1)\n'), (branches, directory, committed) => seen.push(committed));
+    assert.equal(seen[2], false, `${platform}: 커밋하지 않았으면 올렸다고 알리지 않는다`);
+  }
 });
 
 test('uploadOrThrow(정올·DOJ·LeetCode·Codeforces 가 넘기는 업로드 함수): 토큰이나 저장소가 없으면 요청 없이 던지고, 있으면 커밋한다', async () => {
