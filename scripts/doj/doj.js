@@ -1,8 +1,6 @@
-import { isNull, log, isNotEmpty, uploadFailureReason } from '../util.js';
-import { Toast, ToastType } from '../toast.js';
-import { getToken, getHook } from '../storage.js';
-import { uploadUnlessSame, uploadOrThrow } from '../upload.js';
-import { checkEnable } from '../enable.js';
+import { isNull, log, isNotEmpty } from '../util.js';
+import { uploadAndToast, reportUploadFailure } from '../upload.js';
+import { checkReady } from '../enable.js';
 import { DOJ_JUDGING } from './variables.js';
 import { pickUploads, isFresh, findDojCode, makeData } from './parsing.js';
 
@@ -62,11 +60,7 @@ function schedule() {
 async function checkSubmissions(retry) {
   try {
     clearTimeout(retryTimer);
-    if (!(await checkEnable())) return;
-    if (isNull(await getToken()) || isNull(await getHook())) {
-      log('GitHub 저장소가 연결되어 있지 않아 올리지 않습니다');
-      return;
-    }
+    if (!(await checkReady())) return;
     const locale = /^\/([a-z]{2}(?:-[A-Z]{2})?)(?:\/|$)/.exec(location.pathname)?.[1] ?? 'ko';
     const response = await fetch(`/api/my-submissions?locale=${locale}&limit=8`, { cache: 'no-store' });
     if (!response.ok) throw new Error(`내 제출 목록을 받지 못했습니다 (${response.status})`);
@@ -114,12 +108,8 @@ async function uploadSubmission(submission, locale) {
 
     const bojData = await makeData(submission, problem, code);
     log('bojData', bojData);
-    await uploadUnlessSame(bojData, (branches, directory, committed) => {
-      if (committed) new Toast(`DOJ ${bojData.problemId}번 풀이를 GitHub 에 올렸습니다.`, ToastType.Succes, 5000);
-    }, uploadOrThrow);
+    await uploadAndToast(`DOJ ${bojData.problemId}번`, bojData);
   } catch (error) {
-    console.error('[BaekjoonHub] DOJ 업로드 중 오류가 발생했습니다.', error);
-    const reason = uploadFailureReason(error);
-    Toast.raiseToast(`DOJ 풀이를 GitHub 에 올리지 못했습니다: ${reason}`);
+    reportUploadFailure('DOJ', error);
   }
 }

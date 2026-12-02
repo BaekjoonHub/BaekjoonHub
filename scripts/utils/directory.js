@@ -1,9 +1,9 @@
 import { normalizeLanguageName } from './pathNormalize.js';
 import { getOrgOption, getObjectFromLocalStorage } from '../storage.js';
 
-/* 풀이를 올릴 폴더 경로. 플랫폼의 parsing.js 가 buildDirectory 로 만든다. */
+/* 풀이를 올릴 폴더 경로. 플랫폼의 parsing.js 가 solutionDirectory(utils/solutionPath.js)를 거쳐 buildDirectory 로 만든다. */
 
-// 경로 템플릿을 저장하는 플랫폼(welcome.js 의 TEMPLATE_PLATFORMS 와 같은 키)과, 각 parsing.js 가 `${platform}` 으로 넘기는 폴더 이름
+// 경로 템플릿을 저장하는 플랫폼(welcome.js 의 TEMPLATE_PLATFORMS 와 같은 키)과, solutionDirectory 가 `${platform}` 으로 넘기는 폴더 이름
 export const PLATFORM_FOLDERS = { baekjoon: '백준', programmers: '프로그래머스', swea: 'SWEA', jungol: '정올', doj: 'DOJ', leetcode: 'LeetCode', codeforces: 'Codeforces' };
 
 /** 사용자가 정한 이 플랫폼의 경로 템플릿 (welcome.html 의 업로드 설정). 없으면 undefined */

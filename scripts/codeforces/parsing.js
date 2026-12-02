@@ -1,5 +1,5 @@
-import { isNull, toPathSegment, getDateString } from '../util.js';
-import { buildDirectory } from '../utils/directory.js';
+import { isNull, getDateString } from '../util.js';
+import { buildSolution } from '../utils/solutionPath.js';
 import { CODEFORCES_FRESH_MS, codeforcesLanguage } from './variables.js';
 
 /*
@@ -65,29 +65,25 @@ export function pickUploads(submissions, now) {
 export async function makeData(submission, code) {
   const { contestId, index, name: title, rating, tags } = submission.problem;
   const problemId = `${contestId}${index}`;
-  const safeTitle = toPathSegment(title);
   const [language, extension] = codeforcesLanguage(submission.programmingLanguage);
   /* 대회 직후의 문제는 난이도가 없다가 며칠 뒤에 붙는다. 그때 다시 올리면 폴더를 옮긴다 (pathNormalize.js removeCodeforcesRank) */
   const level = Number.isInteger(rating) ? `${rating}` : 'Unrated';
   const time = submission.timeConsumedMillis ?? 0;
   const memory = Math.round((submission.memoryConsumedBytes ?? 0) / 1024);
-  const directory = await buildDirectory('codeforces', {
-    platform: 'Codeforces',
-    level,
+  return buildSolution('codeforces', {
     id: problemId,
-    title: safeTitle,
+    title,
+    code,
+    extension,
+    level,
     language,
-    _defaultDir: `Codeforces/${level}/${problemId}. ${safeTitle}`,
+    link: `https://codeforces.com/contest/${contestId}/problem/${index}`,
+    performance: `Time: ${time} ms, Memory: ${memory} KB`,
+    // prettier-ignore
+    body:
+      `### 성능 요약\n\n메모리: ${memory} KB, 시간: ${time} ms, 언어: ${language}\n\n`
+      + (tags?.length > 0 ? `### 분류\n\n${tags.join(', ')}\n\n` : '')
+      + `### 제출 일자\n\n${getDateString(new Date(submission.creationTimeSeconds * 1000))}\n\n`,
+    source: 'Codeforces, https://codeforces.com/',
   });
-  const message = `[${level}] Title: ${title}, Time: ${time} ms, Memory: ${memory} KB -BaekjoonHub`;
-  const fileName = `${safeTitle}.${extension}`;
-  // prettier-ignore
-  const readme =
-    `# [${level}] ${title} - ${problemId} \n\n`
-    + `[문제 링크](https://codeforces.com/contest/${contestId}/problem/${index}) \n\n`
-    + `### 성능 요약\n\n메모리: ${memory} KB, 시간: ${time} ms, 언어: ${language}\n\n`
-    + (tags?.length > 0 ? `### 분류\n\n${tags.join(', ')}\n\n` : '')
-    + `### 제출 일자\n\n${getDateString(new Date(submission.creationTimeSeconds * 1000))}\n\n`
-    + `> 출처: Codeforces, https://codeforces.com/`;
-  return { problemId, directory, message, fileName, readme, code };
 }

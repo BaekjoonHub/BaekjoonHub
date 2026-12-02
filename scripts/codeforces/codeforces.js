@@ -1,8 +1,6 @@
-import { isNull, log, isNotEmpty, uploadFailureReason } from '../util.js';
-import { Toast, ToastType } from '../toast.js';
-import { getToken, getHook } from '../storage.js';
-import { uploadUnlessSame, uploadOrThrow } from '../upload.js';
-import { checkEnable } from '../enable.js';
+import { log, isNotEmpty } from '../util.js';
+import { uploadAndToast, reportUploadFailure } from '../upload.js';
+import { checkReady } from '../enable.js';
 import { pickUploads, isFresh, isJudging, isPractice, makeData } from './parsing.js';
 
 /*
@@ -36,11 +34,7 @@ function startLoader() {
  */
 async function checkSubmissions(handle, retry) {
   try {
-    if (!(await checkEnable())) return;
-    if (isNull(await getToken()) || isNull(await getHook())) {
-      log('GitHub 저장소가 연결되어 있지 않아 올리지 않습니다');
-      return;
-    }
+    if (!(await checkReady())) return;
     /* shortcut: 최근 50개만 본다. 올릴 수 있는 시간(CODEFORCES_FRESH_MS, 1시간) 안의 제출을 덮을 만큼이다. 한 시간에 50개를 넘게 내는 사람이 보이면 페이지를 넘겨 받는다 */
     const response = await fetch(`/api/user.status?handle=${encodeURIComponent(handle)}&from=1&count=50`, { cache: 'no-store' });
     /* 실패하면 HTTP 상태와 함께 { status: 'FAILED', comment } 를 준다 */
@@ -75,11 +69,8 @@ async function uploadSubmission(submission) {
 
     const bojData = await makeData(submission, code);
     log('bojData', bojData);
-    await uploadUnlessSame(bojData, (branches, directory, committed) => {
-      if (committed) new Toast(`Codeforces ${bojData.problemId} 풀이를 GitHub 에 올렸습니다.`, ToastType.Succes, 5000);
-    }, uploadOrThrow);
+    await uploadAndToast(`Codeforces ${bojData.problemId}`, bojData);
   } catch (error) {
-    console.error('[BaekjoonHub] Codeforces 업로드 중 오류가 발생했습니다.', error);
-    Toast.raiseToast(`Codeforces 풀이를 GitHub 에 올리지 못했습니다: ${uploadFailureReason(error)}`);
+    reportUploadFailure('Codeforces', error);
   }
 }

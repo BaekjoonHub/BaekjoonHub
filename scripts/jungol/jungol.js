@@ -1,7 +1,6 @@
-import { isNull, isNotEmpty, log, uploadFailureReason, encodePath } from '../util.js';
-import { Toast, ToastType } from '../toast.js';
+import { isNull, isNotEmpty, log, encodePath } from '../util.js';
 import { getHook } from '../storage.js';
-import { uploadUnlessSame, uploadOrThrow } from '../upload.js';
+import { uploadAndToast, reportUploadFailure } from '../upload.js';
 import { checkEnable } from '../enable.js';
 import { findLoaded, makeData, fetchLoaded } from './parsing.js';
 
@@ -80,16 +79,13 @@ async function handleResult(dialog, problemId) {
     if (!isNotEmpty(bojData)) throw new Error('제출한 코드를 읽지 못했습니다');
     log('bojData', bojData);
     const hook = await getHook();
-    await uploadUnlessSame(bojData, (branches, directory, committed) => {
+    await uploadAndToast(`정올 ${bojData.problemId}번`, bojData, (branches, directory, committed) => {
       const url = `https://github.com/${hook}/tree/${branches[hook]}/${encodePath(directory)}`;
       showStatus(dialog, 'done', committed ? 'BaekjoonHub: GitHub 에 올렸습니다.' : 'BaekjoonHub: 같은 코드가 이미 GitHub 에 올라가 있습니다.', url);
-      if (committed) new Toast(`정올 ${bojData.problemId}번 풀이를 GitHub 에 올렸습니다.`, ToastType.Succes, 5000);
-    }, uploadOrThrow);
+    });
   } catch (error) {
-    console.error('[BaekjoonHub] 정올 업로드 중 오류가 발생했습니다.', error);
-    const reason = uploadFailureReason(error);
+    const reason = reportUploadFailure('정올', error);
     showStatus(dialog, 'failed', `BaekjoonHub: GitHub 에 올리지 못했습니다. (${reason})`);
-    Toast.raiseToast(`정올 풀이를 GitHub 에 올리지 못했습니다: ${reason}`);
   }
 }
 

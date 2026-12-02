@@ -5,7 +5,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const { source } = require('./helpers/source.js');
+const { source, directoryStubs } = require('./helpers/source.js');
+const { uploadStubs } = require('./helpers/uploadStubs.js');
 
 const ACCEPTED = {
   runtimeDisplay: '3 ms',
@@ -27,12 +28,14 @@ const settle = async () => {
   for (let i = 0; i < 20; i += 1) await new Promise((resolve) => setImmediate(resolve));
 };
 
-/** details: 제출 상세를 받을 때마다 차례로 돌려줄 submissionDetails 목록 */
-function loadLeetcode(details, { hook = 'owner/repo' } = {}) {
+/**
+ * details: 제출 상세를 받을 때마다 차례로 돌려줄 submissionDetails 목록
+ * upload: 업로드의 결과 (helpers/uploadStubs.js)
+ */
+function loadLeetcode(details, { hook = 'owner/repo', upload } = {}) {
   const fetched = [];
-  const uploaded = [];
   const errors = [];
-  const toasts = [];
+  const { uploaded, toasts, stubs } = uploadStubs(upload);
   let onMutation;
   const context = vm.createContext({
     console: { log() {}, warn() {}, error: (...args) => errors.push(args) },
@@ -53,22 +56,15 @@ function loadLeetcode(details, { hook = 'owner/repo' } = {}) {
       if (next === RATE_LIMITED) return { ok: false, status: 429, json: async () => ({}) };
       return { ok: true, status: 200, json: async () => ({ data: { submissionDetails: next } }) };
     },
-    checkEnable: async () => true,
+    getObjectFromLocalStorage: async () => true, // 팝업의 스위치가 켜져 있다 (enable.js)
     getToken: async () => 'token',
     getHook: async () => hook,
-    buildDirectory: async (platform, variables) => variables._defaultDir,
-    uploadUnlessSame: async (bojData) => uploaded.push(bojData),
-    uploadOrThrow: async () => {},
-    Toast: class {
-      static raiseToast(message) {
-        toasts.push(message);
-      }
-    },
-    ToastType: {},
+    ...directoryStubs,
   });
-  for (const file of ['scripts/util.js', 'scripts/leetcode/variables.js', 'scripts/leetcode/parsing.js', 'scripts/leetcode/leetcode.js']) {
+  for (const file of ['scripts/util.js', 'scripts/utils/solutionPath.js', 'scripts/enable.js', 'scripts/upload.js', 'scripts/leetcode/variables.js', 'scripts/leetcode/parsing.js', 'scripts/leetcode/leetcode.js']) {
     vm.runInContext(source(file), context, { filename: file });
   }
+  Object.assign(context, stubs); // upload.js 가 선언한 뒤에 바꾼다
   /** 사이트가 새로 고침 없이 주소를 바꾼 것처럼 한다 */
   const navigate = async (pathname) => {
     context.location.pathname = pathname;
@@ -148,4 +144,23 @@ test('예전 제출의 상세 화면을 열면 올리지 않고, 저장소가 �
   const unlinked = loadLeetcode([ACCEPTED], { hook: null });
   await unlinked.navigate('/problems/two-sum/submissions/125/');
   assert.deepEqual(unlinked.fetched, []);
+});
+
+test('올린 결과를 토스트로 알린다: 새로 커밋했을 때만 성공 토스트, 실패하면 이유를 담은 토스트와 콘솔 기록', async () => {
+  const committed = loadLeetcode([ACCEPTED]);
+  await committed.navigate('/problems/two-sum/submissions/130/');
+  assert.deepEqual(committed.toasts, [['LeetCode 1번 풀이를 GitHub 에 올렸습니다.', 'Succes', 5000]]);
+  assert.deepEqual(committed.errors, []);
+
+  const same = loadLeetcode([ACCEPTED], { upload: 'same' });
+  await same.navigate('/problems/two-sum/submissions/131/');
+  assert.equal(same.uploaded.length, 1);
+  assert.deepEqual(same.toasts, []);
+
+  // 토큰 만료는 오류의 글자가 아니라 고치는 방법으로 알린다 (uploadFailureReason)
+  const expired = Object.assign(new Error('Bad credentials'), { name: 'TokenExpiredError' });
+  const failed = loadLeetcode([ACCEPTED], { upload: expired });
+  await failed.navigate('/problems/two-sum/submissions/132/');
+  assert.deepEqual(failed.toasts, ['LeetCode 풀이를 GitHub 에 올리지 못했습니다: GitHub 토큰이 만료되었습니다. BaekjoonHub 설정에서 다시 로그인해 주세요.']);
+  assert.deepEqual(failed.errors, [['[BaekjoonHub] LeetCode 업로드 중 오류가 발생했습니다.', expired]]);
 });

@@ -1,6 +1,6 @@
-import { toPathSegment, getDateString, isEmpty, isNull } from '../util.js';
+import { getDateString, isEmpty, isNull } from '../util.js';
 import { extensionFromFileLabel } from '../utils/languageExtension.js';
-import { buildDirectory } from '../utils/directory.js';
+import { buildSolution } from '../utils/solutionPath.js';
 
 /*
   문제가 맞았다면 문제 관련 데이터를 파싱하는 함수의 모음입니다.
@@ -86,28 +86,25 @@ function parsePassedPerformance(texts) {
    그때 README 에는 성능 요약·채점결과·제출 일자 절이 없다(커밋 메시지는 전체 업로드가 쓰지 않는다). */
 async function makeData(origin) {
   const { problemId, level, result_message, division, language_extension, title, runtime, memory, code, language, link, submissionTime } = origin;
-  const directory = await buildDirectory('programmers', {
-    platform: '프로그래머스',
-    level,
+  const levelWithLv = `${level}`.includes('lv') ? level : `level ${level}`;
+  return buildSolution('programmers', {
     id: problemId,
-    title: toPathSegment(title),
+    title,
+    code,
+    extension: language_extension,
+    level,
+    label: levelWithLv,
     language,
-    _defaultDir: `프로그래머스/${level}/${problemId}. ${toPathSegment(title)}`,
+    link,
+    performance: isNull(runtime) ? undefined : `Time: ${runtime}, Memory: ${memory}`,
+    // prettier-ignore
+    body:
+      (isNull(runtime) ? '' : `### 성능 요약\n\n메모리: ${memory}, 시간: ${runtime}, 언어: ${language}\n\n`)
+      + `### 구분\n\n${division}\n\n`
+      + (isEmpty(result_message) ? '' : `### 채점결과\n\n${result_message}\n\n`)
+      + (isEmpty(submissionTime) ? '' : `### 제출 일자\n\n${submissionTime}\n\n`),
+    source: '프로그래머스 코딩 테스트 연습, https://school.programmers.co.kr/learn/challenges',
   });
-  const levelWithLv = `${level}`.includes('lv') ? level : `lv${level}`.replace('lv', 'level ');
-  const message = `[${levelWithLv}] Title: ${title}${isNull(runtime) ? '' : `, Time: ${runtime}, Memory: ${memory}`} -BaekjoonHub`;
-  const fileName = `${toPathSegment(title)}.${language_extension}`;
-  // prettier-ignore
-  const readme =
-    `# [${levelWithLv}] ${title} - ${problemId} \n\n`
-    + `[문제 링크](${link}) \n\n`
-    + (isNull(runtime) ? '' : `### 성능 요약\n\n메모리: ${memory}, 시간: ${runtime}, 언어: ${language}\n\n`)
-    + `### 구분\n\n`
-    + `${division}\n\n`
-    + (isEmpty(result_message) ? '' : `### 채점결과\n\n${result_message}\n\n`)
-    + (isEmpty(submissionTime) ? '' : `### 제출 일자\n\n${submissionTime}\n\n`)
-    + `> 출처: 프로그래머스 코딩 테스트 연습, https://school.programmers.co.kr/learn/challenges`;
-  return { problemId, directory, message, fileName, readme, code };
 }
 
 /**

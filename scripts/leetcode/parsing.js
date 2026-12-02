@@ -1,5 +1,5 @@
-import { isNull, toPathSegment, getDateString } from '../util.js';
-import { buildDirectory } from '../utils/directory.js';
+import { isNull, getDateString } from '../util.js';
+import { buildSolution } from '../utils/solutionPath.js';
 import { LEETCODE_ACCEPTED, LEETCODE_JUDGING, LEETCODE_FRESH_MS, leetcodeLanguage } from './variables.js';
 
 /*
@@ -35,28 +35,24 @@ export async function makeData(details) {
   const { question } = details;
   const problemId = `${question.questionFrontendId}`;
   const { title, difficulty: level } = question;
-  const safeTitle = toPathSegment(title);
   const [language, extension] = leetcodeLanguage(details.lang);
-  const directory = await buildDirectory('leetcode', {
-    platform: 'LeetCode',
-    level,
-    id: problemId,
-    title: safeTitle,
-    language,
-    _defaultDir: `LeetCode/${level}/${problemId}. ${safeTitle}`,
-  });
   /* 같은 언어의 다른 제출 가운데 몇 % 보다 나은가 (LeetCode 화면의 'Beats') */
   const beats = (percentile) => (typeof percentile === 'number' ? ` (Beats ${percentile.toFixed(2)}%)` : '');
   const tags = (question.topicTags || []).map((tag) => tag.name).join(', ');
-  const message = `[${level}] Title: ${title}, Time: ${details.runtimeDisplay}, Memory: ${details.memoryDisplay} -BaekjoonHub`;
-  const fileName = `${safeTitle}.${extension}`;
-  // prettier-ignore
-  const readme =
-    `# [${level}] ${title} - ${problemId} \n\n`
-    + `[문제 링크](https://leetcode.com/problems/${question.titleSlug}/) \n\n`
-    + `### 성능 요약\n\n메모리: ${details.memoryDisplay}${beats(details.memoryPercentile)}, 시간: ${details.runtimeDisplay}${beats(details.runtimePercentile)}, 언어: ${language}\n\n`
-    + (tags ? `### 분류\n\n${tags}\n\n` : '')
-    + `### 제출 일자\n\n${getDateString(new Date(details.timestamp * 1000))}\n\n`
-    + `> 출처: LeetCode, https://leetcode.com/`;
-  return { problemId, directory, message, fileName, readme, code: details.code };
+  return buildSolution('leetcode', {
+    id: problemId,
+    title,
+    code: details.code,
+    extension,
+    level,
+    language,
+    link: `https://leetcode.com/problems/${question.titleSlug}/`,
+    performance: `Time: ${details.runtimeDisplay}, Memory: ${details.memoryDisplay}`,
+    // prettier-ignore
+    body:
+      `### 성능 요약\n\n메모리: ${details.memoryDisplay}${beats(details.memoryPercentile)}, 시간: ${details.runtimeDisplay}${beats(details.runtimePercentile)}, 언어: ${language}\n\n`
+      + (tags ? `### 분류\n\n${tags}\n\n` : '')
+      + `### 제출 일자\n\n${getDateString(new Date(details.timestamp * 1000))}\n\n`,
+    source: 'LeetCode, https://leetcode.com/',
+  });
 }

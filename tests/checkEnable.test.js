@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const { source } = require('./helpers/source.js');
 
-/* 다른 테스트는 checkEnable 을 스텁하므로, 실제 enable.js 는 여기서만 실행된다 */
+/* checkEnable 의 분기는 여기에서 본다. DOJ·LeetCode·Codeforces 의 흐름 테스트도 실제 enable.js 를 올리지만 스위치가 켜진 경우만 지난다 */
 function load(runtime, stored) {
   const sandbox = { chrome: { runtime }, console: { log() {} }, reads: 0 };
   sandbox.getObjectFromLocalStorage = async () => {

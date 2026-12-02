@@ -7,7 +7,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const { source, evaluate } = require('./helpers/source.js');
+const { source, evaluate, directoryStubs } = require('./helpers/source.js');
 
 const { PROBLEM_CACHE_FORMAT } = evaluate(['scripts/baekjoon/storage.js'], ['PROBLEM_CACHE_FORMAT']);
 
@@ -82,7 +82,7 @@ function load(extra = {}) {
     setTimeout, // 요청 사이의 간격(fetchBoj)
     location: new URL(`${ORIGIN}/problem/1000`),
     Date,
-    buildDirectory: async (platform, variables) => variables._defaultDir,
+    ...directoryStubs,
     getProblemFromStats: async () => null,
     updateProblemsFromStats: () => {},
     getSubmitCodeFromStats: async () => 'print(1)',
@@ -93,7 +93,7 @@ function load(extra = {}) {
     PROBLEM_CACHE_FORMAT,
     ...extra,
   });
-  for (const file of ['scripts/util.js', 'scripts/upload.js', 'scripts/uploadAll.js', 'scripts/baekjoon/variables.js', 'scripts/baekjoon/util.js', 'scripts/baekjoon/fetch.js', 'scripts/baekjoon/parsing.js']) {
+  for (const file of ['scripts/util.js', 'scripts/utils/solutionPath.js', 'scripts/upload.js', 'scripts/uploadAll.js', 'scripts/baekjoon/variables.js', 'scripts/baekjoon/util.js', 'scripts/baekjoon/fetch.js', 'scripts/baekjoon/parsing.js']) {
     vm.runInContext(source(file), context, { filename: file });
   }
   return context;
@@ -191,6 +191,33 @@ test('README: 점수가 있는 제출은 성능 요약 줄에 점수가 있고, 
   assert.match(partial.readme, /### 성능 요약\n\n메모리: 50628 KB, 시간: 532 ms, 언어: Java 11, 점수: 54점\n\n### 분류/);
   assert.match(partial.message, /Score: 54 point/);
   assert.match((await readme(context)).readme, /언어: Java 11\n\n### 분류/);
+});
+
+test('업로드 데이터를 통째로 비교한다: 커밋 메시지, README 의 머리·성능 요약·분류와 본문 세 갈래(문제 설명 있음·삭제된 문제·설명 없음)', async () => {
+  const context = load();
+  const U = String.fromCodePoint(0x2005); // 기본 폴더 이름에서 문제 번호 뒤에 오는 공백 (FOUR-PER-EM SPACE)
+  const HEAD = '# [Bronze V] A+B - 1000 \n\n[문제 링크](https://acmicpc.net/problem/1000) \n\n### 성능 요약\n\n메모리: 50628 KB, 시간: 532 ms, 언어: Java 11';
+  const DATE = '### 제출 일자\n\n2026년 03월 14일 10:20:30\n\n';
+  const BODY = `${DATE}### 문제 설명\n\n설명\n\n### 입력 \n\n 입력\n\n### 출력 \n\n 출력\n\n`;
+  const samples = [{ input: '1 2', output: '3' }];
+  assert.deepEqual({ ...(await readme(context, { samples })) }, {
+    directory: `백준/Bronze/1000.${U}A＋B`,
+    fileName: 'A＋B.java',
+    message: '[Bronze V] Title: A+B, Time: 532 ms, Memory: 50628 KB -BaekjoonHub',
+    readme: `${HEAD}\n\n### 분류\n\n수학\n\n${BODY}`,
+    code: 'x',
+    samples,
+  });
+
+  const partial = await readme(context, { result: '54점', problem_tags: ['수학', '구현'] });
+  assert.equal(partial.message, '[Bronze V] Title: A+B, Time: 532 ms, Memory: 50628 KB, Score: 54 point -BaekjoonHub');
+  assert.equal(partial.readme, `${HEAD}, 점수: 54점\n\n### 분류\n\n수학, 구현\n\n${BODY}`);
+
+  const deleted = await readme(context, { deleted: true, problem_tags: [] });
+  assert.equal(deleted.readme, `${HEAD}\n\n### 분류\n\nEmpty\n\n### 안내\n\n이 문제는 출제자에 의해 삭제되었거나 비공개 상태로 전환되어 설명을 가져올 수 없습니다.\n\n${DATE}`);
+
+  const bare = await readme(context, { problem_description: '' });
+  assert.equal(bare.readme, `${HEAD}\n\n### 분류\n\n수학\n\n`);
 });
 
 test('캐시 항목의 형식 표식이 없거나 다르면 문제 페이지를 다시 받고, 같으면 그대로 쓴다', async () => {

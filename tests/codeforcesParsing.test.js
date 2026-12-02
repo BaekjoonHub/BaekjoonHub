@@ -6,10 +6,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const { source } = require('./helpers/source.js');
+const { source, directoryStubs } = require('./helpers/source.js');
 
-const context = vm.createContext({ console: { warn() {} }, buildDirectory: async (platform, variables) => variables._defaultDir });
-for (const file of ['scripts/util.js', 'scripts/codeforces/variables.js', 'scripts/codeforces/parsing.js']) {
+const context = vm.createContext({ console: { warn() {} }, ...directoryStubs });
+for (const file of ['scripts/util.js', 'scripts/utils/solutionPath.js', 'scripts/codeforces/variables.js', 'scripts/codeforces/parsing.js']) {
   vm.runInContext(source(file), context, { filename: file });
 }
 context.getDateString = (date) => `DATE ${date.getTime()}`; // util.js 가 선언한 뒤에 바꾼다

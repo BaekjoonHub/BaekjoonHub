@@ -1,6 +1,6 @@
-import { isNull, isEmpty, log, toPathSegment } from '../util.js';
+import { isNull, isEmpty, log } from '../util.js';
 import { resolveLanguageExtension } from '../utils/languageExtension.js';
-import { buildDirectory } from '../utils/directory.js';
+import { buildSolution } from '../utils/solutionPath.js';
 import { updateProblemData, getProblemData, getProblemDataByContestProbId } from './storage.js';
 import { languages } from './variables.js';
 import { getNickname } from './util.js';
@@ -226,29 +226,22 @@ async function makeData(origin) {
   * C++ 같은 경우에는 문자가 그대로 유지됩니다.
   * */
   const lang = (language === language.toUpperCase()) ? language.substring(0, 1) + language.substring(1).toLowerCase() : language
-  const directory = await buildDirectory('swea', {
-    platform: 'SWEA',
-    level,
+  return buildSolution('swea', {
     id: problemId,
-    title: toPathSegment(title),
+    title,
+    code,
+    extension,
+    level,
     language: lang,
-    _defaultDir: `SWEA/${level}/${problemId}. ${toPathSegment(title)}`,
+    link,
+    performance: `Time: ${runtime}, Memory: ${memory}`,
+    // prettier-ignore
+    body:
+      `### 성능 요약\n\n메모리: ${memory}, 시간: ${runtime}, 언어: ${language}, 코드길이: ${length} Bytes\n\n`
+      + (isEmpty(submissionTime) ? '' : `### 제출 일자\n\n${submissionTime}\n\n`)
+      + `\n\n`, // 출처 줄 앞에 빈 줄이 하나 더 있다. 이미 올라가 있는 README 와 같게 둔다
+    source: 'SW Expert Academy, https://swexpertacademy.com/main/code/problem/problemList.do',
   });
-  const message = `[${level}] Title: ${title}, Time: ${runtime}, Memory: ${memory} -BaekjoonHub`;
-  const fileName = `${toPathSegment(title)}.${extension}`;
-  // prettier-ignore
-  const readme =
-    `# [${level}] ${title} - ${problemId} \n\n`
-    + `[문제 링크](${link}) \n\n`
-    + `### 성능 요약\n\n`
-    + `메모리: ${memory}, `
-    + `시간: ${runtime}, `
-    + `언어: ${language}, `
-    + `코드길이: ${length} Bytes\n\n`
-    + (isEmpty(submissionTime) ? '' : `### 제출 일자\n\n${submissionTime}\n\n`)
-    + `\n\n`
-    + `> 출처: SW Expert Academy, https://swexpertacademy.com/main/code/problem/problemList.do`;
-  return { problemId, directory, message, fileName, readme, code };
 }
 
 /** 현재 SWEA의 카드형 제출 목록에서 문제 정보를 추출합니다. */

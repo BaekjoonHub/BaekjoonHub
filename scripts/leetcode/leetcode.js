@@ -1,8 +1,6 @@
-import { isNull, log, uploadFailureReason } from '../util.js';
-import { Toast, ToastType } from '../toast.js';
-import { getToken, getHook } from '../storage.js';
-import { uploadUnlessSame, uploadOrThrow } from '../upload.js';
-import { checkEnable } from '../enable.js';
+import { isNull, log } from '../util.js';
+import { uploadAndToast, reportUploadFailure } from '../upload.js';
+import { checkReady } from '../enable.js';
 import { SUBMISSION_QUERY, isJudged, isUploadable, makeData } from './parsing.js';
 
 /*
@@ -92,11 +90,7 @@ async function fetchJudged(id) {
 async function checkSubmission(id) {
   let details;
   try {
-    if (!(await checkEnable())) return;
-    if (isNull(await getToken()) || isNull(await getHook())) {
-      log('GitHub 저장소가 연결되어 있지 않아 올리지 않습니다');
-      return;
-    }
+    if (!(await checkReady())) return;
     details = await fetchJudged(id);
   } catch (error) {
     /* 올릴 제출인지 알기 전의 실패라 토스트는 띄우지 않는다. 예전 제출이나 남의 제출을 열었을 때도 생긴다 */
@@ -107,11 +101,8 @@ async function checkSubmission(id) {
   try {
     const bojData = await makeData(details);
     log('bojData', bojData);
-    await uploadUnlessSame(bojData, (branches, directory, committed) => {
-      if (committed) new Toast(`LeetCode ${bojData.problemId}번 풀이를 GitHub 에 올렸습니다.`, ToastType.Succes, 5000);
-    }, uploadOrThrow);
+    await uploadAndToast(`LeetCode ${bojData.problemId}번`, bojData);
   } catch (error) {
-    console.error('[BaekjoonHub] LeetCode 업로드 중 오류가 발생했습니다.', error);
-    Toast.raiseToast(`LeetCode 풀이를 GitHub 에 올리지 못했습니다: ${uploadFailureReason(error)}`);
+    reportUploadFailure('LeetCode', error);
   }
 }

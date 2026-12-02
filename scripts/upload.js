@@ -1,4 +1,5 @@
-import { log, getVersion, isNull, calculateBlobSHA } from './util.js';
+import { log, getVersion, isNull, calculateBlobSHA, uploadFailureReason } from './util.js';
+import { Toast, ToastType } from './toast.js';
 import { getFile, GitHub } from './Github.js';
 import { createSolutionItem, prepareSolutionItems } from './utils/solutionVersions.js';
 import { getStats, getHook, getToken, getKeepSolutionVersionsOption, getSaveExamplesOption } from './storage.js';
@@ -7,7 +8,7 @@ import { updateLocalStorageStats, getStatsSHAfromPath, recordUploadInStats } fro
 /* 모든 플랫폼이 함께 쓰는 업로드 흐름.
    플랫폼 모듈을 import 하지 않고 플랫폼 함수를 인자로 받는다. 풀이 하나를 올리는 함수(uploadUnlessSame 의 uploadOne)는
    백준·프로그래머스·SWEA 는 자기 uploadfunctions.js 에 두고(실패했을 때 할 일이 플랫폼마다 다르다) 같은 부분을 uploadWithSavedAuth 에 맡긴다.
-   정올·DOJ·LeetCode·Codeforces 는 uploadOrThrow 를 그대로 넘긴다. */
+   정올·DOJ·LeetCode·Codeforces 는 uploadAndToast 로 올린다(uploadOrThrow 를 넘기고 결과를 토스트로 알린다). 실패는 reportUploadFailure 로 알린다. */
 
 /* 버전은 재구축과 같은 저장에 기록한다(레포 파일 목록을 읽지 못했으면 기록하지 않아 다음에 다시 재구축한다).
    재구축 결과를 받아 버전을 붙여 다시 저장하면, 그 사이 다른 탭이 남긴 업로드 기록을 덮는다. */
@@ -79,11 +80,37 @@ export async function uploadWithSavedAuth(commit, bojData, cb, onTokenExpired) {
  * @param {object} bojData - 플랫폼의 파싱 결과
  * @param {function} cb - 업로드 뒤 완료 표시 콜백 (branches, directory, committed)
  */
-export async function uploadOrThrow(bojData, cb) {
+async function uploadOrThrow(bojData, cb) {
   const token = await getToken();
   const hook = await getHook();
   if (isNull(token) || isNull(hook)) throw new Error('GitHub 저장소가 연결되어 있지 않습니다. BaekjoonHub 설정을 확인해 주세요.');
   return upload(token, hook, bojData, cb);
+}
+
+/**
+ * 풀이 하나를 올리고(uploadUnlessSame · uploadOrThrow), 새로 커밋했으면 토스트로 알립니다(정올·DOJ·LeetCode·Codeforces). 실패는 던진다.
+ * @param {string} label - 토스트 앞머리의 사이트와 문제 번호 ('정올 6268번', 'Codeforces 4A')
+ * @param {object} bojData - 플랫폼의 파싱 결과
+ * @param {function(object, string, boolean): void} [onDone] - 토스트보다 먼저 부른다 (branches, directory, committed). 정올이 채점 결과 대화상자에 한 줄을 적는다
+ */
+export function uploadAndToast(label, bojData, onDone) {
+  return uploadUnlessSame(bojData, (branches, directory, committed) => {
+    if (onDone) onDone(branches, directory, committed);
+    if (committed) new Toast(`${label} 풀이를 GitHub 에 올렸습니다.`, ToastType.Succes, 5000);
+  }, uploadOrThrow);
+}
+
+/**
+ * 업로드 실패를 콘솔에 남기고 토스트로 알립니다(정올·DOJ·LeetCode·Codeforces).
+ * @param {string} site - 사이트 이름 ('정올', 'DOJ', 'LeetCode', 'Codeforces')
+ * @param {any} error
+ * @returns {string} 실패 이유. 정올이 채점 결과 대화상자에도 적는다
+ */
+export function reportUploadFailure(site, error) {
+  console.error(`[BaekjoonHub] ${site} 업로드 중 오류가 발생했습니다.`, error);
+  const reason = uploadFailureReason(error);
+  Toast.raiseToast(`${site} 풀이를 GitHub 에 올리지 못했습니다: ${reason}`);
+  return reason;
 }
 
 /** 백준의 예제 입출력(samples)을 올릴 파일 목록으로 바꿉니다. 예제가 하나면 파일 이름에 번호를 붙이지 않는다. */

@@ -1,5 +1,5 @@
-import { isNull, toPathSegment, solvedTierName, getDateString } from '../util.js';
-import { buildDirectory } from '../utils/directory.js';
+import { isNull, solvedTierName, getDateString } from '../util.js';
+import { buildSolution } from '../utils/solutionPath.js';
 import { jungolLanguage } from './variables.js';
 
 /*
@@ -185,27 +185,21 @@ export async function makeData(detail) {
   if (typeof code !== 'string' || isNull(detail.problemInfo)) return null;
   const problemId = `${detail.problemId}`;
   const { title } = detail.problemInfo;
-  const safeTitle = toPathSegment(title);
   const [language, extension] = jungolLanguage(detail.language);
   const levelFull = solvedTierName(detail.problemInfo.fTier ?? detail.problemInfo.tier?.tier);
-  const level = levelFull.split(' ')[0];
-  const directory = await buildDirectory('jungol', {
-    platform: '정올',
-    level,
-    levelFull,
+  return buildSolution('jungol', {
     id: problemId,
-    title: safeTitle,
+    title,
+    code,
+    extension,
+    levelFull,
     language,
-    _defaultDir: `정올/${level}/${problemId}. ${safeTitle}`,
+    link: `https://jungol.co.kr/problem/${problemId}`,
+    performance: `Time: ${detail.m_time} ms, Memory: ${detail.m_memory} KB`,
+    // prettier-ignore
+    body:
+      `### 성능 요약\n\n메모리: ${detail.m_memory} KB, 시간: ${detail.m_time} ms, 언어: ${language}\n\n`
+      + `### 제출 일자\n\n${getDateString(new Date(detail.additional?.time ?? Date.now()))}\n\n`,
+    source: '정올(JUNGOL), https://jungol.co.kr/',
   });
-  const message = `[${levelFull}] Title: ${title}, Time: ${detail.m_time} ms, Memory: ${detail.m_memory} KB -BaekjoonHub`;
-  const fileName = `${safeTitle}.${extension}`;
-  // prettier-ignore
-  const readme =
-    `# [${levelFull}] ${title} - ${problemId} \n\n`
-    + `[문제 링크](https://jungol.co.kr/problem/${problemId}) \n\n`
-    + `### 성능 요약\n\n메모리: ${detail.m_memory} KB, 시간: ${detail.m_time} ms, 언어: ${language}\n\n`
-    + `### 제출 일자\n\n${getDateString(new Date(detail.additional?.time ?? Date.now()))}\n\n`
-    + `> 출처: 정올(JUNGOL), https://jungol.co.kr/`;
-  return { problemId, directory, message, fileName, readme, code };
 }

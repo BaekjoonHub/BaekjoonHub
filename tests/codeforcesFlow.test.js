@@ -5,7 +5,8 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const { source } = require('./helpers/source.js');
+const { source, directoryStubs } = require('./helpers/source.js');
+const { uploadStubs } = require('./helpers/uploadStubs.js');
 
 const CODE = '#include <bits/stdc++.h>\nint main() { return 1 < 2 && 3 > 2; }\n';
 const SUBMISSION = {
@@ -32,13 +33,13 @@ const settle = async () => {
 /**
  * @param {string} url - 열린 화면의 경로와 질의
  * @param {Array<object>} statuses - user.status 를 부를 때마다 차례로 돌려줄 응답
+ * @param {object} [options] - upload 는 업로드의 결과 (helpers/uploadStubs.js)
  */
-async function loadCodeforces(url, statuses, { handle = 'me', page = SOURCE_PAGE } = {}) {
+async function loadCodeforces(url, statuses, { handle = 'me', page = SOURCE_PAGE, hook = 'owner/repo', upload } = {}) {
   const [pathname, search = ''] = url.split('?');
   const fetched = [];
-  const uploaded = [];
   const errors = [];
-  const toasts = [];
+  const { uploaded, toasts, stubs } = uploadStubs(upload);
   const context = vm.createContext({
     console: { log() {}, warn() {}, error: (...args) => errors.push(args) },
     document: { querySelector: (selector) => (selector === '.lang-chooser a[href^="/profile/"]' && handle ? { textContent: ` ${handle} ` } : null) },
@@ -61,22 +62,15 @@ async function loadCodeforces(url, statuses, { handle = 'me', page = SOURCE_PAGE
       }
       return { ok: true, status: 200, text: async () => page };
     },
-    checkEnable: async () => true,
+    getObjectFromLocalStorage: async () => true, // 팝업의 스위치가 켜져 있다 (enable.js)
     getToken: async () => 'token',
-    getHook: async () => 'owner/repo',
-    buildDirectory: async (platform, variables) => variables._defaultDir,
-    uploadUnlessSame: async (bojData) => uploaded.push(bojData),
-    uploadOrThrow: async () => {},
-    Toast: class {
-      static raiseToast(message) {
-        toasts.push(message);
-      }
-    },
-    ToastType: {},
+    getHook: async () => hook,
+    ...directoryStubs,
   });
-  for (const file of ['scripts/util.js', 'scripts/codeforces/variables.js', 'scripts/codeforces/parsing.js', 'scripts/codeforces/codeforces.js']) {
+  for (const file of ['scripts/util.js', 'scripts/utils/solutionPath.js', 'scripts/enable.js', 'scripts/upload.js', 'scripts/codeforces/variables.js', 'scripts/codeforces/parsing.js', 'scripts/codeforces/codeforces.js']) {
     vm.runInContext(source(file), context, { filename: file });
   }
+  Object.assign(context, stubs); // upload.js 가 선언한 뒤에 바꾼다 (진입점은 첫 await 에서 멈춰 있다)
   await settle();
   return { fetched, uploaded, errors, toasts };
 }
@@ -98,10 +92,11 @@ test('문제집에서 낸 제출의 목록(/problemset/status?my=on)도 본다',
   assert.equal(uploaded.length, 1);
 });
 
-test('내 제출 목록이 아니거나 로그인하지 않았으면 아무것도 받지 않는다', async () => {
+test('내 제출 목록이 아니거나 로그인하지 않았거나 저장소가 연결되어 있지 않으면 아무것도 받지 않는다', async () => {
   assert.deepEqual((await loadCodeforces('/contest/4/problem/A', [ok([SUBMISSION])])).fetched, []);
   assert.deepEqual((await loadCodeforces('/problemset/status', [ok([SUBMISSION])])).fetched, []);
   assert.deepEqual((await loadCodeforces('/contest/4/my', [ok([SUBMISSION])], { handle: null })).fetched, []);
+  assert.deepEqual((await loadCodeforces('/contest/4/my', [ok([SUBMISSION])], { hook: null })).fetched, []);
 });
 
 test('대회 중에 낸 제출은 제출 페이지도 받지 않고, 채점 중이어도 API 를 다시 부르지 않는다', async () => {
@@ -127,4 +122,19 @@ test('API 가 실패를 돌려주면 조금 뒤에 다시 보고, 코드를 읽�
   assert.deepEqual(unreadable.uploaded, []);
   assert.equal(unreadable.toasts.length, 1);
   assert.match(unreadable.toasts[0], /제출한 코드를 읽지 못했습니다/);
+});
+
+test('올린 결과를 토스트로 알린다: 새로 커밋했을 때만 성공 토스트(문제 번호에 "번"을 붙이지 않는다), 실패하면 이유를 담은 토스트와 콘솔 기록', async () => {
+  const committed = await loadCodeforces('/contest/4/my', [ok([SUBMISSION])]);
+  assert.deepEqual(committed.toasts, [['Codeforces 4A 풀이를 GitHub 에 올렸습니다.', 'Succes', 5000]]);
+  assert.deepEqual(committed.errors, []);
+
+  const same = await loadCodeforces('/contest/4/my', [ok([SUBMISSION])], { upload: 'same' });
+  assert.equal(same.uploaded.length, 1);
+  assert.deepEqual(same.toasts, []);
+
+  const error = new Error('Not Found');
+  const failed = await loadCodeforces('/contest/4/my', [ok([SUBMISSION])], { upload: error });
+  assert.deepEqual(failed.toasts, ['Codeforces 풀이를 GitHub 에 올리지 못했습니다: Not Found']);
+  assert.deepEqual(failed.errors, [['[BaekjoonHub] Codeforces 업로드 중 오류가 발생했습니다.', error]]);
 });

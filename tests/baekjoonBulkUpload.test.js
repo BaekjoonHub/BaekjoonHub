@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
-const { source, evaluate } = require('./helpers/source.js');
+const { source, evaluate, directoryStubs } = require('./helpers/source.js');
 
 const { normalizePath } = evaluate(['scripts/utils/pathNormalize.js'], ['normalizePath']);
 
@@ -41,7 +41,7 @@ function loadParsing(respond, cachedCode = {}) {
       return { ok: status === 200, status, text: async () => body };
     },
   });
-  for (const file of ['scripts/util.js', 'scripts/upload.js', 'scripts/uploadAll.js', 'scripts/baekjoon/variables.js', 'scripts/baekjoon/util.js', 'scripts/baekjoon/fetch.js', 'scripts/baekjoon/parsing.js']) vm.runInContext(read(file), context, { filename: file });
+  for (const file of ['scripts/util.js', 'scripts/utils/solutionPath.js', 'scripts/upload.js', 'scripts/uploadAll.js', 'scripts/baekjoon/variables.js', 'scripts/baekjoon/util.js', 'scripts/baekjoon/fetch.js', 'scripts/baekjoon/parsing.js']) vm.runInContext(read(file), context, { filename: file });
   return { context, state };
 }
 
@@ -155,7 +155,7 @@ function loadBulk(respond, rows, submission = {}) {
     getProblemFromStats: async () => null,
     getSolvedACFromStats: async () => undefined,
     updateSolvedACFromStats: () => {},
-    buildDirectory: async (platform, variables) => variables._defaultDir,
+    ...directoryStubs,
     getSaveExamplesOption: async () => false,
     recordUploadInStats: async () => { calls.push('recorded'); },
   });
@@ -170,7 +170,7 @@ function loadBulk(respond, rows, submission = {}) {
 
 const ROW = { language: 'Java 11', result: '맞았습니다!!', memory: '14000', runtime: '120', submissionTime: '2026년 11월 26일 22:50:00' };
 const ROWS = [{ ...ROW, problemId: '1000', submissionId: '10' }, { ...ROW, problemId: '25176', submissionId: '20' }];
-// 폴더 이름의 번호 뒤 공백은 U+2005 다 (makeDetailMessageAndReadme)
+// 폴더 이름의 번호 뒤 공백은 U+2005 다 (solutionDirectory)
 const filesOf = (id) => [`백준/Bronze/${id}. A＋B/A＋B.java`, `백준/Bronze/${id}. A＋B/README.md`];
 
 test('전체 업로드: 올리지 않는 대회 문제만 남으면 실패가 아니라 새로 올릴 문제가 없다고 알린다', async () => {

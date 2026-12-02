@@ -28,4 +28,7 @@ function evaluate(files, names) {
   return new Function(`${files.map(source).join('\n')}\nreturn { ${names.join(', ')} };`)();
 }
 
-module.exports = { source, evaluate, IMPORT_LINE, EXPORT_LINE };
+/** scripts/utils/solutionPath.js 를 올리는 테스트가 utils/directory.js 대신 전역에 두는 것: 플랫폼 폴더 이름과, 기본 폴더(_defaultDir)를 그대로 돌려주는 buildDirectory */
+const directoryStubs = { ...evaluate(['scripts/utils/directory.js'], ['PLATFORM_FOLDERS']), buildDirectory: async (platform, variables) => variables._defaultDir };
+
+module.exports = { source, evaluate, directoryStubs, IMPORT_LINE, EXPORT_LINE };

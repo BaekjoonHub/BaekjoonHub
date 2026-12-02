@@ -5,7 +5,8 @@ import { getToken, getHook } from '../storage.js';
 import { recordUploadInStats } from '../stats.js';
 import { uploadWithSavedAuth, upload, samplesToFileEntries } from '../upload.js';
 import { uploadAllSolved } from '../uploadAll.js';
-import { findUsername, findUniqueResultTableListByUsername, findDataOfSubmission, parseProblemDescription, getSolvedACById, buildBojDirectory, pickProblemTitle } from './parsing.js';
+import { solutionDirectory } from '../utils/solutionPath.js';
+import { findUsername, findUniqueResultTableListByUsername, findDataOfSubmission, parseProblemDescription, getSolvedACById, pickProblemTitle } from './parsing.js';
 
 /**
  * 맞은 풀이 하나를 GitHub 에 올립니다. (uploadWithSavedAuth · upload: scripts/upload.js)
@@ -58,7 +59,8 @@ export async function uploadExamplesFromProblemPage(samples) {
   const solvedJson = await getSolvedACById(problemId);
   const title = pickProblemTitle(problemId, solvedJson?.titleKo, pageTitle);
   const level = solvedTierName(solvedJson?.level);
-  const directory = await buildBojDirectory(problemId, title, level, '');
+  // 풀이 업로드와 같은 폴더에 올린다 (언어는 몰라 '')
+  const directory = await solutionDirectory('baekjoon', { id: problemId, title, levelFull: level, language: '' });
   const commitMessage = `[${level}] Title: ${title} - 예제 입출력 -BaekjoonHub`;
 
   const git = new GitHub(hook, token);

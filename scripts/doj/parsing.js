@@ -1,5 +1,5 @@
-import { isNull, toPathSegment, tierName, getDateString } from '../util.js';
-import { buildDirectory } from '../utils/directory.js';
+import { isNull, tierName, getDateString } from '../util.js';
+import { buildSolution } from '../utils/solutionPath.js';
 import { DOJ_FRESH_MS, dojLanguage } from './variables.js';
 
 /*
@@ -149,29 +149,23 @@ export async function makeData(submission, problem, code) {
   const problemId = `${submission.problemDisplayId}`;
   /* 제목은 화면 표시 언어와 상관없이 한국어 → 영어 → 그 밖의 순으로 고른다 (표시 언어를 바꿔도 같은 폴더에 올라가도록) */
   const title = problem.titles?.ko ?? problem.titles?.en ?? Object.values(problem.titles ?? {})[0] ?? submission.problemTitle;
-  const safeTitle = toPathSegment(title);
   const [language, extension] = dojLanguage(submission.language);
   const levelFull = tierName(problem.difficulty); // 0 = Unrated, -1 = Not Ratable 도 'Unrated' 다
-  const level = levelFull.split(' ')[0];
   const time = submission.maxExecutionTimeMs ?? 0;
   const memory = Math.round((submission.maxMemoryBytes ?? 0) / 1024);
-  const directory = await buildDirectory('doj', {
-    platform: 'DOJ',
-    level,
-    levelFull,
+  return buildSolution('doj', {
     id: problemId,
-    title: safeTitle,
+    title,
+    code,
+    extension,
+    levelFull,
     language,
-    _defaultDir: `DOJ/${level}/${problemId}. ${safeTitle}`,
+    link: `https://doj.kr/ko/problems/${problemId}`,
+    performance: `Time: ${time} ms, Memory: ${memory} KB`,
+    // prettier-ignore
+    body:
+      `### 성능 요약\n\n메모리: ${memory} KB, 시간: ${time} ms, 언어: ${language}\n\n`
+      + `### 제출 일자\n\n${getDateString(new Date(submission.createdAt))}\n\n`,
+    source: 'DOJ, https://doj.kr/',
   });
-  const message = `[${levelFull}] Title: ${title}, Time: ${time} ms, Memory: ${memory} KB -BaekjoonHub`;
-  const fileName = `${safeTitle}.${extension}`;
-  // prettier-ignore
-  const readme =
-    `# [${levelFull}] ${title} - ${problemId} \n\n`
-    + `[문제 링크](https://doj.kr/ko/problems/${problemId}) \n\n`
-    + `### 성능 요약\n\n메모리: ${memory} KB, 시간: ${time} ms, 언어: ${language}\n\n`
-    + `### 제출 일자\n\n${getDateString(new Date(submission.createdAt))}\n\n`
-    + `> 출처: DOJ, https://doj.kr/`;
-  return { problemId, directory, message, fileName, readme, code };
 }
