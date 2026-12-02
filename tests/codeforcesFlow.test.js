@@ -33,7 +33,7 @@ const settle = async () => {
  * @param {string} url - 열린 화면의 경로와 질의
  * @param {Array<object>} statuses - user.status 를 부를 때마다 차례로 돌려줄 응답
  */
-async function loadCodeforces(url, statuses, { handle = 'me', page = SOURCE_PAGE } = {}) {
+async function loadCodeforces(url, statuses, { handle = 'me', page = SOURCE_PAGE, response = { ok: true, status: 200, headers: new Headers() } } = {}) {
   const [pathname, search = ''] = url.split('?');
   const fetched = [];
   const uploaded = [];
@@ -59,7 +59,7 @@ async function loadCodeforces(url, statuses, { handle = 'me', page = SOURCE_PAGE
         const body = statuses.shift();
         return { ok: body.status === 'OK', status: body.status === 'OK' ? 200 : 400, json: async () => body };
       }
-      return { ok: true, status: 200, text: async () => page };
+      return { ...response, text: async () => page };
     },
     checkEnable: async () => true,
     getToken: async () => 'token',
@@ -68,8 +68,8 @@ async function loadCodeforces(url, statuses, { handle = 'me', page = SOURCE_PAGE
     uploadUnlessSame: async (bojData) => uploaded.push(bojData),
     uploadOrThrow: async () => {},
     Toast: class {
-      static raiseToast(message) {
-        toasts.push(message);
+      static raiseToast(message, duration, link) {
+        toasts.push({ message, link: link && { ...link } }); // vm 안에서 만든 객체는 프로토타입이 달라 deepEqual 이 실패한다
       }
     },
     ToastType: {},
@@ -126,5 +126,47 @@ test('API 가 실패를 돌려주면 조금 뒤에 다시 보고, 코드를 읽�
   const unreadable = await loadCodeforces('/contest/4/my', [ok([SUBMISSION])], { page: '<html><body>Just a moment...</body></html>' });
   assert.deepEqual(unreadable.uploaded, []);
   assert.equal(unreadable.toasts.length, 1);
-  assert.match(unreadable.toasts[0], /제출한 코드를 읽지 못했습니다/);
+  assert.deepEqual(unreadable.toasts, [{ message: 'Codeforces 4A 풀이를 GitHub 에 올리지 못했습니다: 제출한 코드를 읽지 못했습니다', link: undefined }]);
+});
+
+test('제출 페이지가 Cloudflare 보안 확인 응답이면, 어느 문제인지와 할 일을 제출 페이지 링크와 함께 토스트로 알린다', async () => {
+  const challenge = { ok: false, status: 403, headers: new Headers({ 'Content-Type': 'text/html; charset=UTF-8', 'Cf-Mitigated': 'challenge' }) };
+  const { uploaded, toasts } = await loadCodeforces('/contest/4/my', [ok([SUBMISSION])], { page: '<html><head><title>Just a moment...</title></head><body></body></html>', response: challenge });
+  assert.deepEqual(uploaded, []);
+  assert.deepEqual(toasts, [{
+    message: 'Codeforces 4A 풀이를 GitHub 에 올리지 못했습니다: Cloudflare 보안 확인이 제출 페이지 요청을 막았습니다. 제출 페이지를 한 번 열어 확인을 마친 뒤 이 목록을 새로 고치면 다시 올립니다.',
+    link: { href: '/contest/4/submission/400000001', text: '제출 페이지 열기' },
+  }]);
+});
+
+test('보안 확인 헤더가 없는 실패는 상태 코드를 그대로 알리고 링크를 넣지 않는다', async () => {
+  const forbidden = await loadCodeforces('/contest/4/my', [ok([SUBMISSION])], { response: { ok: false, status: 403, headers: new Headers() } });
+  assert.deepEqual(forbidden.uploaded, []);
+  assert.deepEqual(forbidden.toasts, [{ message: 'Codeforces 4A 풀이를 GitHub 에 올리지 못했습니다: 제출 페이지를 받지 못했습니다 (403)', link: undefined }]);
+});
+
+test('토스트는 링크를 글 뒤에 a 요소로 붙여 새 탭에서 열고, 링크가 없으면 글만 싣는다', () => {
+  const made = [];
+  const document = {
+    body: { appendChild() {} },
+    getElementsByClassName: () => [],
+    createElement: (tag) => {
+      const el = { tag, style: {}, children: [], append: (...nodes) => el.children.push(...nodes), appendChild: (node) => el.children.push(node), addEventListener() {} };
+      made.push(el);
+      return el;
+    },
+  };
+  const context = vm.createContext({ document, setTimeout() {}, log() {} });
+  vm.runInContext(source('scripts/toast.js'), context, { filename: 'scripts/toast.js' });
+  const Toast = vm.runInContext('Toast', context);
+  const messageOf = () => made.filter((el) => el.className === 'message-container').pop();
+
+  Toast.raiseToast('올리지 못했습니다.', 15000, { href: '/contest/4/submission/400000001', text: '제출 페이지 열기' });
+  const [space, anchor] = messageOf().children;
+  assert.equal(messageOf().textContent, '올리지 못했습니다.');
+  assert.equal(space, ' ');
+  assert.deepEqual([anchor.tag, anchor.href, anchor.target, anchor.textContent], ['a', '/contest/4/submission/400000001', '_blank', '제출 페이지 열기']);
+
+  Toast.raiseToast('올리지 못했습니다.');
+  assert.deepEqual(messageOf().children, []);
 });

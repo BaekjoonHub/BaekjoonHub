@@ -8,7 +8,8 @@ export const ToastType = {
 
   
 export class Toast {
-    constructor(message,color,time){
+    /** @param {{href: string, text: string}} [link] - 글 뒤에 붙일 링크 (새 탭에서 연다) */
+    constructor(message,color,time,link){
         log('Constructor', message)
         this.message = message;
         this.color = color;
@@ -28,6 +29,14 @@ export class Toast {
         var message = document.createElement("div");
         message.className = "message-container";
         message.textContent = this.message;
+        if (link) {
+            const anchor = document.createElement("a");
+            anchor.href = link.href;
+            anchor.target = "_blank";
+            anchor.textContent = link.text;
+            anchor.style.cssText = "color:inherit;text-decoration:underline;"; // 사이트의 링크 색 대신 토스트 글자색
+            message.append(" ", anchor);
+        }
 
         element.appendChild(message);
 
@@ -53,8 +62,8 @@ export class Toast {
         log('Closed')
     }
 
-    static raiseToast(message, duration = 5000) {
-        return new Toast(message, ToastType.Danger, duration)
+    static raiseToast(message, duration = 5000, link) {
+        return new Toast(message, ToastType.Danger, duration, link)
     }
 }
 

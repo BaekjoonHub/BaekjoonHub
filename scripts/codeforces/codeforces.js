@@ -67,8 +67,16 @@ async function checkSubmissions(handle, retry) {
  * @param {object} submission - user.status 의 result 항목
  */
 async function uploadSubmission(submission) {
+  const { contestId, index } = submission.problem;
+  const page = `/contest/${contestId}/submission/${submission.id}`;
+  let link; // 보안 확인에 막혔을 때 토스트에 넣을 제출 페이지 링크
   try {
-    const response = await fetch(`/contest/${submission.problem.contestId}/submission/${submission.id}`);
+    const response = await fetch(page);
+    /* Cloudflare 보안 확인 응답에는 이 헤더가 붙는다. 상태 코드로는 가리지 않는다 (https://developers.cloudflare.com/cloudflare-challenges/challenge-types/challenge-pages/detect-response/) */
+    if (response.headers.get('cf-mitigated') === 'challenge') {
+      link = { href: page, text: '제출 페이지 열기' };
+      throw new Error('Cloudflare 보안 확인이 제출 페이지 요청을 막았습니다. 제출 페이지를 한 번 열어 확인을 마친 뒤 이 목록을 새로 고치면 다시 올립니다.');
+    }
     if (!response.ok) throw new Error(`제출 페이지를 받지 못했습니다 (${response.status})`);
     const code = new DOMParser().parseFromString(await response.text(), 'text/html').querySelector('#program-source-text')?.textContent;
     if (!isNotEmpty(code)) throw new Error('제출한 코드를 읽지 못했습니다');
@@ -80,6 +88,6 @@ async function uploadSubmission(submission) {
     }, uploadOrThrow);
   } catch (error) {
     console.error('[BaekjoonHub] Codeforces 업로드 중 오류가 발생했습니다.', error);
-    Toast.raiseToast(`Codeforces 풀이를 GitHub 에 올리지 못했습니다: ${uploadFailureReason(error)}`);
+    Toast.raiseToast(`Codeforces ${contestId}${index} 풀이를 GitHub 에 올리지 못했습니다: ${uploadFailureReason(error)}`, link ? 15000 : 5000, link);
   }
 }
