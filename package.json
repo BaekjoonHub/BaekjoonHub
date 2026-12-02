@@ -1,6 +1,6 @@
 {
   "name": "baekjoonhub",
-  "version": "1.9.2",
+  "version": "1.9.3",
   "description": "Chrome extension that auto-pushes BOJ/Programmers/SWEA/JUNGOL/DOJ/LeetCode/Codeforces submissions to GitHub",
   "private": true,
   "scripts": {
