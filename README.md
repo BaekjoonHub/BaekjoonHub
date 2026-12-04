@@ -61,6 +61,7 @@
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/lmmh202"><img src="https://avatars.githubusercontent.com/u/106859397?v=4?s=100" width="100px;" alt="lmmh202"/><br /><sub><b>lmmh202</b></sub></a><br /><a href="https://github.com/BaekjoonHub/BaekjoonHub/commits?author=lmmh202" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://github.com/07LEE"><img src="https://avatars.githubusercontent.com/u/95900411?v=4?s=100" width="100px;" alt="Hojun Lee"/><br /><sub><b>Hojun Lee</b></sub></a><br /><a href="https://github.com/BaekjoonHub/BaekjoonHub/commits?author=07LEE" title="Code">💻</a></td>
       <td align="center" valign="top" width="14.28%"><a href="https://hyoyoonnam.github.io/en/"><img src="https://avatars.githubusercontent.com/u/163110907?v=4?s=100" width="100px;" alt="HyoyoonNam"/><br /><sub><b>HyoyoonNam</b></sub></a><br /><a href="https://github.com/BaekjoonHub/BaekjoonHub/commits?author=HyoYoonNam" title="Code">💻</a></td>
+      <td align="center" valign="top" width="14.28%"><a href="https://github.com/4BMtolobPL"><img src="https://avatars.githubusercontent.com/u/108853516?v=4?s=100" width="100px;" alt="Talmo Kim"/><br /><sub><b>Talmo Kim</b></sub></a><br /><a href="https://github.com/BaekjoonHub/BaekjoonHub/commits?author=4BMtolobPL" title="Code">💻</a></td>
     </tr>
   </tbody>
 </table>
