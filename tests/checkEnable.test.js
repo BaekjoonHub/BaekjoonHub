@@ -29,3 +29,7 @@ test('컨텍스트가 유효하면 저장된 스위치 값을 돌려준다', asy
   assert.equal(await load({ id: 'abc' }, true).checkEnable(), true);
   assert.equal(await load({ id: 'abc' }, false).checkEnable(), false);
 });
+
+test('값이 없으면 켜진 것으로 본다', async () => {
+  assert.equal(await load({ id: 'abc' }, undefined).checkEnable(), true);
+});
