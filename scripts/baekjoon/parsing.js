@@ -9,7 +9,7 @@ import { convertResultTableHeader, convertImageTagAbsoluteURL, selectBestSubmiss
 /*
   문제가 맞았다면 문제 관련 데이터를 파싱하는 함수의 모음입니다.
   풀이 업로드는 findData()·findDataOfSubmission(), 전체 업로드의 목록은 findUniqueResultTableListByUsername(),
-  예제 업로드는 parseSampleData()·parseProblemDescription() 으로 들어옵니다.
+  예제 업로드는 parseSampleData()·parseProblemDescription() 등을 직접 부릅니다.
 */
 
 export function parseSampleData(doc) {

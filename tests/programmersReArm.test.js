@@ -1,7 +1,7 @@
 'use strict';
 
 // 프로그래머스 재제출 감지 재무장 검증 (#348).
-// programmers.js 는 아무것도 export 하지 않는 진입점이라, 스텁을 넣은 vm 컨텍스트에 로드해(helpers/source.js)
+// 스텁을 넣은 vm 컨텍스트에 programmers.js 를 로드해(helpers/source.js)
 // 최상위 함수 선언(startLoader / handleSolvedResult / beginUpload ...)을 샌드박스 속성으로 꺼내 쓴다.
 // beginUpload 은 스텁하지 않고 실물을 그대로 태워 SHA dedup 게이트까지 함께 검증한다.
 // 타이머는 가짜 시계로 대체해 2초 폴링을 실제로 기다리지 않는다.
