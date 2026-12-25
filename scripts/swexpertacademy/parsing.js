@@ -199,8 +199,7 @@ export async function parseData(root = document, search = window.location.search
   }
 
   // 확장자명
-  /* 맵에 없는 언어면 undefined 가 파일명에 박히므로(`제목.undefined`) 공용 헬퍼로 해석한다.
-     대량 업로드 경로(fetchSWEASubmissionCode)는 이미 `|| 'txt'` 를 쓰고 있어 동작을 맞춘 것이다. */
+  /* 맵에 없는 언어면 undefined 가 파일명에 박히므로(`제목.undefined`) 공용 헬퍼로 해석한다. 전체 업로드(fetchSWEASubmissionCode)도 같은 헬퍼를 쓴다. */
   const extension = resolveLanguageExtension(languages, language);
 
   // 제출날짜

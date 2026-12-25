@@ -21,7 +21,7 @@ export async function versionUpdate() {
  * 파싱한 풀이를 올립니다. 같은 코드가 이미 올라가 있으면 커밋 없이 완료 표시만 합니다.
  * @param {{code: string, directory: string, fileName: string}} bojData - 플랫폼의 파싱 결과
  * @param {function(object, string): void} markUploaded - 완료 표시 (branches, directory)
- * @param {function(object, function): Promise} uploadOne - 풀이 하나를 올리는 플랫폼 함수 (bojData, markUploaded). 각 플랫폼의 uploadOneSolveProblemOnGit
+ * @param {function(object, function): Promise} uploadOne - 풀이 하나를 올리는 플랫폼 함수 (bojData, markUploaded). 백준·프로그래머스·SWEA 의 uploadOneSolveProblemOnGit 이나 uploadOrThrow
  */
 export async function uploadUnlessSame(bojData, markUploaded, uploadOne) {
   const stats = await getStats();

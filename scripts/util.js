@@ -22,7 +22,7 @@ export function preProcessEmptyObj(obj) {
   return obj;
 }
 
-/** 값이 비어 있지 않고, 객체·배열이면 그 안의 값까지 모두 비어 있지 않은가 (빈 객체·빈 배열·빈 문자열·null 이 하나라도 있으면 false) */
+/** 값이 비어 있지 않고, 객체·배열이면 그 안의 값까지 모두 비어 있지 않은가 (빈 배열·빈 문자열·null 이 하나라도 있으면 false). 빈 객체 {} 는 비어 있는 것으로 보지 않는다. */
 export function isNotEmpty(obj) {
   if (isEmpty(obj)) return false;
   if (typeof obj !== 'object') return true;
@@ -220,7 +220,7 @@ export function uploadedTreeUrl(branches, directory) {
 }
 
 /**
- * 업로드 실패를 알릴 때 보여 줄 이유입니다(정올·DOJ). 토큰 만료는 고치는 방법으로 알린다.
+ * 업로드 실패를 알릴 때 보여 줄 이유입니다(정올·DOJ·LeetCode·Codeforces). 토큰 만료는 고치는 방법으로 알린다.
  * @param {any} error
  * @returns {string}
  */

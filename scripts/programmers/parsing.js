@@ -5,7 +5,7 @@ import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 
 /*
   문제가 맞았다면 문제 관련 데이터를 파싱하는 함수의 모음입니다.
-  모든 해당 파일의 모든 함수는 parseData()를 통해 호출됩니다.
+  단건 업로드는 parseData(), 전체 업로드는 findAllSolvedProblems()·fetchProblemCodeAndData() 로 들어옵니다.
 */
 
 /* 빈칸 채우기 문제: 입력 칸의 값을 끼워 넣어 코드 원문을 다시 만든다 */

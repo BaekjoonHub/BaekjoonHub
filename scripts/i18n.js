@@ -115,7 +115,7 @@ export const I18N = (() => {
       'welcome.platform.leetcode': 'LeetCode',
       'welcome.platform.codeforces': 'Codeforces',
 
-      // popup.html
+      // popup (popup.html, popup.js)
       'popup.caption': 'Sync your code from BOJ to GitHub',
       'popup.status.needAuth': 'Connect your GitHub account to get started.',
       'popup.status.needRepo': 'Choose a repository for your solutions.',
@@ -127,8 +127,6 @@ export const I18N = (() => {
       'popup.settings': 'Settings',
       'popup.wantMore': 'Want more features?',
       'popup.requestFeature': 'Request a feature!',
-
-      // popup.js dynamic messages
       'popup.yourRepo': 'Your Repo:',
     },
     ko: {
@@ -228,7 +226,7 @@ export const I18N = (() => {
       'welcome.platform.leetcode': 'LeetCode',
       'welcome.platform.codeforces': 'Codeforces',
 
-      // popup.html
+      // popup (popup.html, popup.js)
       'popup.caption': '백준 코드를 GitHub에 동기화',
       'popup.status.needAuth': 'GitHub 계정 연결이 필요해요.',
       'popup.status.needRepo': '풀이를 올릴 저장소를 선택해주세요.',
@@ -240,8 +238,6 @@ export const I18N = (() => {
       'popup.settings': '설정',
       'popup.wantMore': '더 많은 기능을 원하시나요?',
       'popup.requestFeature': '기능을 요청하세요!',
-
-      // popup.js dynamic messages
       'popup.yourRepo': '연결된 저장소:',
     },
   };

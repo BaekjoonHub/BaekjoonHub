@@ -8,7 +8,8 @@ import { convertResultTableHeader, convertImageTagAbsoluteURL, selectBestSubmiss
 
 /*
   문제가 맞았다면 문제 관련 데이터를 파싱하는 함수의 모음입니다.
-  모든 해당 파일의 모든 함수는 findData()를 통해 호출됩니다.
+  풀이 업로드는 findData()·findDataOfSubmission(), 전체 업로드의 목록은 findUniqueResultTableListByUsername(),
+  예제 업로드는 parseSampleData()·parseProblemDescription() 으로 들어옵니다.
 */
 
 export function parseSampleData(doc) {
@@ -32,10 +33,10 @@ export function parseSampleData(doc) {
 /*
   bojData를 초기화하는 함수로 문제 요약과 코드를 파싱합니다.
 
-  - 문제 설명: problemDescription
+  - 문제 설명: problem_description
   - Github repo에 저장될 디렉토리: directory
   - 커밋 메시지: message 
-  - 백준 문제 카테고리: category
+  - 백준 문제 분류: problem_tags
   - 파일명: fileName
   - Readme 내용 : readme
 */
@@ -229,14 +230,14 @@ function parsingResultTableList(doc) {
 /*
   제출 화면의 데이터를 파싱하는 함수로 다음 데이터를 확인합니다.
     - 유저이름: username
-    - 실행결과: result
+    - 실행결과: result (화면의 글), resultCategory (data-color)
     - 메모리: memory
     - 실행시간: runtime
     - 제출언어: language
     - 제출시간: submissionTime
     - 제출번호: submissionId
     - 문제번호: problemId
-    - 해당html요소 : element
+    - 표의 행(tr)의 id: elementId
 */
 export function findFromResultTable() {
   if (!isExistResultTable()) {
@@ -246,17 +247,15 @@ export function findFromResultTable() {
 }
 
 /*
-  Fetch를 사용하여 정보를 구하는 함수로 다음 정보를 확인합니다.
+  문제 페이지의 문서에서 다음 정보를 읽습니다. 문제 번호나 설명이 없으면 빈 객체를 돌려줍니다.
 
+    - 문제 번호: problemId
+    - 문제 제목: title
     - 문제 설명: problem_description
     - 문제 입력값: problem_input
     - 문제 출력값: problem_output
-    - 제출 코드: code
-    - 문제 제목: title
-    - 문제 등급: level 
-    - Github repo에 저장될 디렉토리: directory
-    - 커밋 메시지: message 
-    - 백준 문제 카테고리: category
+    - 추가 영역(서브태스크 등): sections
+    - 예제 입출력: samples
 */
 export function parseProblemDescription(doc = document) {
   const descEl = doc.getElementById('problem_description');

@@ -131,6 +131,7 @@
         `백준허브: 이 부분(${pattern.text})이 들어 있으면 백준 서버가 제출을 거부(403)하는 것으로 알려져 있습니다. ` +
           `제출하려면 이 부분을 바꿔 주세요.`) + (hint ? ` ${hint}` : '');
     tip.style.position = 'fixed';
+    // 340 = 안내의 max-width(css/baekjoon/inject.css 의 .bjh-filter-tooltip, 320px) + 여백 20px. 한쪽을 바꾸면 함께 바꾼다
     tip.style.left = `${Math.max(8, Math.min(rect.left, (document.documentElement.clientWidth || 1000) - 340))}px`;
     tip.style.top = `${rect.bottom + 6}px`;
     document.body.appendChild(tip);

@@ -171,7 +171,7 @@
 
 .bjh-filter-tooltip {
   z-index: 10000;
-  max-width: 320px;
+  max-width: 320px; /* scripts/baekjoon/submitfilter.js 의 showTip 이 이 폭으로 위치를 정한다 */
   padding: 8px 10px;
   border-radius: 6px;
   background-color: #7f1d1d;
