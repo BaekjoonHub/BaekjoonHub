@@ -341,6 +341,28 @@ test('백준 수동 업로드: 이미 올라간 제출의 버튼을 누르면 �
   assert.equal(server.history().length, 3, 'README 가 바뀌면 같은 코드여도 커밋한다');
 });
 
+test('저장소 이름이 난이도 폴더와 같아도(Easy, Gold, 1, D3, 800) 업로드 기록의 키에 저장소 이름이 남는다', async () => {
+  const { sandbox, store } = loadPlatform(new FakeGithub(), 'baekjoon');
+  await settle();
+  const folder = '백준/Gold/1000. A+B';
+  const hooks = ['me/algorithm', 'me/Easy', 'me/Gold', 'me/1', 'me/D3', 'me/800', 'Gold/Silver', 'me/Codeforces'];
+  for (const hook of hooks) await sandbox.recordUploadInStats(hook, 'main', [{ path: `${folder}/a.py`, type: 'blob', sha: `sha-${hook}` }]);
+  const { submission, folders } = store.get('stats');
+  for (const hook of hooks) {
+    const [owner, repo] = hook.split('/');
+    assert.deepEqual(submission[owner][repo], { 백준: { '1000.A+B': { 'a.py': `sha-${hook}` } } }, hook);
+    assert.equal(folders[`${hook}/백준/1000.A+B`], folder, hook);
+    assert.ok(await sandbox.getStatsSHAfromPath(hook), `${hook}: 저장소의 기록을 찾아, 업로드마다 다시 만들지 않는다`);
+    assert.equal(await sandbox.getStatsSHAfromPath(`${hook}/백준/Silver/1000. A+B/a.py`), `sha-${hook}`, `${hook}: 티어가 바뀐 폴더는 여전히 같은 키다`);
+  }
+  // Codeforces 라는 이름의 저장소에서 바로 아래의 난이도 폴더는 예전처럼 접힌다 (이미 저장된 키를 바꾸지 않는다)
+  await sandbox.recordUploadInStats('me/Codeforces', 'main', [{ path: '800/4A. Watermelon/a.cpp', type: 'blob', sha: 'sha-4A' }]);
+  assert.equal(await sandbox.getStatsSHAfromPath('me/Codeforces/900/4A. Watermelon/a.cpp'), 'sha-4A');
+  // 난이도 폴더가 Codeforces 폴더 바로 위에 있고 저장소 이름도 숫자일 때
+  await sandbox.recordUploadInStats('me/800', 'main', [{ path: 'Codeforces/4A. Watermelon/a.cpp', type: 'blob', sha: 'sha-4A' }]);
+  assert.equal(store.get('stats').submission.me['800'].Codeforces['4A.Watermelon']['a.cpp'], 'sha-4A');
+});
+
 describe('updateLocalStorageStats — 레포 파일 목록으로 캐시 재구축', () => {
   const OLD = { tester: { algorithm: { 백준: { 'a.py': 'sha-a-old', 'deleted.py': 'sha-deleted' } } } };
   const OLD_STATS = { version: '1.0.0', branches: {}, submission: OLD };

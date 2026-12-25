@@ -8,7 +8,21 @@ import { getStats, getHook, getToken, saveStats, updateStats } from './storage.j
    저장소 읽기·쓰기와 stats 를 고쳐 쓰는 줄 세우기(updateStats)는 storage.js 에 있다. */
 
 /**
- * 경로를 따라 중첩 객체에 값을 넣습니다. (경로는 normalizePath 로 정규화한다)
+ * 캐시 키입니다. normalizePath 의 난이도·티어 필터는 경로의 어느 폴더든 지우므로, 저장소 이름이 난이도 폴더와 같으면(me/Easy, me/1)
+ * 저장소 이름까지 지운다. 그때만 저장소 이름을 떼어 두고 나머지를 정규화한다. 다른 저장소의 키는 normalizePath 의 결과 그대로다.
+ * @param {string} path - 'owner/repo' 또는 'owner/repo/파일 경로'
+ * @returns {string}
+ */
+function cacheKey(path) {
+  const key = normalizePath(path);
+  const [, hook, rest] = /^([^/]+\/[^/]+)(\/[\s\S]*)$/.exec(path) || [];
+  if (hook === undefined || key.startsWith(`${hook}/`)) return key;
+  // normalizePath 의 언어 필터가 앞의 두 폴더를 owner/repo 로 보고 건너뛰므로, 필터에 걸리지 않는 이름을 대신 붙인다
+  return hook + normalizePath(`owner/repo${rest}`).slice('owner/repo'.length);
+}
+
+/**
+ * 경로를 따라 중첩 객체에 값을 넣습니다. (경로는 cacheKey 로 정규화한다)
  * ex) updateObjectDatafromPath(submission, '_owner/_repo/백준/1000.테스트/테스트.cpp', 'sha') -> {_owner: {_repo: {백준: {'1000.테스트': {'테스트.cpp': 'sha'}}}}}
  * @param {object} obj - stats.submission
  * @param {string} path - 'owner/repo/파일 경로'
@@ -17,7 +31,7 @@ import { getStats, getHook, getToken, saveStats, updateStats } from './storage.j
 function updateObjectDatafromPath(obj, path, data) {
   let current = obj;
   // split path into array and filter out empty strings
-  const pathArray = normalizePath(path)
+  const pathArray = cacheKey(path)
     .split('/')
     .filter((p) => p !== '');
   for (const path of pathArray.slice(0, -1)) {
@@ -39,7 +53,7 @@ function updateObjectDatafromPath(obj, path, data) {
  * @returns {string}
  */
 function folderKey(hook, directory) {
-  return normalizePath(`${hook}/${directory}/_`).slice(0, -2);
+  return cacheKey(`${hook}/${directory}/_`).slice(0, -2);
 }
 
 /**
@@ -130,7 +144,7 @@ function getObjectDatafromPath(obj, path) {
   // path/obj가 비어 있으면(예: hook 미설정) 경로 필터에서 예외가 발생하므로 안전하게 null 반환
   if (isNull(obj) || isNull(path)) return null;
   let current = obj;
-  const pathArray = normalizePath(path)
+  const pathArray = cacheKey(path)
     .split('/')
     .filter((p) => p !== '');
   for (const path of pathArray.slice(0, -1)) {
