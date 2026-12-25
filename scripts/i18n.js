@@ -75,6 +75,7 @@ export const I18N = (() => {
       'welcome.error.noPush': 'You do not have write access to <a target="blank" href="https://github.com/${name}">${name}</a>. Choose a repository you can push to.',
       'welcome.error.archived': '<a target="blank" href="https://github.com/${name}">${name}</a> is archived, so nothing can be uploaded to it. Choose another repository.',
       'welcome.error.unknown': 'Something went wrong (GitHub responded with ${status}). Please try again.',
+      'welcome.error.rateLimited': 'GitHub is limiting requests right now. Please try again later.',
       'welcome.error.network': 'Could not reach GitHub. Check your network connection and try again.',
 
       // welcome: step 3 (just linked)
@@ -93,6 +94,7 @@ export const I18N = (() => {
       'welcome.conn.status.ok': 'Connected. Accepted solutions are uploaded automatically.',
       'welcome.conn.status.repoGone': 'BaekjoonHub cannot access this repository. It may have been deleted or renamed, or your access was removed. Please choose another repository.',
       'welcome.conn.status.archived': 'This repository is archived, so nothing can be uploaded to it. Please choose another repository.',
+      'welcome.conn.status.rateLimited': 'Could not check the connection because GitHub is limiting requests right now. Please try again later.',
       'welcome.conn.status.unknown': 'Could not check the connection. Check your network.',
 
       // welcome: step 3 (upload settings)
@@ -186,6 +188,7 @@ export const I18N = (() => {
       'welcome.error.noPush': '<a target="blank" href="https://github.com/${name}">${name}</a> 저장소에 쓰기 권한이 없어요. 푸시할 수 있는 저장소를 골라주세요.',
       'welcome.error.archived': '<a target="blank" href="https://github.com/${name}">${name}</a> 저장소는 보관(archive)되어 있어 올릴 수 없어요. 다른 저장소를 골라주세요.',
       'welcome.error.unknown': '문제가 생겼어요 (GitHub 응답 ${status}). 잠시 후 다시 시도해주세요.',
+      'welcome.error.rateLimited': 'GitHub 요청 한도를 넘었어요. 잠시 후 다시 시도해주세요.',
       'welcome.error.network': 'GitHub에 연결하지 못했어요. 네트워크 상태를 확인하고 다시 시도해주세요.',
 
       // welcome: 3단계 (방금 연결함)
@@ -204,6 +207,7 @@ export const I18N = (() => {
       'welcome.conn.status.ok': '정상 연결됨. 맞힌 풀이가 자동으로 올라갑니다.',
       'welcome.conn.status.repoGone': '이 저장소에 접근할 수 없어요. 삭제되었거나 이름이 바뀌었거나 권한이 없어진 것 같아요. 저장소를 다시 선택해주세요.',
       'welcome.conn.status.archived': '이 저장소는 보관(archive)되어 있어 올릴 수 없어요. 저장소를 다시 선택해주세요.',
+      'welcome.conn.status.rateLimited': 'GitHub 요청 한도를 넘어 연결 상태를 확인하지 못했어요. 잠시 후 다시 확인해주세요.',
       'welcome.conn.status.unknown': '연결 상태를 확인하지 못했어요. 네트워크 상태를 확인해주세요.',
 
       // welcome: 3단계 (업로드 설정)

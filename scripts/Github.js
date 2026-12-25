@@ -91,12 +91,21 @@ function createTimeoutSignal(timeoutMs) {
   return { signal: controller.signal, clear: () => clearTimeout(timer) };
 }
 
+/**
+ * 요청 한도 초과 응답인가. GitHub 는 403 이나 429 로 답하고, 1차 한도면 x-ratelimit-remaining 이 0, 2차 한도면 retry-after 가 올 수 있다
+ * (https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api). 재인증으로 풀리지 않으므로 토큰·권한 문제와 가른다.
+ * @param {Response} res
+ * @returns {boolean}
+ */
+export function isRateLimited(res) {
+  return [403, 429].includes(res.status) && (res.headers.get('x-ratelimit-remaining') === '0' || res.headers.get('retry-after') !== null);
+}
+
 async function handleGitHubResponse(res) {
   if (!res.ok) {
     const errorBody = await res.json().catch(() => ({}));
     const message = errorBody.message || `GitHub API error: ${res.status}`;
-    // 403 은 요청 한도 초과일 수도 있다(1차 한도: x-ratelimit-remaining 이 0, 2차 한도: retry-after). 재인증으로 풀리지 않으므로 토큰 문제와 가른다.
-    if (res.status === 403 && (res.headers.get('x-ratelimit-remaining') === '0' || res.headers.get('retry-after') !== null)) {
+    if (isRateLimited(res)) {
       throw new GitHubRateLimitError(`GitHub 요청 한도를 넘었습니다. 잠시 뒤 다시 시도해 주세요. (${message})`, res.status);
     }
     if (res.status === 401 || res.status === 403) {
