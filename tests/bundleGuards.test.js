@@ -47,10 +47,10 @@ function universalStub() {
 }
 
 /**
- * 파일들을 한 컨텍스트에 순서대로 로드한다. 최상위 런타임 오류(스텁이라 생기는 것)는 무시하고,
+ * 번들 하나를 로드한다. 최상위 런타임 오류(스텁이라 생기는 것)는 무시하고,
  * 문법 오류(SyntaxError)와 로드하면서 보낸 window.postMessage 만 모아 돌려준다.
  */
-function loadTogether(files) {
+function loadBundle(filename) {
   const problems = [];
   const stub = universalStub();
   const sandbox = {
@@ -71,12 +71,10 @@ function loadTogether(files) {
   // 콘텐츠 스크립트가 보낸 window.postMessage 는 페이지의 message 리스너에도 전달된다. jszip 3.10 부터 든 setImmediate 폴리필이 로드할 때 보낸다.
   sandbox.postMessage = (data) => problems.push(`로드하면서 window.postMessage(${JSON.stringify(data)}) 를 보낸다`);
   vm.createContext(sandbox);
-  for (const filename of files) {
-    try {
-      vm.runInContext(read(filename), sandbox, { filename });
-    } catch (error) {
-      if (error && error.name === 'SyntaxError') problems.push(`${filename}: ${error.message}`);
-    }
+  try {
+    vm.runInContext(read(filename), sandbox, { filename });
+  } catch (error) {
+    if (error && error.name === 'SyntaxError') problems.push(`${filename}: ${error.message}`);
   }
   return problems;
 }
@@ -135,7 +133,7 @@ describe('manifest 와 번들', () => {
     ];
     for (const files of loads) {
       assert.ok(files.length === 1 && files[0].startsWith('dist/'), `${files.join(', ')}: dist/ 의 번들 하나만 싣는다 (라이브러리는 import 해서 번들에 넣는다)`);
-      assert.deepEqual(loadTogether(files), [], files.join(', '));
+      assert.deepEqual(loadBundle(files[0]), [], files[0]);
     }
     for (const { matches, css = [] } of manifest.content_scripts) {
       assert.ok(css.length <= 1 && css.every((file) => file.startsWith('dist/')), `${matches[0]}: CSS 는 dist/ 의 번들 하나만 싣는다 (함께 쓰는 CSS 는 @import 한다)`);

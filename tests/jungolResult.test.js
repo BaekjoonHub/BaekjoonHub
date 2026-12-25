@@ -36,7 +36,6 @@ function loadJungol(pages) {
       disconnect() {}
     },
     setInterval: () => 0,
-    clearInterval() {},
     setTimeout: (fn) => fn(), // 다시 보기 전의 기다림을 건너뛴다
     chrome: { runtime: { id: 'test' } },
   });

@@ -46,7 +46,6 @@ function load() {
     setTimeout, // 요청 사이의 간격(fetchBoj)
     location: new URL(PAGE),
     DOMParser: class { parseFromString(html) { return fakeDocument(html); } },
-    updateProblemsFromStats: () => {},
     fetch: async (input) => {
       const url = new URL(input, PAGE);
       requested.push(url.href);

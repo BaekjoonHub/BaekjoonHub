@@ -29,11 +29,10 @@ function loadLoader(state, { existing = false, url = PAGE, username = 'tester1' 
     clearInterval: () => { state.tick = async () => {}; },
     checkEnable: async () => true,
     findUsername: () => username,
-    parseProblemDescription: () => {}, // 문제 페이지 경로는 로드만 되면 된다
     getSaveExamplesOption: async () => false,
     isExistResultTable: () => true,
     findFromResultTable: () => [{ elementId: 'solution-100000001', username: 'tester1', result: '', resultCategory: state.category }],
-    findHtmlDocumentByUrl: async (url) => { state.fetched.push(url); throw new Error('페이지를 다시 받으면 안 된다'); },
+    fetch: async (url) => { state.fetched.push(url); throw new Error('페이지를 다시 받으면 안 된다'); },
     findData: async () => { state.calls.push('findData'); return {}; }, // 빈 값이면 beginUpload 는 아무것도 올리지 않는다
   });
   for (const file of ['scripts/util.js', 'scripts/utils/pathTemplate.js', 'scripts/baekjoon/variables.js', 'scripts/baekjoon/util.js']) vm.runInContext(source(file), context, { filename: file });

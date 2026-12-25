@@ -86,7 +86,6 @@ function load(extra = {}) {
     getProblemFromStats: async () => null,
     updateProblemsFromStats: () => {},
     getSubmitCodeFromStats: async () => 'print(1)',
-    updateSubmitCodeFromStats: () => {},
     getSolvedACFromStats: async () => undefined,
     updateSolvedACFromStats: () => {},
     chrome: { runtime: { sendMessage: async () => undefined } },

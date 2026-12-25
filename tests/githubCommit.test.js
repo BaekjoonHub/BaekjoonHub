@@ -4,7 +4,7 @@
 // 예전 업로드는 "ref 조회 → tree → commit → ref 갱신(force: true)" 이라, 그 사이 같은 브랜치에 다른 커밋이
 // 올라가면(다른 탭·다른 플랫폼·다른 기기) 그 커밋이 브랜치 이력에서 사라졌다. 이제 ref 는 fast-forward 로만
 // 옮기고, GitHub 가 거절하면(422 Update is not a fast forward, 2026-09-24 TIL2 에서 실측) 최신 ref 위에
-// 다시 커밋한다. Github.js 는 classic script 라 util.js 와 함께 fetch 스텁을 넣은 vm 에 원문을 로드한다.
+// 다시 커밋한다. Github.js 는 util.js 와 함께 fetch 스텁을 넣은 vm 에 로드한다(helpers/source.js).
 // 일부러 다루지 않는 것: AbortSignal.timeout 이 없는 브라우저(Chrome 103 미만)의 AbortController 대체 경로
 // (Chrome 111 미만은 지원하지 않는다).
 

@@ -39,7 +39,7 @@ test('채점이 끝났는지는 statusCode 로, 올릴 제출인지는 정답 �
   // 오답(11): 채점은 끝났지만 올리지 않는다
   assert.equal(context.isJudged({ ...DETAILS, statusCode: 11 }), true);
   assert.equal(context.isUploadable({ ...DETAILS, statusCode: 11 }, NOW), false);
-  // 채점 중이거나 볼 수 없는 제출은 다시 본다
+  // 채점 중이거나(다시 본다) 볼 수 없는(null, 다시 보지 않는다) 제출은 채점이 끝난 것으로 보지 않는다
   // 제출 직후 LeetCode 는 몇 초 동안 16 을 준다
   for (const pending of [null, undefined, { ...DETAILS, statusCode: null }, { ...DETAILS, statusCode: undefined }, { ...DETAILS, statusCode: 16 }]) {
     assert.equal(context.isJudged(pending), false);

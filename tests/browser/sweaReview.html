@@ -7,7 +7,6 @@
 const checks = document.querySelector('#checks');
 function assert(value, message) { if (!value) throw new Error(message); }
 function pass(text) { const li = document.createElement('li'); li.textContent = text; checks.append(li); }
-window.log = () => {};
 window.chrome = { runtime: { id: 'local-regression-test' } };
 </script>
 <script>
@@ -58,7 +57,7 @@ window.chrome = { runtime: { id: 'local-regression-test' } };
   window.updateLocalStorageStats = async () => ({ branches:{'test/repo':'main'} });
   window.getHook = async () => 'test/repo'; window.getToken = async () => 'test';
   window.GitHub = class { async getReference() {} async commitTreeItems(branch, items) { committed.push(items); } };
-  window.JSZip = class { constructor() {this.files={};} folder() {return this;} file() {return this;} };
+  window.JSZip = class { constructor() {this.files={};} file() {return this;} };
   window.recordUploadInStats = async () => {};
   window.getSaveExamplesOption = async () => false;
   await uploadAllSolvedProblem();
