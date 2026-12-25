@@ -1,9 +1,8 @@
-import { isEmpty, isNull, solvedTierName } from '../util.js';
+import { isEmpty, solvedTierName, uploadFailureReason } from '../util.js';
 import { GitHub } from '../Github.js';
 import { Toast } from '../toast.js';
-import { getToken, getHook } from '../storage.js';
 import { recordUploadInStats } from '../stats.js';
-import { uploadWithSavedAuth, upload, samplesToFileEntries } from '../upload.js';
+import { uploadWithSavedAuth, requireConnection, upload, samplesToFileEntries } from '../upload.js';
 import { uploadAllSolved } from '../uploadAll.js';
 import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 import { findUsername, findUniqueResultTableListByUsername, findDataOfSubmission, isContestProblem, parseProblemDescription, getSolvedACById, buildBojDirectory, pickProblemTitle } from './parsing.js';
@@ -16,9 +15,7 @@ import { findUsername, findUniqueResultTableListByUsername, findDataOfSubmission
  */
 export async function uploadOneSolveProblemOnGit(bojData, cb) {
   try {
-    return await uploadWithSavedAuth(upload, bojData, cb, () => {
-      Toast.raiseToast('GitHub 토큰이 만료되었습니다. BaekjoonHub 설정에서 토큰을 새로고침해주세요.');
-    });
+    return await uploadWithSavedAuth(upload, bojData, cb, (error) => Toast.raiseToast(uploadFailureReason(error)));
   } catch (e) {
     if (e.name === 'GitHubRateLimitError') Toast.raiseToast(e.message);
     throw e;
@@ -49,9 +46,7 @@ export function uploadAllSolvedProblem() {
 
 /** 문제 페이지의 예제 입출력만 올립니다. 연결이 없을 때를 포함해 실패는 던지고, 버튼(baekjoon.js)이 실패로 표시한다. */
 export async function uploadExamplesFromProblemPage(samples) {
-  const token = await getToken();
-  const hook = await getHook();
-  if (isNull(token) || isNull(hook)) throw new Error('GitHub 저장소가 연결되어 있지 않습니다. BaekjoonHub 설정을 확인해 주세요.');
+  const { token, hook } = await requireConnection();
   const { problemId, title: pageTitle } = parseProblemDescription();
   if (!problemId) throw new Error('문제 번호를 파싱할 수 없습니다.');
   const solvedJson = await getSolvedACById(problemId);

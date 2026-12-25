@@ -88,7 +88,7 @@ function handleMessage(request, sender, sendResponse) {
   } else if (request && request.closeWebPage === true && request.isSuccess === false) {
     const reason = request.reason === 'denied' ? 'denied' : 'failed';
     chrome.storage.local.set({ pipe_baekjoonhub: false }, () => openWelcome(sender, `?auth_error=${reason}`));
-  } else if (request && request.sender == "baekjoon" && request.task == "SolvedApiCall") {
+  } else if (request && request.sender === 'baekjoon' && request.task === 'SolvedApiCall') {
     SolvedApiCall(request.problemId).then((res) => sendResponse(res));
   }
   return true;

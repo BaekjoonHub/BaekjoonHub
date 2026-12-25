@@ -5,7 +5,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const { source } = require('./helpers/source.js');
+const { source, directoryBuilder } = require('./helpers/source.js');
 
 const CODE = '#include <bits/stdc++.h>\nint main() { return 1 < 2 && 3 > 2; }\n';
 const SUBMISSION = {
@@ -63,7 +63,7 @@ async function loadCodeforces(url, statuses, { handle = 'me', page = SOURCE_PAGE
     checkEnable: async () => true,
     getToken: async () => 'token',
     getHook: async () => 'owner/repo',
-    buildDirectory: async (platform, variables) => variables._defaultDir,
+    buildDirectory: directoryBuilder(),
     uploadUnlessSame: async (bojData) => uploaded.push(bojData),
     uploadOrThrow: async () => {},
     Toast: class {
@@ -71,9 +71,8 @@ async function loadCodeforces(url, statuses, { handle = 'me', page = SOURCE_PAGE
         toasts.push({ message, link: link && { ...link } }); // vm 안에서 만든 객체는 프로토타입이 달라 deepEqual 이 실패한다
       }
     },
-    ToastType: {},
   });
-  for (const file of ['scripts/util.js', 'scripts/utils/pathTemplate.js', 'scripts/codeforces/variables.js', 'scripts/codeforces/parsing.js', 'scripts/codeforces/codeforces.js']) {
+  for (const file of ['scripts/util.js', 'scripts/codeforces/variables.js', 'scripts/codeforces/parsing.js', 'scripts/codeforces/codeforces.js']) {
     vm.runInContext(source(file), context, { filename: file });
   }
   await settle();

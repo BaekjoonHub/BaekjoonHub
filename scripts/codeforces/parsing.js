@@ -1,6 +1,5 @@
 import { isNull, toPathSegment, getDateString } from '../util.js';
 import { buildDirectory } from '../utils/directory.js';
-import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 import { CODEFORCES_FRESH_MS, codeforcesLanguage } from './variables.js';
 
 /*
@@ -73,12 +72,10 @@ export async function makeData(submission, code) {
   const time = submission.timeConsumedMillis ?? 0;
   const memory = Math.round((submission.memoryConsumedBytes ?? 0) / 1024);
   const directory = await buildDirectory('codeforces', {
-    platform: PLATFORM_FOLDERS.codeforces,
     level,
     id: problemId,
     title: safeTitle,
     language,
-    _defaultDir: `${PLATFORM_FOLDERS.codeforces}/${level}/${problemId}. ${safeTitle}`,
   });
   const message = `[${level}] Title: ${title}, Time: ${time} ms, Memory: ${memory} KB -BaekjoonHub`;
   const fileName = `${safeTitle}.${extension}`;

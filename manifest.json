@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "백준허브(BaekjoonHub)",
-  "description": "Automatically integrate your BOJ submissions to GitHub",
+  "description": "Automatically upload your accepted solutions (BOJ, Programmers, SWEA, JUNGOL, DOJ, LeetCode, Codeforces) to GitHub",
   "homepage_url": "https://github.com/BaekjoonHub/BaekjoonHub",
   "version": "1.9.4",
   "author": "flaxinger",

@@ -51,13 +51,24 @@ export async function uploadUnlessSame(bojData, markUploaded, uploadOne) {
   await uploadOne(bojData, markUploaded);
 }
 
+/** 토큰이나 저장소가 없을 때 사용자에게 보여 줄 문구 */
+export const NOT_CONNECTED_MESSAGE = 'GitHub 저장소가 연결되어 있지 않습니다. BaekjoonHub 설정을 확인해 주세요.';
+
+/** 저장된 토큰과 저장소. 하나라도 없으면 던진다. */
+export async function requireConnection() {
+  const token = await getToken();
+  const hook = await getHook();
+  if (isNull(token) || isNull(hook)) throw new Error(NOT_CONNECTED_MESSAGE);
+  return { token, hook };
+}
+
 /**
  * 저장된 토큰과 저장소로 풀이 하나를 올립니다. 백준·프로그래머스·SWEA 의 uploadOneSolveProblemOnGit 이 함께 쓴다.
  * 연결이 없거나 토큰이 만료됐으면 콘솔에만 남기고 조용히 끝난다. 그 밖의 실패는 던진다.
  * @param {function(string, string, object, function): Promise} commit - 커밋하는 함수 (token, hook, bojData, cb). upload 나 SWEA 의 uploadSWEA
  * @param {object} bojData - 플랫폼의 파싱 결과
  * @param {function} cb - 업로드 뒤 완료 표시 콜백
- * @param {function(): void} [onTokenExpired] - 토큰이 만료됐을 때 플랫폼이 더 할 일 (토스트, 실패 아이콘)
+ * @param {function(Error): void} [onTokenExpired] - 토큰이 만료됐을 때 플랫폼이 더 할 일 (토스트, 실패 아이콘)
  */
 export async function uploadWithSavedAuth(commit, bojData, cb, onTokenExpired) {
   const token = await getToken();
@@ -72,7 +83,7 @@ export async function uploadWithSavedAuth(commit, bojData, cb, onTokenExpired) {
   } catch (e) {
     if (e.name !== 'TokenExpiredError') throw e;
     console.error('GitHub 토큰이 만료되었거나 유효하지 않습니다.', e);
-    if (onTokenExpired) onTokenExpired();
+    if (onTokenExpired) onTokenExpired(e);
   }
 }
 
@@ -83,9 +94,7 @@ export async function uploadWithSavedAuth(commit, bojData, cb, onTokenExpired) {
  * @param {function} cb - 업로드 뒤 완료 표시 콜백 (branches, directory, committed)
  */
 export async function uploadOrThrow(bojData, cb) {
-  const token = await getToken();
-  const hook = await getHook();
-  if (isNull(token) || isNull(hook)) throw new Error('GitHub 저장소가 연결되어 있지 않습니다. BaekjoonHub 설정을 확인해 주세요.');
+  const { token, hook } = await requireConnection();
   return upload(token, hook, bojData, cb);
 }
 

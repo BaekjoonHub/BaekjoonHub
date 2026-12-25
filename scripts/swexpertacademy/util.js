@@ -1,5 +1,5 @@
 import { isNull, uploadedTreeUrl } from '../util.js';
-import { Toast, ToastType } from '../toast.js';
+import { Toast } from '../toast.js';
 import { uploadAllIcon, confirmUploadAll } from '../uploadAll.js';
 import { uploadState } from './variables.js';
 
@@ -36,7 +36,7 @@ export function markUploadedCSS(branches, directory, committed) {
   const elem = document.getElementById('BaekjoonHub_progress_elem');
   if (isNull(elem)) {
     const id = uploadState.problemId;
-    new Toast(committed ? `SWEA ${id}번 풀이를 GitHub 에 올렸습니다.` : `SWEA ${id}번: 같은 코드가 이미 GitHub 에 올라가 있습니다.`, ToastType.Succes, 5000);
+    Toast.raiseSuccess(committed ? `SWEA ${id}번 풀이를 GitHub 에 올렸습니다.` : `SWEA ${id}번: 같은 코드가 이미 GitHub 에 올라가 있습니다.`);
     return;
   }
   elem.className = 'markuploaded';

@@ -1,6 +1,5 @@
 import { isNull, isEmpty, preProcessEmptyObj, toPathSegment, parseNumberFromString, getDateString, unescapeHtml, log, solvedTierName } from '../util.js';
 import { buildDirectory } from '../utils/directory.js';
-import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 import { RESULT_CATEGORY, getLanguageExtension } from './variables.js';
 import { fetchBoj } from './fetch.js';
 import { PROBLEM_CACHE_FORMAT, updateProblemsFromStats, getProblemFromStats, getSubmitCodeFromStats, updateSubmitCodeFromStats, getSolvedACFromStats, updateSolvedACFromStats } from './storage.js';
@@ -87,16 +86,12 @@ export async function findDataOfSubmission(data) {
  * @returns {Promise<string>}
  */
 export function buildBojDirectory(problemId, title, level, language) {
-  const tier = level.replace(/ .*/, '');
-  const safeTitle = toPathSegment(title);
   return buildDirectory('baekjoon', {
-    platform: PLATFORM_FOLDERS.baekjoon,
-    level: tier,
+    level: level.replace(/ .*/, ''),
     levelFull: level,
     id: problemId,
-    title: safeTitle,
+    title: toPathSegment(title),
     language,
-    _defaultDir: `${PLATFORM_FOLDERS.baekjoon}/${tier}/${problemId}. ${safeTitle}`, // 번호 뒤는 U+2005 (제목의 공백을 바꾸는 문자와 같다)
   });
 }
 
@@ -324,7 +319,7 @@ async function fetchSubmitCodeById(submissionId) {
 }
 
 async function fetchSolvedACById(problemId) {
-  return chrome.runtime.sendMessage({sender: "baekjoon", task : "SolvedApiCall", problemId : problemId});
+  return chrome.runtime.sendMessage({ sender: 'baekjoon', task: 'SolvedApiCall', problemId });
 }
 
 async function getProblemDescriptionById(problemId) {
@@ -359,10 +354,10 @@ export async function getSolvedACById(problemId) {
 }
 
 /**
- * 제출 소스코드, 문제 설명, 예시 입력, 예시 출력, 문제 태그를 반환합니다.
- * @param {Object} problemId
- * @param {Object} submissionId
- * @returns {Object} { problemId, submissionId, code, problem_description, problem_input, problem_output, problem_tags }
+ * 문제 정보와 제출 코드를 함께 가져옵니다.
+ * @param {string} problemId
+ * @param {string} submissionId
+ * @returns {Promise<(object|null)>} { problemId, submissionId, title, level, code, problem_description, problem_input, problem_output, sections, problem_tags, samples, deleted }. 번호가 없으면 null
  */
 async function findProblemInfoAndSubmissionCode(problemId, submissionId) {
   log('in find with promise');

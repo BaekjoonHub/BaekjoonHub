@@ -1,7 +1,7 @@
 import { log, isNull, isEmpty, getVersion, isNotEmpty } from '../util.js';
 import { Toast } from '../toast.js';
 import { getStats, getToken, getHook, getSaveExamplesOption } from '../storage.js';
-import { versionUpdate, uploadUnlessSame } from '../upload.js';
+import { NOT_CONNECTED_MESSAGE, versionUpdate, uploadUnlessSame } from '../upload.js';
 import { checkEnable } from '../enable.js';
 import { isLanguageInPath } from '../utils/directory.js';
 import './statusicons.js';
@@ -144,7 +144,7 @@ async function processManualUploadQueue() {
     const { data, button } = manualUploadQueue.shift();
     // 연결이 없으면 uploadOneSolveProblemOnGit 이 올리지 않고 조용히 끝나 버튼이 "업로드 완료"로 바뀌었다. 버튼을 건드리기 전에 알린다.
     if (isNull(await getToken()) || isNull(await getHook())) {
-      Toast.raiseToast('GitHub 저장소가 연결되어 있지 않습니다. BaekjoonHub 설정을 확인해 주세요.');
+      Toast.raiseToast(NOT_CONNECTED_MESSAGE);
       showManualState(button, 'bjh-upload-icon', 'GitHub에 업로드');
       continue;
     }
