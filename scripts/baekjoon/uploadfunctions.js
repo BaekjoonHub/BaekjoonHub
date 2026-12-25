@@ -47,13 +47,11 @@ export function uploadAllSolvedProblem() {
   });
 }
 
+/** 문제 페이지의 예제 입출력만 올립니다. 연결이 없을 때를 포함해 실패는 던지고, 버튼(baekjoon.js)이 실패로 표시한다. */
 export async function uploadExamplesFromProblemPage(samples) {
   const token = await getToken();
   const hook = await getHook();
-  if (isNull(token) || isNull(hook)) {
-    console.error('GitHub 저장소가 연결되어 있지 않아 올리지 않습니다.', { hasToken: !isNull(token), hasHook: !isNull(hook) });
-    return;
-  }
+  if (isNull(token) || isNull(hook)) throw new Error('GitHub 저장소가 연결되어 있지 않습니다. BaekjoonHub 설정을 확인해 주세요.');
   const { problemId, title: pageTitle } = parseProblemDescription();
   if (!problemId) throw new Error('문제 번호를 파싱할 수 없습니다.');
   const solvedJson = await getSolvedACById(problemId);

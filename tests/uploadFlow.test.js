@@ -233,6 +233,17 @@ test('백준 수동 업로드: 토큰이 만료됐으면 안내하고, 버튼은
   assert.match(toasts[0], /토큰이 만료/);
 });
 
+test('백준 예제 업로드: 토큰이나 저장소가 없으면 요청 없이 던져, 버튼이 업로드 완료로 바뀌지 않는다', async () => {
+  for (const missing of ['BaekjoonHub_token', 'BaekjoonHub_hook']) {
+    const server = new FakeGithub();
+    const { sandbox, store } = loadPlatform(server, 'baekjoon');
+    await settle();
+    store.delete(missing);
+    await assert.rejects(sandbox.uploadExamplesFromProblemPage([{ input: '1', output: '2' }]), /연결되어 있지 않습니다/, missing);
+    assert.deepEqual(server.requests, [], missing);
+  }
+});
+
 test('백준 수동 업로드: 2667번처럼 추가 영역이 없는 문제도 파싱한 코드와 README를 올린다', async () => {
   const server = new FakeGithub();
   const { sandbox } = loadPlatform(server, 'baekjoon');
