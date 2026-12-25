@@ -11,7 +11,7 @@ import { convertResultTableHeader, convertImageTagAbsoluteURL, selectBestSubmiss
   모든 해당 파일의 모든 함수는 findData()를 통해 호출됩니다.
 */
 
-export function parseSampleData(doc = document) {
+export function parseSampleData(doc) {
   const samples = [];
   let i = 1;
   while (true) {
@@ -105,7 +105,7 @@ export function buildBojDirectory(problemId, title, level, language) {
  * @returns {Object} { directory, fileName, message, readme, code }
  */
 async function makeDetailMessageAndReadme(data) {
-  const { problemId, submissionId, result, title, level, problem_tags,
+  const { problemId, result, title, level, problem_tags,
     problem_description, problem_input, problem_output, sections, submissionTime,
     code, language, memory, runtime, samples, deleted } = data;
   const score = parseNumberFromString(result);
@@ -185,7 +185,7 @@ export function isExistResultTable() {
 */
 function parsingResultTableList(doc) {
   const table = doc.getElementById('status-table');
-  if (table === null || table === undefined || table.length === 0) return [];
+  if (isNull(table)) return [];
   const headers = Array.from(table.rows[0].cells, (x) => convertResultTableHeader(x.innerText.trim()));
 
   const list = [];

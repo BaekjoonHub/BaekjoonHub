@@ -26,7 +26,6 @@ export function preProcessEmptyObj(obj) {
 export function isNotEmpty(obj) {
   if (isEmpty(obj)) return false;
   if (typeof obj !== 'object') return true;
-  if (obj.length === 0) return false;
   for (const key in obj) {
     if (obj.hasOwnProperty(key)) {
       if (!isNotEmpty(obj[key])) return false;

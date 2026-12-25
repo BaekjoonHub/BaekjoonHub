@@ -322,9 +322,6 @@ html.dark .var-badge {
 .tmpl-group {
   margin-bottom: 14px;
 }
-.tmpl-group:last-of-type {
-  margin-bottom: 0;
-}
 
 .tmpl-label-row {
   display: flex;

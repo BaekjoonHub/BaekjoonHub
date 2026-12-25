@@ -60,7 +60,7 @@ function safeText(el) {
 
 /** 조회 중인(검색창) 닉네임을 추출합니다. */
 function getSearchedNickname(root) {
-  const el = querySelectorFallback(['#searchinput', 'input[name="searchinput"]', 'input#searchinput'], root);
+  const el = querySelectorFallback(['#searchinput', 'input[name="searchinput"]'], root);
   return (el?.value || '').trim();
 }
 

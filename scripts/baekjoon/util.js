@@ -16,9 +16,7 @@ export function startUpload() {
   elem.innerHTML = `<div id="BaekjoonHub_progress_elem" class="BaekjoonHub_progress"></div>`;
   const target = document.getElementById('status-table')?.childNodes[1].childNodes[0].childNodes[3] || document.querySelector('div.table-responsive > table > tbody > tr > td:nth-child(5)');
   target.append(elem);
-  if (target.childNodes.length > 0) {
-    target.childNodes[0].append(elem);
-  }
+  target.childNodes[0].append(elem);
   startUploadCountDown();
 }
 
@@ -56,7 +54,7 @@ function markUploadFailedCSS() {
  */
 function startUploadCountDown() {
   uploadState.uploading = true;
-  uploadState.countdown = setTimeout(() => {
+  setTimeout(() => {
     if (uploadState.uploading === true) {
       markUploadFailedCSS();
     }
@@ -170,8 +168,7 @@ export function convertResultTableHeader(header) {
   }
 }
 
-export function convertImageTagAbsoluteURL(doc = document) {
-  if(isNull(doc)) return;
+export function convertImageTagAbsoluteURL(doc) {
   // img src 와 a href 의 상대 경로를 절대 주소로 바꾼다. currentSrc 는 DOMParser 문서에서 항상 빈 문자열이라 속성값을 읽는다.
   for (const [selector, attribute] of [['img[src]', 'src'], ['a[href]', 'href']]) {
     for (const x of doc.querySelectorAll(selector)) {
