@@ -13,10 +13,8 @@ let pickAccount = false; // 이 페이지에서 로그아웃한 뒤에는 다른
 let banner = null; // [i18n key, params]: 이번에 만들거나 연결한 저장소 안내
 let reposLoaded = false;
 
-const ghFetch = (token, path, init) => fetch(`https://api.github.com${path}`, {
-  ...init,
-  headers: { Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json' },
-});
+const ghHeaders = (token) => ({ Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json' });
+const ghFetch = (token, path, init) => fetch(`https://api.github.com${path}`, { ...init, headers: ghHeaders(token) });
 
 /**
  * 빈 레포에 README.md 를 생성한다.
@@ -32,7 +30,7 @@ const ghFetch = (token, path, init) => fetch(`https://api.github.com${path}`, {
  * 사이의 동시 생성 race 로 떨어지는 422 도 무시한다.
  */
 const initializeEmptyRepoWelcome = async (token, hook, branch) => {
-  const headers = { Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json', 'content-type': 'application/json' };
+  const headers = { ...ghHeaders(token), 'content-type': 'application/json' };
   const probeUrl = `https://api.github.com/repos/${hook}/contents/README.md?ref=${encodeURIComponent(branch)}`;
   const probe = await fetch(probeUrl, { headers });
   if (probe.ok) {
