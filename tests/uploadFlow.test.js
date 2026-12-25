@@ -399,6 +399,14 @@ describe('같은 탭에서 stats 저장이 겹쳐도 서로의 변경을 지우�
     }
   });
 
+  test('설치하고 처음 연 페이지에서 stats 를 만들기 전에 읽어도 전체 업로드 버튼을 붙인다', async () => {
+    for (const delay of DELAYS) {
+      const { sandbox } = loadPlatform(new FakeGithub(), 'programmers', { stats: null });
+      sandbox.checkEnable = () => ticks(delay).then(() => true);
+      assert.equal(await sandbox.prepareUploadAllPage(), true, `${delay}`);
+    }
+  });
+
   test('SWEA 업로드 뒤의 브랜치 재확인과 업로드 기록', async () => {
     for (const delay of DELAYS) {
       const server = makeServer({ branches: { old: 'c0', trunk: 'c0' }, defaultBranch: 'trunk' });

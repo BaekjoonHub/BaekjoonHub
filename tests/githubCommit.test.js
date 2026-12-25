@@ -204,10 +204,11 @@ describe('commitTreeItems — ref 는 fast-forward 로만 옮긴다', () => {
   });
 });
 
-test('403 은 요청 한도 초과(x-ratelimit-remaining 이 0 이거나 retry-after 가 있음)와 토큰 문제를 가려 던지고, 안내 문구도 다르다', async () => {
+test('403·429 는 요청 한도 초과(x-ratelimit-remaining 이 0 이거나 retry-after 가 있음)와 토큰 문제를 가려 던지고, 안내 문구도 다르다', async () => {
   for (const [label, status, headers, errorName] of [
     ['남은 요청 수가 0', 403, { 'x-ratelimit-remaining': '0' }, 'GitHubRateLimitError'],
     ['retry-after 가 있다', 403, { 'x-ratelimit-remaining': '4990', 'retry-after': '60' }, 'GitHubRateLimitError'],
+    ['429 로 온 한도', 429, { 'x-ratelimit-remaining': '0' }, 'GitHubRateLimitError'],
     ['한도와 무관한 403', 403, { 'x-ratelimit-remaining': '4990' }, 'TokenExpiredError'],
     ['401 은 헤더와 상관없이 토큰 문제', 401, { 'x-ratelimit-remaining': '0', 'retry-after': '60' }, 'TokenExpiredError'],
   ]) {
