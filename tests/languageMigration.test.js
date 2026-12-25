@@ -223,7 +223,7 @@ test('옛 완료 표시(true)가 있어도 한 번 더 검사해 옮기고, 표�
     getObjectFromLocalStorage: async (key) => store[key],
     saveObjectInLocalStorage: async (obj) => { Object.assign(store, JSON.parse(JSON.stringify(obj))); },
   });
-  for (const file of ['scripts/utils/pathNormalize.js', 'scripts/utils/directory.js', 'scripts/utils/languageMigration.js']) vm.runInContext(source(file), context, { filename: file });
+  for (const file of ['scripts/utils/pathNormalize.js', 'scripts/utils/pathTemplate.js', 'scripts/utils/directory.js', 'scripts/utils/languageMigration.js']) vm.runInContext(source(file), context, { filename: file });
   const git = {
     getDefaultBranchOnRepo: async () => 'main',
     getReference: async () => ({ refSHA: 'c0', ref: 'refs/heads/main' }),

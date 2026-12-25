@@ -1,3 +1,5 @@
+import { CLIENT_ID, REDIRECT_URL } from './oauth2.js';
+
 /* GitHub 인증을 마치고 돌아온 콜백 주소(REDIRECT_URL)에서 code 를 토큰으로 바꿔 background 에 넘긴다. 시작은 oauth2.js 가 한다. */
 
 const localAuth = {
@@ -6,9 +8,7 @@ const localAuth = {
    */
   init() {
     this.ACCESS_TOKEN_URL = 'https://github.com/login/oauth/access_token';
-    this.CLIENT_ID = '975f8d5cf6686dd1faed';
     this.CLIENT_SECRET = '934b2bfc3bb3ad239bc67bdfa81a378b1616dd1e';
-    this.REDIRECT_URL = 'https://github.com/BaekjoonHub/BaekjoonHub';
   },
 
   /**
@@ -33,7 +33,7 @@ const localAuth = {
   requestToken(code) {
     const that = this;
     const data = new FormData();
-    data.append('client_id', this.CLIENT_ID);
+    data.append('client_id', CLIENT_ID);
     data.append('client_secret', this.CLIENT_SECRET);
     data.append('code', code);
 
@@ -94,7 +94,7 @@ localAuth.init(); // load params.
 const link = window.location.href;
 
 /* Check for open pipe */
-if (link.startsWith(localAuth.REDIRECT_URL)) {
+if (link.startsWith(REDIRECT_URL)) {
   chrome.storage.local.get('pipe_baekjoonhub', (data) => {
     // 파이프 값은 oAuth2.begin 이 만든 state 다. 예전 버전이 남긴 true 는 어떤 state 와도 같지 않다.
     const pipe = data && data.pipe_baekjoonhub;

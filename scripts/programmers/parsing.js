@@ -1,10 +1,11 @@
 import { toPathSegment, getDateString, isEmpty, isNull } from '../util.js';
 import { extensionFromFileLabel } from '../utils/languageExtension.js';
 import { buildDirectory } from '../utils/directory.js';
+import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 
 /*
   문제가 맞았다면 문제 관련 데이터를 파싱하는 함수의 모음입니다.
-  모든 해당 파일의 모든 함수는 parseData()를 통해 호출됩니다.
+  단건 업로드는 parseData(), 전체 업로드는 findAllSolvedProblems()·fetchProblemCodeAndData() 로 들어옵니다.
 */
 
 /* 빈칸 채우기 문제: 입력 칸의 값을 끼워 넣어 코드 원문을 다시 만든다 */
@@ -34,9 +35,6 @@ export async function parseData() {
   const lessonEl = document.querySelector('.lesson-content') || document.querySelector('[data-lesson-id]');
   const problemId = lessonEl.getAttribute('data-lesson-id');
   const level = lessonEl.getAttribute('data-challenge-level');
-  /* 레슨 페이지의 og:url / twitter:url 은 모두 사이트 루트(https://programmers.co.kr/)를 가리키므로
-     문제 링크로 쓸 수 없다. 전체 업로드 경로(fetchProblemCodeAndData)와 동일하게 문제 번호로 구성한다. */
-  const link = `https://school.programmers.co.kr/learn/courses/30/lessons/${problemId}`;
   // 구분은 README 에만 쓰므로 폴더 이름용 변환(전각 문자·U+2005)을 거치지 않는다 (#421)
   const division = [...document.querySelector('ol.breadcrumb').childNodes]
     .filter((x) => x.className !== 'active')
@@ -71,7 +69,7 @@ export async function parseData() {
   /*프로그래밍 언어별 폴더 정리 옵션을 위한 언어 값 가져오기*/
   const language = document.querySelector('div#tour7 > button').textContent.trim();
 
-  return makeData({ link, problemId, level, title, division, language_extension, code, result_message, runtime, memory, language, submissionTime: getDateString(new Date(Date.now())) });
+  return makeData({ problemId, level, title, division, language_extension, code, result_message, runtime, memory, language, submissionTime: getDateString(new Date(Date.now())) });
 }
 
 /* 통과 칸 글자에서 가장 느린 칸의 시간·메모리를 고른다. SQL 처럼 측정값이 없으면 undefined */
@@ -85,14 +83,16 @@ function parsePassedPerformance(texts) {
 /* 전체 업로드(fetchProblemCodeAndData)는 채점 결과와 제출 시각을 볼 수 없어 runtime·memory·result_message·submissionTime 없이 부른다.
    그때 README 에는 성능 요약·채점결과·제출 일자 절이 없다(커밋 메시지는 전체 업로드가 쓰지 않는다). */
 async function makeData(origin) {
-  const { problemId, level, result_message, division, language_extension, title, runtime, memory, code, language, link, submissionTime } = origin;
+  const { problemId, level, result_message, division, language_extension, title, runtime, memory, code, language, submissionTime } = origin;
+  // 레슨 페이지의 og:url / twitter:url 은 모두 사이트 루트(https://programmers.co.kr/)를 가리키므로 문제 번호로 만든다
+  const link = `https://school.programmers.co.kr/learn/courses/30/lessons/${problemId}`;
   const directory = await buildDirectory('programmers', {
-    platform: '프로그래머스',
+    platform: PLATFORM_FOLDERS.programmers,
     level,
     id: problemId,
     title: toPathSegment(title),
     language,
-    _defaultDir: `프로그래머스/${level}/${problemId}. ${toPathSegment(title)}`,
+    _defaultDir: `${PLATFORM_FOLDERS.programmers}/${level}/${problemId}. ${toPathSegment(title)}`,
   });
   const levelWithLv = `${level}`.includes('lv') ? level : `lv${level}`.replace('lv', 'level ');
   const message = `[${levelWithLv}] Title: ${title}${isNull(runtime) ? '' : `, Time: ${runtime}, Memory: ${memory}`} -BaekjoonHub`;
@@ -171,7 +171,5 @@ export async function fetchProblemCodeAndData(problemInfo) {
   const langBtnEl = doc.querySelector('div#tour7 > button, .language-select button');
   const language = langBtnEl ? langBtnEl.textContent.trim() : language_extension;
 
-  const link = `https://school.programmers.co.kr/learn/courses/30/lessons/${problemId}`;
-
-  return makeData({ link, problemId, level, title, division, language_extension, code, language });
+  return makeData({ problemId, level, title, division, language_extension, code, language });
 }

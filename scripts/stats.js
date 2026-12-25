@@ -167,7 +167,7 @@ export async function updateLocalStorageStats({ version = null } = {}) {
     return current;
   }
   const git = new GitHub(hook, token);
-  // #346 마이그레이션: 언어별 정리 모드의 구 파이썬 폴더(Python3/PyPy3 등)를 Python/ 으로 통합.
+  // 언어 폴더 마이그레이션(#346, #423): 언어별 정리 모드나 `${language}` 템플릿의 옛 언어 폴더(Python3/, C++17/ 등)를 표준 이름(Python/, C++/)으로 통합.
   // 재구축 전에 수행해 이후 트리 조회가 통합된 경로를 읽게 한다. 실패(보호 브랜치·경합 등)해도 재구축은
   // 계속하며, 완료 플래그는 표준 상태가 확인된 재구축에서만 기록되므로 그때까지 재구축마다 재검사한다.
   try {

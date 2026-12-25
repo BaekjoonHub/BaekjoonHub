@@ -46,7 +46,6 @@ function load() {
     setTimeout, // 요청 사이의 간격(fetchBoj)
     location: new URL(PAGE),
     DOMParser: class { parseFromString(html) { return fakeDocument(html); } },
-    updateProblemsFromStats: () => {},
     fetch: async (input) => {
       const url = new URL(input, PAGE);
       requested.push(url.href);
@@ -55,7 +54,7 @@ function load() {
       return { ok: body !== undefined, status: body === undefined ? 404 : 200, text: async () => body };
     },
   });
-  for (const file of ['scripts/util.js', 'scripts/upload.js', 'scripts/uploadAll.js', 'scripts/baekjoon/util.js', 'scripts/baekjoon/fetch.js', 'scripts/baekjoon/parsing.js']) {
+  for (const file of ['scripts/util.js', 'scripts/utils/pathTemplate.js', 'scripts/upload.js', 'scripts/uploadAll.js', 'scripts/baekjoon/util.js', 'scripts/baekjoon/fetch.js', 'scripts/baekjoon/parsing.js']) {
     vm.runInContext(source(file), context, { filename: file });
   }
   return { context, requested, pages };

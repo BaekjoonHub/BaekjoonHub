@@ -1,5 +1,6 @@
 import { uploadWithSavedAuth, upload } from '../upload.js';
 import { uploadAllSolved } from '../uploadAll.js';
+import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 import { findAllSolvedProblems, fetchProblemCodeAndData } from './parsing.js';
 
 /**
@@ -17,7 +18,7 @@ export async function uploadOneSolveProblemOnGit(bojData, cb) {
  */
 export function uploadAllSolvedProblem() {
   return uploadAllSolved({
-    folder: '프로그래머스',
+    folder: PLATFORM_FOLDERS.programmers,
     zipName: 'programmers',
     poolLimit: 2,
     listSolved: findAllSolvedProblems,

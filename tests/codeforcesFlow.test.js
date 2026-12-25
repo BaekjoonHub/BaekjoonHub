@@ -52,7 +52,6 @@ async function loadCodeforces(url, statuses, { handle = 'me', page = SOURCE_PAGE
       }
     },
     setTimeout: (fn) => fn(), // 다시 보기 전의 기다림을 건너뛴다
-    chrome: { runtime: { id: 'test' } },
     fetch: async (target) => {
       fetched.push(target);
       if (target.startsWith('/api/')) {
@@ -74,7 +73,7 @@ async function loadCodeforces(url, statuses, { handle = 'me', page = SOURCE_PAGE
     },
     ToastType: {},
   });
-  for (const file of ['scripts/util.js', 'scripts/codeforces/variables.js', 'scripts/codeforces/parsing.js', 'scripts/codeforces/codeforces.js']) {
+  for (const file of ['scripts/util.js', 'scripts/utils/pathTemplate.js', 'scripts/codeforces/variables.js', 'scripts/codeforces/parsing.js', 'scripts/codeforces/codeforces.js']) {
     vm.runInContext(source(file), context, { filename: file });
   }
   await settle();

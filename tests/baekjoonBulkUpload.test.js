@@ -41,7 +41,7 @@ function loadParsing(respond, cachedCode = {}) {
       return { ok: status === 200, status, text: async () => body };
     },
   });
-  for (const file of ['scripts/util.js', 'scripts/upload.js', 'scripts/uploadAll.js', 'scripts/baekjoon/variables.js', 'scripts/baekjoon/util.js', 'scripts/baekjoon/fetch.js', 'scripts/baekjoon/parsing.js']) vm.runInContext(read(file), context, { filename: file });
+  for (const file of ['scripts/util.js', 'scripts/utils/pathTemplate.js', 'scripts/upload.js', 'scripts/uploadAll.js', 'scripts/baekjoon/variables.js', 'scripts/baekjoon/util.js', 'scripts/baekjoon/fetch.js', 'scripts/baekjoon/parsing.js']) vm.runInContext(read(file), context, { filename: file });
   return { context, state };
 }
 

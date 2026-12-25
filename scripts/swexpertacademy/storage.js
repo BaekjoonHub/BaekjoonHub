@@ -17,7 +17,6 @@ export async function updateProblemData(problemId, obj) {
   }
   // parseCode() 직후 parseData()가 다시 읽으므로 저장 완료를 기다린다.
   await saveObjectInLocalStorage({ swea: data });
-  return data;
 }
 
 export async function getProblemData(problemId) {

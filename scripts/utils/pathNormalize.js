@@ -4,7 +4,7 @@
  * 업로드 경로 → stats 캐시 키(SHA dedup) 변환에 쓰이는 정식 유틸입니다.
  * {@link updateObjectDatafromPath}(쓰기) / {@link getObjectDatafromPath}(조회) 양쪽에서
  * 반드시 동일하게 적용되어야 하며(어긋나면 동일 문제가 중복 업로드됨),
- * baekjoon / programmers / swexpertacademy 경로에 공통으로 적용됩니다.
+ * 모든 플랫폼의 경로에 공통으로 적용됩니다.
  * 언어 폴더명 표준화({@link normalizeLanguageName}, #346·#423)도 이 파일이 담당하며,
  * 업로드 폴더명 생성({@link buildDirectory})과 캐시 키({@link unifyLanguageFolder}) 양쪽에서 쓰입니다.
  */
@@ -46,7 +46,7 @@ function removeSpaces(path) {
 }
 
 /**
- * SWEA 난이도 폴더(D1~D8)를 경로에서 제거합니다.
+ * SWEA 난이도 폴더(D1~D8)를 경로에서 제거합니다. 식은 D 뒤에 0~8 만 이어지는 이름(D0, D12 등)도 지운다.
  * @param {string} path - 파일의 경로 문자열
  * @returns {string} 난이도 폴더를 제거한 문자열
  */
@@ -147,7 +147,7 @@ function unifyLanguageFolder(path) {
 /**
  * 7개 필터를 정해진 순서로 적용해 경로를 정규화합니다.
  * 순서: baekjoonRank -> programmersRank -> spaces -> swexpertacademyRank -> codeforcesRank -> leetcodeRank -> languageFolder
- * (기존 storage.js 의 호출 순서와 동일하며, 변경 시 캐시 키가 달라져 중복 업로드가 발생할 수 있습니다.
+ * (순서를 바꾸면 캐시 키가 달라져 중복 업로드가 발생할 수 있습니다.
  *  languageFolder 는 #346 에서 추가 — 'Python 3' 표기까지 수렴하려면 spaces 이후에 와야 합니다.)
  * @param {string} path - 정규화할 경로 문자열
  * @returns {string} 정규화된 경로 문자열

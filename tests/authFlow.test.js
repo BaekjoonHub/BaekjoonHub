@@ -81,7 +81,7 @@ function runAuthorize(href, pipe, tokenBody) {
     },
   };
   vm.createContext(sandbox);
-  vm.runInContext(source('scripts/authorize.js'), sandbox);
+  for (const file of ['scripts/oauth2.js', 'scripts/authorize.js']) vm.runInContext(source(file), sandbox, { filename: file });
   return messages.map((m) => ({ ...m }));
 }
 

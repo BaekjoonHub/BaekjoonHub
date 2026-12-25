@@ -2,7 +2,6 @@ import { log } from './util.js';
 
 export const ToastType = {
     Danger : "#eb3b5a",
-    Warning: "#fdcb6e",
     Succes : "#00b894",
 }
 
@@ -59,7 +58,6 @@ export class Toast {
         element.addEventListener("click",()=>{
             element.remove();
         })
-        log('Closed')
     }
 
     static raiseToast(message, duration = 5000, link) {

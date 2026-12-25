@@ -36,11 +36,10 @@ function loadJungol(pages) {
       disconnect() {}
     },
     setInterval: () => 0,
-    clearInterval() {},
     setTimeout: (fn) => fn(), // 다시 보기 전의 기다림을 건너뛴다
     chrome: { runtime: { id: 'test' } },
   });
-  for (const file of ['scripts/util.js', 'scripts/jungol/variables.js', 'scripts/jungol/parsing.js', 'scripts/jungol/jungol.js']) {
+  for (const file of ['scripts/util.js', 'scripts/utils/pathTemplate.js', 'scripts/jungol/variables.js', 'scripts/jungol/parsing.js', 'scripts/jungol/jungol.js']) {
     vm.runInContext(source(file), context, { filename: file });
   }
   Object.assign(context, {

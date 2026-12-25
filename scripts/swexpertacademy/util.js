@@ -75,7 +75,7 @@ function startUploadCountDown() {
 
 /**
  * 로그인한 유저의 닉네임을 가져옵니다.
- * @returns {string} 유저 닉네임이며 없을 시에 null을 반환
+ * @returns {string} 유저 닉네임이며 찾지 못하면 빈 문자열
  */
 export function getNickname() {
   const el = document.querySelector('#Beginner')

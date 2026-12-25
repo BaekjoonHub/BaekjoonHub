@@ -2,6 +2,7 @@ import { uploadedTreeUrl, parseNumberFromString, isNull } from '../util.js';
 import { Toast } from '../toast.js';
 import { getStats, getHook } from '../storage.js';
 import { uploadAllIcon, confirmUploadAll, extractUploadedProblemIds } from '../uploadAll.js';
+import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 import { uploadState } from './variables.js';
 
 /**
@@ -15,9 +16,7 @@ export function startUpload() {
   elem.innerHTML = `<div id="BaekjoonHub_progress_elem" class="BaekjoonHub_progress"></div>`;
   const target = document.getElementById('status-table')?.childNodes[1].childNodes[0].childNodes[3] || document.querySelector('div.table-responsive > table > tbody > tr > td:nth-child(5)');
   target.append(elem);
-  if (target.childNodes.length > 0) {
-    target.childNodes[0].append(elem);
-  }
+  target.childNodes[0].append(elem);
   startUploadCountDown();
 }
 
@@ -55,7 +54,7 @@ function markUploadFailedCSS() {
  */
 function startUploadCountDown() {
   uploadState.uploading = true;
-  uploadState.countdown = setTimeout(() => {
+  setTimeout(() => {
     if (uploadState.uploading === true) {
       markUploadFailedCSS();
     }
@@ -116,7 +115,7 @@ export function insertUploadAllButton(uploadAll) {
 async function describeBulkUpload() {
   const solved = new Set([...document.querySelectorAll('.problem-list a.result-ac')].map((link) => link.textContent.trim()));
   if (solved.size === 0) return undefined;
-  const uploaded = extractUploadedProblemIds(await getStats(), await getHook(), '백준');
+  const uploaded = extractUploadedProblemIds(await getStats(), await getHook(), PLATFORM_FOLDERS.baekjoon);
   const left = [...solved].filter((id) => !uploaded.has(id)).length;
   return `새로 올릴 문제는 약 ${left}개입니다. 맞은 문제 ${solved.size}개 중 ${solved.size - left}개는 이미 올라가 있습니다.`;
 }
@@ -125,7 +124,7 @@ async function describeBulkUpload() {
  * v1.7.2 까지의 업로드가 백준의 403 응답을 풀이로 올린 문제가 있으면(extractUploadedProblemIds), 고치는 방법을 알립니다.
  */
 export async function noticeBlockedUploads() {
-  const count = extractUploadedProblemIds(await getStats(), await getHook(), '백준', true).size;
+  const count = extractUploadedProblemIds(await getStats(), await getHook(), PLATFORM_FOLDERS.baekjoon, true).size;
   if (count > 0) Toast.raiseToast(`백준이 요청을 막았을 때 잘못 올라간 풀이 ${count}개를 찾았습니다. '전체제출 업로드'를 누르면 다시 올립니다.`, 15000);
 }
 
@@ -169,8 +168,7 @@ export function convertResultTableHeader(header) {
   }
 }
 
-export function convertImageTagAbsoluteURL(doc = document) {
-  if(isNull(doc)) return;
+export function convertImageTagAbsoluteURL(doc) {
   // img src 와 a href 의 상대 경로를 절대 주소로 바꾼다. currentSrc 는 DOMParser 문서에서 항상 빈 문자열이라 속성값을 읽는다.
   for (const [selector, attribute] of [['img[src]', 'src'], ['a[href]', 'href']]) {
     for (const x of doc.querySelectorAll(selector)) {

@@ -1,7 +1,7 @@
 'use strict';
 
 // 프로그래머스 재제출 감지 재무장 검증 (#348).
-// programmers.js 는 classic script 라 export 가 없으므로, 스텁을 넣은 vm 컨텍스트에 원문을 로드해
+// 스텁을 넣은 vm 컨텍스트에 programmers.js 를 로드해(helpers/source.js)
 // 최상위 함수 선언(startLoader / handleSolvedResult / beginUpload ...)을 샌드박스 속성으로 꺼내 쓴다.
 // beginUpload 은 스텁하지 않고 실물을 그대로 태워 SHA dedup 게이트까지 함께 검증한다.
 // 타이머는 가짜 시계로 대체해 2초 폴링을 실제로 기다리지 않는다.
@@ -117,12 +117,10 @@ function loadProgrammersJs(options = {}) {
 
     // scripts/storage.js
     getStats: async () => ({ version: '1.4.19', branches: { [HOOK]: 'main' }, submission: {}, problems: {} }),
-    saveStats: async () => {},
     getHook: async () => HOOK,
     getToken: async () => 'token',
     getStatsSHAfromPath: async (p) => (p === HOOK ? {} : (cache.has(p) ? cache.get(p) : cachedSHA)),
     getKeepSolutionVersionsOption: async () => false, // 풀이별 파일 보관 옵션(#353)은 꺼짐 — beginUpload 가 읽는다
-    updateLocalStorageStats: async () => ({}),
 
     // scripts/Github.js
     getFile: async () => remoteFile,
@@ -135,7 +133,6 @@ function loadProgrammersJs(options = {}) {
     markUploadedCSS: (branches, directory, attempt) => { calls.markUploaded += 1; marks.push(['uploaded', attempt && attempt.id]); },
     markUploadFailedCSS: (attempt) => { marks.push(['failed', attempt && attempt.id]); },
     startUploadCountDown: (attempt) => { countdowns.push(attempt.id); },
-    insertUploadAllButton: () => {},
 
     // scripts/programmers/parsing.js
     // 파싱 시점의 코드를 그대로 싣는다 — 재제출마다 에디터 코드가 바뀌는 상황을 codeRef 로 재현한다.
@@ -263,7 +260,7 @@ describe('느린 업로드 도중 재제출 (#348 후속)', () => {
     const env = loadProgrammersJs({ uploadImpl: (n) => (n === 1 ? first.promise : undefined) });
     await submitSecondWhileFirstInFlight(env);
     assert.equal(env.calls.parseData, 2, '2차 정답이 감지되어야 한다');
-    assert.equal(env.calls.upload, 1, '1차가 끝나기 전에 2차 업로드가 시작되면 안 된다 (force PATCH 로 앞 커밋이 지워지지 않도록)');
+    assert.equal(env.calls.upload, 1, '1차가 끝나기 전에 2차 업로드가 시작되면 안 된다 (제출한 순서대로 커밋되도록)');
     assert.deepEqual(env.countdowns, [1], '1차 뒤에서 기다리는 2차는 아직 워치독 대상이 아니다');
 
     env.closeModal(); // 사용자가 아이콘이 안 바뀌는 것을 보고 모달을 닫아버린 경우

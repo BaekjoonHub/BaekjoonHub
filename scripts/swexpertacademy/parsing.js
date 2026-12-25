@@ -1,6 +1,7 @@
 import { isNull, isEmpty, log, toPathSegment } from '../util.js';
 import { resolveLanguageExtension } from '../utils/languageExtension.js';
 import { buildDirectory } from '../utils/directory.js';
+import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 import { updateProblemData, getProblemData, getProblemDataByContestProbId } from './storage.js';
 import { languages } from './variables.js';
 import { getNickname } from './util.js';
@@ -26,14 +27,17 @@ function updateTextSourceEvent() {
   document.documentElement.removeAttribute('onreset');
 }
 
+/** 결과 화면의 제출 정보(언어/메모리/시간/코드길이) 영역. 이 영역이 나타나기를 기다리는 쪽(swexpertacademy.js)과 읽는 쪽(parseData)이 함께 쓴다 */
+export const SUBMISSION_INFO_SELECTORS = ['#problemForm div.info', 'div.problem_box div.info', 'div.info'];
+
 /**
  * 여러 개의 selector 후보를 순서대로 시도해 가장 먼저 매칭되는 요소를 반환합니다.
  * SWEA DOM 구조 변경에 대비해 절대 경로 selector 대신 fallback 체인을 사용합니다.
  * @param {string[]} selectors - 시도할 selector 목록 (우선순위 순)
- * @param {ParentNode} [root=document] - 탐색 기준 노드
+ * @param {ParentNode} root - 탐색 기준 노드
  * @returns {Element|null}
  */
-function querySelectorFallback(selectors, root = document) {
+export function querySelectorFallback(selectors, root) {
   for (const selector of selectors) {
     try {
       const el = root.querySelector(selector);
@@ -55,13 +59,13 @@ function safeText(el) {
 }
 
 /** 조회 중인(검색창) 닉네임을 추출합니다. */
-function getSearchedNickname(root = document) {
-  const el = querySelectorFallback(['#searchinput', 'input[name="searchinput"]', 'input#searchinput'], root);
+function getSearchedNickname(root) {
+  const el = querySelectorFallback(['#searchinput', 'input[name="searchinput"]'], root);
   return (el?.value || '').trim();
 }
 
 /** 문제 번호를 여러 fallback으로 추출합니다. */
-function parseProblemId(root = document) {
+function parseProblemId(root) {
   // 1. 문제 박스 내 순수 문제번호 p (problem_title 클래스 제외)
   let text = safeText(querySelectorFallback([
     'div.problem_box > p:not(.problem_title)',
@@ -75,7 +79,7 @@ function parseProblemId(root = document) {
 }
 
 /** contestProbId를 히든 input 우선, 없으면 URL 쿼리 스트링에서 추출합니다. */
-function parseContestProbId(root = document, search = window.location.search) {
+function parseContestProbId(root, search) {
   const inputs = [...root.querySelectorAll('#contestProbId, input[name="contestProbId"]')];
   for (let i = inputs.length - 1; i >= 0; i--) {
     const v = (inputs[i].value || '').trim();
@@ -104,7 +108,7 @@ function parseSubmissionInfo(infoBox) {
  * 제출 일시를 날짜 패턴 매칭으로 추출해 다른 플랫폼과 같은 형식(getDateString: 'YYYY년 MM월 DD일 HH:MM:SS')으로 돌려줍니다 (#422).
  * 화면의 글자를 그대로 옮긴다(Date 로 바꾸면 브라우저의 시간대를 탄다). 초가 없으면 00 이다.
  */
-function parseSubmissionTime(root = document) {
+function parseSubmissionTime(root) {
   const datePattern = /(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2})(:\d{2})?/;
   const candidates = [
     querySelectorFallback(['.smt_txt > dd', '.smt_txt dd', '.smt_txt'], root),
@@ -140,8 +144,7 @@ export async function parseData(root = document, search = window.location.search
     return;
   }
 
-  // 제출 정보(언어/메모리/시간/코드길이) 영역
-  const infoBox = querySelectorFallback(['#problemForm div.info', 'div.problem_box div.info', 'div.info'], root);
+  const infoBox = querySelectorFallback(SUBMISSION_INFO_SELECTORS, root);
   if (isNull(infoBox)) {
     console.error('[BaekjoonHub] SWEA 제출 정보 영역(div.info)을 찾지 못했습니다. SWEA DOM 구조 변경 가능성이 있습니다.');
     return;
@@ -196,8 +199,7 @@ export async function parseData(root = document, search = window.location.search
   }
 
   // 확장자명
-  /* 맵에 없는 언어면 undefined 가 파일명에 박히므로(`제목.undefined`) 공용 헬퍼로 해석한다.
-     대량 업로드 경로(fetchSWEASubmissionCode)는 이미 `|| 'txt'` 를 쓰고 있어 동작을 맞춘 것이다. */
+  /* 맵에 없는 언어면 undefined 가 파일명에 박히므로(`제목.undefined`) 공용 헬퍼로 해석한다. 전체 업로드(fetchSWEASubmissionCode)도 같은 헬퍼를 쓴다. */
   const extension = resolveLanguageExtension(languages, language);
 
   // 제출날짜
@@ -227,12 +229,12 @@ async function makeData(origin) {
   * */
   const lang = (language === language.toUpperCase()) ? language.substring(0, 1) + language.substring(1).toLowerCase() : language
   const directory = await buildDirectory('swea', {
-    platform: 'SWEA',
+    platform: PLATFORM_FOLDERS.swea,
     level,
     id: problemId,
     title: toPathSegment(title),
     language: lang,
-    _defaultDir: `SWEA/${level}/${problemId}. ${toPathSegment(title)}`,
+    _defaultDir: `${PLATFORM_FOLDERS.swea}/${level}/${problemId}. ${toPathSegment(title)}`,
   });
   const message = `[${level}] Title: ${title}, Time: ${runtime}, Memory: ${memory} -BaekjoonHub`;
   const fileName = `${toPathSegment(title)}.${extension}`;

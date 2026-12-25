@@ -1,5 +1,6 @@
 import { isNull, isEmpty, preProcessEmptyObj, toPathSegment, parseNumberFromString, getDateString, unescapeHtml, log, solvedTierName } from '../util.js';
 import { buildDirectory } from '../utils/directory.js';
+import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 import { RESULT_CATEGORY, getLanguageExtension } from './variables.js';
 import { fetchBoj } from './fetch.js';
 import { PROBLEM_CACHE_FORMAT, updateProblemsFromStats, getProblemFromStats, getSubmitCodeFromStats, updateSubmitCodeFromStats, getSolvedACFromStats, updateSolvedACFromStats } from './storage.js';
@@ -7,10 +8,11 @@ import { convertResultTableHeader, convertImageTagAbsoluteURL, selectBestSubmiss
 
 /*
   문제가 맞았다면 문제 관련 데이터를 파싱하는 함수의 모음입니다.
-  모든 해당 파일의 모든 함수는 findData()를 통해 호출됩니다.
+  풀이 업로드는 findData()·findDataOfSubmission(), 전체 업로드의 목록은 findUniqueResultTableListByUsername(),
+  예제 업로드는 parseSampleData()·parseProblemDescription() 등을 직접 부릅니다.
 */
 
-export function parseSampleData(doc = document) {
+export function parseSampleData(doc) {
   const samples = [];
   let i = 1;
   while (true) {
@@ -31,10 +33,10 @@ export function parseSampleData(doc = document) {
 /*
   bojData를 초기화하는 함수로 문제 요약과 코드를 파싱합니다.
 
-  - 문제 설명: problemDescription
+  - 문제 설명: problem_description
   - Github repo에 저장될 디렉토리: directory
   - 커밋 메시지: message 
-  - 백준 문제 카테고리: category
+  - 백준 문제 분류: problem_tags
   - 파일명: fileName
   - Readme 내용 : readme
 */
@@ -56,13 +58,18 @@ export async function findData(data) {
   return null;
 }
 
+/** 대회 문제(번호가 1000 미만이거나 숫자가 아님)인가. 정책상 올리지 않는다. */
+export function isContestProblem(problemId) {
+  return !(Number(problemId) >= 1000);
+}
+
 /**
  * 제출 하나(제출 목록의 한 줄)의 문제 정보와 코드를 가져와 올릴 내용을 만듭니다. 가져오지 못하면 이유를 담아 throw 합니다.
  * @param {object} data - 제출 목록의 한 줄 { problemId, submissionId, language, … }
  * @returns {Promise<object>} data 에 문제 정보와 { directory, fileName, message, readme, code, samples } 를 더한 것
  */
 export async function findDataOfSubmission(data) {
-  if (isNaN(Number(data.problemId)) || Number(data.problemId) < 1000) throw new Error(`정책상 대회 문제는 업로드 되지 않습니다. 대회 문제가 아니라고 판단된다면 이슈로 남겨주시길 바랍니다.\n문제 ID: ${data.problemId}`);
+  if (isContestProblem(data.problemId)) throw new Error(`정책상 대회 문제는 업로드 되지 않습니다. 대회 문제가 아니라고 판단된다면 이슈로 남겨주시길 바랍니다.\n문제 ID: ${data.problemId}`);
   const info = await findProblemInfoAndSubmissionCode(data.problemId, data.submissionId);
   if (isNull(info)) throw new Error('제출 번호를 찾지 못했습니다.');
   data = { ...data, ...info };
@@ -83,13 +90,13 @@ export function buildBojDirectory(problemId, title, level, language) {
   const tier = level.replace(/ .*/, '');
   const safeTitle = toPathSegment(title);
   return buildDirectory('baekjoon', {
-    platform: '백준',
+    platform: PLATFORM_FOLDERS.baekjoon,
     level: tier,
     levelFull: level,
     id: problemId,
     title: safeTitle,
     language,
-    _defaultDir: `백준/${tier}/${problemId}. ${safeTitle}`, // 번호 뒤는 U+2005 (제목의 공백을 바꾸는 문자와 같다)
+    _defaultDir: `${PLATFORM_FOLDERS.baekjoon}/${tier}/${problemId}. ${safeTitle}`, // 번호 뒤는 U+2005 (제목의 공백을 바꾸는 문자와 같다)
   });
 }
 
@@ -99,7 +106,7 @@ export function buildBojDirectory(problemId, title, level, language) {
  * @returns {Object} { directory, fileName, message, readme, code }
  */
 async function makeDetailMessageAndReadme(data) {
-  const { problemId, submissionId, result, title, level, problem_tags,
+  const { problemId, result, title, level, problem_tags,
     problem_description, problem_input, problem_output, sections, submissionTime,
     code, language, memory, runtime, samples, deleted } = data;
   const score = parseNumberFromString(result);
@@ -179,7 +186,7 @@ export function isExistResultTable() {
 */
 function parsingResultTableList(doc) {
   const table = doc.getElementById('status-table');
-  if (table === null || table === undefined || table.length === 0) return [];
+  if (isNull(table)) return [];
   const headers = Array.from(table.rows[0].cells, (x) => convertResultTableHeader(x.innerText.trim()));
 
   const list = [];
@@ -223,14 +230,14 @@ function parsingResultTableList(doc) {
 /*
   제출 화면의 데이터를 파싱하는 함수로 다음 데이터를 확인합니다.
     - 유저이름: username
-    - 실행결과: result
+    - 실행결과: result (화면의 글), resultCategory (data-color)
     - 메모리: memory
     - 실행시간: runtime
     - 제출언어: language
     - 제출시간: submissionTime
     - 제출번호: submissionId
     - 문제번호: problemId
-    - 해당html요소 : element
+    - 표의 행(tr)의 id: elementId
 */
 export function findFromResultTable() {
   if (!isExistResultTable()) {
@@ -240,17 +247,15 @@ export function findFromResultTable() {
 }
 
 /*
-  Fetch를 사용하여 정보를 구하는 함수로 다음 정보를 확인합니다.
+  문제 페이지의 문서에서 다음 정보를 읽습니다. 문제 번호나 설명이 없으면 빈 객체를 돌려줍니다.
 
+    - 문제 번호: problemId
+    - 문제 제목: title
     - 문제 설명: problem_description
     - 문제 입력값: problem_input
     - 문제 출력값: problem_output
-    - 제출 코드: code
-    - 문제 제목: title
-    - 문제 등급: level 
-    - Github repo에 저장될 디렉토리: directory
-    - 커밋 메시지: message 
-    - 백준 문제 카테고리: category
+    - 추가 영역(서브태스크 등): sections
+    - 예제 입출력: samples
 */
 export function parseProblemDescription(doc = document) {
   const descEl = doc.getElementById('problem_description');

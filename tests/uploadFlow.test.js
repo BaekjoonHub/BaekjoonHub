@@ -152,6 +152,12 @@ test('GitHub 403: 요청 한도 초과와 토큰 문제를 서로 다른 안내�
   assert.match(shown.token, /토큰/);
 });
 
+/** 채점 현황 줄의 수동 업로드 버튼 */
+function makeButton() {
+  const classes = new Set(['bjh-manual-upload-btn', 'bjh-upload-icon']);
+  return { classes, title: 'GitHub에 업로드', classList: { add: (c) => classes.add(c), remove: (...cs) => cs.forEach((c) => classes.delete(c)), contains: (c) => classes.has(c) } };
+}
+
 test('백준 수동 업로드: 토큰이나 저장소가 없으면 업로드 완료로 바꾸지 않고, 실패를 알리고 버튼을 원래대로 둔다', async () => {
   for (const missing of ['BaekjoonHub_token', 'BaekjoonHub_hook', null]) {
     const server = new FakeGithub();
@@ -161,8 +167,8 @@ test('백준 수동 업로드: 토큰이나 저장소가 없으면 업로드 완
     const toasts = [];
     sandbox.Toast = { raiseToast: (message) => toasts.push(message) };
     sandbox.findData = async () => solved('baekjoon', 'print(1)\n');
-    const classes = new Set(['bjh-manual-upload-btn', 'bjh-upload-icon']);
-    const button = { title: 'GitHub에 업로드', classList: { add: (c) => classes.add(c), remove: (c) => classes.delete(c), contains: (c) => classes.has(c) } };
+    const button = makeButton();
+    const { classes } = button;
     sandbox.__item = { data: { elementId: 'solution-1' }, button };
     await vm.runInContext('manualUploadQueue.push(__item); processManualUploadQueue();', sandbox);
     await settle();
@@ -178,12 +184,6 @@ test('백준 수동 업로드: 토큰이나 저장소가 없으면 업로드 완
     assert.deepEqual(server.requests, [], `${missing}: GitHub 에 요청하지 않는다`);
   }
 });
-
-/** 채점 현황 줄의 수동 업로드 버튼 */
-function makeButton() {
-  const classes = new Set(['bjh-manual-upload-btn', 'bjh-upload-icon']);
-  return { classes, title: 'GitHub에 업로드', classList: { add: (c) => classes.add(c), remove: (...cs) => cs.forEach((c) => classes.delete(c)), contains: (c) => classes.has(c) } };
-}
 
 test('백준 수동 업로드: 2667번처럼 추가 영역이 없는 문제도 파싱한 코드와 README를 올린다', async () => {
   const server = new FakeGithub();

@@ -185,7 +185,7 @@ function bulkContext(results) {
   const ctx = vm.createContext({
     console: { error() {}, warn() {} },
     TextEncoder,
-    JSZip: class { constructor() { this.files = {}; } folder() { return this; } file() { return this; } },
+    JSZip: class { constructor() { this.files = {}; } file() { return this; } },
     GitHub: class {
       async getReference() {}
       async commitTreeItems(branch, items) { commits.push(items); }
@@ -203,7 +203,7 @@ function bulkContext(results) {
     }),
     location: { reload() {} },
   });
-  for (const file of ['util.js', 'upload.js', 'uploadAll.js', 'swexpertacademy/uploadfunctions.js']) vm.runInContext(readSource(`scripts/${file}`), ctx);
+  for (const file of ['util.js', 'utils/pathTemplate.js', 'upload.js', 'uploadAll.js', 'swexpertacademy/uploadfunctions.js']) vm.runInContext(readSource(`scripts/${file}`), ctx);
   return { ctx, commits, recorded, finished, progress: () => progress };
 }
 
@@ -245,24 +245,30 @@ test('모든 문제가 제외되면 빈 커밋이나 "이미 모두 올라가 �
   assert.equal(options.onClose, null, '올린 것이 없으면 새로 고치지 않는다');
 });
 
-test('자동 업로드는 SWEA 코드 저장이 끝난 뒤 파싱을 시작한다', async () => {
+test('자동 업로드는 SWEA 코드 저장이 끝난 뒤 파싱을 시작한다: parseCode 는 저장이 끝나야 끝난다', async () => {
   let finishSave;
-  let saved = false;
-  const storage = vm.createContext({
-    chrome: { runtime: { id: 'active' } },
+  let saved;
+  const contestInput = { value: 'abc' };
+  const elements = { 'div.problem_box > h3': { innerText: '1859. 백만 장자 프로젝트' }, '#textSource': { value: 'class Solution {}' } };
+  const context = vm.createContext({
     getObjectFromLocalStorage: async () => ({}),
-    saveObjectInLocalStorage: () => new Promise((resolve) => { finishSave = () => { saved = true; resolve(); }; }),
-    isNull: (value) => value == null,
-    log: () => {},
+    saveObjectInLocalStorage: (obj) => new Promise((resolve) => { finishSave = () => { saved = obj; resolve(); }; }),
+    CustomEvent: class {},
+    document: {
+      querySelector: (selector) => elements[selector],
+      querySelectorAll: (selector) => (selector === '#contestProbId' ? [contestInput] : []),
+      documentElement: { setAttribute() {}, dispatchEvent() {}, removeAttribute() {} },
+    },
   });
-  vm.runInContext(readSource('scripts/swexpertacademy/storage.js'), storage);
-  const promise = storage.updateProblemData('1859', { code: 'class Solution {}', contestProbId: 'abc' });
+  for (const file of ['util.js', 'swexpertacademy/storage.js', 'swexpertacademy/parsing.js']) vm.runInContext(readSource(`scripts/${file}`), context);
+  const promise = context.parseCode();
   let completed = false;
   promise.then(() => { completed = true; });
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(completed, false);
   finishSave();
-  await promise;
-  assert.equal(saved, true);
+  assert.deepEqual({ ...(await promise) }, { problemId: '1859', contestProbId: 'abc' });
   assert.equal(completed, true);
+  assert.equal(saved.swea['1859'].code, 'class Solution {}');
+  assert.equal(saved.swea['1859'].contestProbId, 'abc');
 });

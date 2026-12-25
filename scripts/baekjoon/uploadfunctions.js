@@ -5,7 +5,8 @@ import { getToken, getHook } from '../storage.js';
 import { recordUploadInStats } from '../stats.js';
 import { uploadWithSavedAuth, upload, samplesToFileEntries } from '../upload.js';
 import { uploadAllSolved } from '../uploadAll.js';
-import { findUsername, findUniqueResultTableListByUsername, findDataOfSubmission, parseProblemDescription, getSolvedACById, buildBojDirectory, pickProblemTitle } from './parsing.js';
+import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
+import { findUsername, findUniqueResultTableListByUsername, findDataOfSubmission, isContestProblem, parseProblemDescription, getSolvedACById, buildBojDirectory, pickProblemTitle } from './parsing.js';
 
 /**
  * 맞은 풀이 하나를 GitHub 에 올립니다. (uploadWithSavedAuth · upload: scripts/upload.js)
@@ -30,7 +31,7 @@ export async function uploadOneSolveProblemOnGit(bojData, cb) {
  */
 export function uploadAllSolvedProblem() {
   return uploadAllSolved({
-    folder: '백준',
+    folder: PLATFORM_FOLDERS.baekjoon,
     zipName: 'baekjoon',
     poolLimit: 2,
     note: '받은 문제는 일주일 동안 저장되어, 멈추거나 이 탭을 닫아도 다시 요청하지 않습니다.',
@@ -39,8 +40,8 @@ export function uploadAllSolvedProblem() {
       if (isEmpty(username)) throw new Error('로그인 정보를 확인할 수 없습니다. 로그인 상태를 확인한 뒤 다시 시도해 주세요.');
       const list = await findUniqueResultTableListByUsername(username);
       if (list.length === 0) throw new Error('맞은 제출 내역을 찾지 못했습니다. 백준 페이지 상태를 확인해 주세요.');
-      // 대회 문제(번호가 1000 미만이거나 없음)는 올리지 않는다. 남겨 두면 실행할 때마다 가져오지 못한 문제로 나온다.
-      return list.filter((item) => Number(item.problemId) >= 1000);
+      // 대회 문제를 남겨 두면 findDataOfSubmission 이 거절해, 실행할 때마다 가져오지 못한 문제로 나온다
+      return list.filter((item) => !isContestProblem(item.problemId));
     },
     fetchOne: findDataOfSubmission,
   });

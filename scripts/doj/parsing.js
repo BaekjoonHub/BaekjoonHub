@@ -1,5 +1,6 @@
 import { isNull, toPathSegment, tierName, getDateString } from '../util.js';
 import { buildDirectory } from '../utils/directory.js';
+import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 import { DOJ_FRESH_MS, dojLanguage } from './variables.js';
 
 /*
@@ -156,13 +157,13 @@ export async function makeData(submission, problem, code) {
   const time = submission.maxExecutionTimeMs ?? 0;
   const memory = Math.round((submission.maxMemoryBytes ?? 0) / 1024);
   const directory = await buildDirectory('doj', {
-    platform: 'DOJ',
+    platform: PLATFORM_FOLDERS.doj,
     level,
     levelFull,
     id: problemId,
     title: safeTitle,
     language,
-    _defaultDir: `DOJ/${level}/${problemId}. ${safeTitle}`,
+    _defaultDir: `${PLATFORM_FOLDERS.doj}/${level}/${problemId}. ${safeTitle}`,
   });
   const message = `[${levelFull}] Title: ${title}, Time: ${time} ms, Memory: ${memory} KB -BaekjoonHub`;
   const fileName = `${safeTitle}.${extension}`;

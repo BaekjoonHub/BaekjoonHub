@@ -104,10 +104,15 @@ function askToWatchSolution(row) {
   window.postMessage({ type: 'BaekjoonHub:watch-solution', id }, window.location.origin);
 }
 
+/* 올릴 수 있는 파싱 결과인가. 추가 영역(sections)·예제처럼 비어 있을 수 있는 값은 보지 않는다 (#433) */
+function hasUploadData(bojData) {
+  return !isNull(bojData) && isNotEmpty(bojData.code) && isNotEmpty(bojData.readme) && isNotEmpty(bojData.directory);
+}
+
 /* 파싱 직후 실행되는 함수 */
 async function beginUpload(bojData) {
   log('bojData', bojData);
-  if (!isNull(bojData) && isNotEmpty(bojData.code) && isNotEmpty(bojData.readme) && isNotEmpty(bojData.directory)) {
+  if (hasUploadData(bojData)) {
     await uploadUnlessSame(bojData, markUploadedCSS, uploadOneSolveProblemOnGit);
   }
 }
@@ -147,7 +152,7 @@ async function processManualUploadQueue() {
     show('BaekjoonHub_progress', '업로드 중...');
     try {
       const bojData = await findData(data);
-      if (!isNull(bojData) && isNotEmpty(bojData.code) && isNotEmpty(bojData.readme) && isNotEmpty(bojData.directory)) {
+      if (hasUploadData(bojData)) {
         await uploadOneSolveProblemOnGit(bojData, markUploadedCSS);
         show('bjh-upload-success', '업로드 완료');
       } else {

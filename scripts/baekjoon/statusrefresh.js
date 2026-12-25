@@ -32,7 +32,7 @@
   // 아직 끝나지 않은 결과 코드 (App.result_colors() 기준 색: wait, rejudge-wait, compile, judging, compile, judging)
   const PENDING = [0, 1, 2, 3, 14, 16];
   const WAITING = [0, 1, 14];
-  const PENDING_COLORS = ['wait', 'rejudge-wait', 'compile', 'judging'];
+  const PENDING_COLORS = ['wait', 'rejudge-wait', 'compile', 'judging']; // baekjoon.js 의 askToWatchSolution 이 부탁하는 결과와 같은 값
   const DOWN_STATES = ['unavailable', 'failed', 'disconnected']; // Pusher 4.2 연결 상태 중 끊긴 것
 
   // 채점 현황 표가 있는 페이지(status.js 가 로드된 페이지)의 페이지 컨텍스트에서만 동작한다. 격리된 세계로 실행되면 아무것도 하지 않는다.

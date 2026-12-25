@@ -8,21 +8,14 @@
 
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const crypto = require('node:crypto');
 
-const { FakeGithub, loadPlatform, settle, HOOK } = require('./helpers/versionHarness.js');
+const { FakeGithub, loadPlatform, settle, blobSha, HOOK } = require('./helpers/versionHarness.js');
 
 /** 실제 업로드 번들(SWEA)을 메모리 chrome.storage 위에 로드한다 (tests/helpers/versionHarness.js) */
 async function load() {
   const loaded = loadPlatform(new FakeGithub(), 'swexpertacademy');
   await settle();
   return loaded;
-}
-
-/** git hash-object 와 같은 방식으로 계산한 blob SHA (독립 구현) */
-function gitBlobSHA(content) {
-  const body = Buffer.from(content, 'utf8');
-  return crypto.createHash('sha1').update(Buffer.concat([Buffer.from(`blob ${body.length}\0`), body])).digest('hex');
 }
 
 const BOJ = '백준/Bronze/1000. A＋B/A＋B.py';
@@ -67,7 +60,7 @@ describe('recordTreeItemsInStats — 업로드한 항목만 캐시에 기록', (
     for (const code of codes) {
       const submission = {};
       sandbox.recordTreeItemsInStats(submission, HOOK, [{ path: BOJ, mode: '100644', type: 'blob', content: code }]);
-      assert.equal(sandbox.getObjectDatafromPath(submission, `${HOOK}/${BOJ}`), gitBlobSHA(code), `업로드 후 같은 코드를 다시 내면 캐시 비교로 스킵되어야 한다: ${JSON.stringify(code)}`);
+      assert.equal(sandbox.getObjectDatafromPath(submission, `${HOOK}/${BOJ}`), blobSha(code), `업로드 후 같은 코드를 다시 내면 캐시 비교로 스킵되어야 한다: ${JSON.stringify(code)}`);
     }
   });
 });
@@ -173,7 +166,7 @@ describe('recordUploadInStats — 저장 직전에 다시 읽어 다른 탭의 �
     store.delete('stats');
     await sandbox.recordUploadInStats(HOOK, 'master', [{ path: 'a/b.py', mode: '100644', type: 'blob', content: 'x\n' }]);
     assert.deepEqual(store.get('stats').branches, { [HOOK]: 'master' });
-    assert.equal(sandbox.getObjectDatafromPath(store.get('stats').submission, `${HOOK}/a/b.py`), gitBlobSHA('x\n'));
+    assert.equal(sandbox.getObjectDatafromPath(store.get('stats').submission, `${HOOK}/a/b.py`), blobSha('x\n'));
     await sandbox.recordUploadInStats(HOOK, undefined, []);
     assert.deepEqual(store.get('stats').branches, { [HOOK]: 'master' });
   });
