@@ -218,6 +218,21 @@ test('버전이 바뀐 뒤 처음 다시 제출해도 같은 코드면 완료로
   }
 });
 
+test('백준 수동 업로드: 토큰이 만료됐으면 안내하고, 버튼은 업로드 완료가 아니라 실패로 바뀐다', async () => {
+  const { sandbox } = loadPlatform({ route: async () => jsonResponse(401, { message: 'Bad credentials' }) }, 'baekjoon');
+  await settle();
+  const toasts = [];
+  sandbox.Toast = { raiseToast: (message) => toasts.push(message) };
+  sandbox.findData = async () => solved('baekjoon', 'print(1)\n');
+  const button = makeButton();
+  sandbox.__item = { data: {}, button };
+  await vm.runInContext('manualUploadQueue.push(__item); processManualUploadQueue();', sandbox);
+  assert.deepEqual([...button.classes].sort(), ['bjh-manual-upload-btn', 'bjh-upload-fail']);
+  assert.match(button.title, /업로드 실패/);
+  assert.equal(toasts.length, 1);
+  assert.match(toasts[0], /토큰이 만료/);
+});
+
 test('백준 수동 업로드: 2667번처럼 추가 영역이 없는 문제도 파싱한 코드와 README를 올린다', async () => {
   const server = new FakeGithub();
   const { sandbox } = loadPlatform(server, 'baekjoon');
