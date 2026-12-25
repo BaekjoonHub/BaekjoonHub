@@ -140,6 +140,15 @@ describe('manifest 와 번들', () => {
     }
   });
 
+  test('확장 페이지의 번들에는 storage.js 가 들어가지 않는다 (import 하면 stats 를 저장한다)', () => {
+    for (const file of ['popup.js', 'welcome.js']) {
+      const { metafile } = esbuild.buildSync({ entryPoints: [path.join(ROOT, file)], absWorkingDir: ROOT, bundle: true, write: false, metafile: true, outdir: 'dist', logLevel: 'silent' });
+      const inputs = Object.keys(metafile.inputs);
+      assert.ok(inputs.includes('scripts/i18n.js'), `${file}: 번들의 입력 목록을 읽지 못했다`);
+      assert.ok(!inputs.includes('scripts/storage.js'), `${file}: storage.js 를 싣는다`);
+    }
+  });
+
   test('번들에 넣은 js-sha1 로 계산한 blob SHA 가 git 의 값과 같다', () => {
     // 다른 테스트는 import 를 걷어 내고 전역의 sha1 을 쓴다(helpers/source.js). esbuild 가 패키지에서 고르는 파일은 여기서만 실행한다.
     const { outputFiles } = esbuild.buildSync({ entryPoints: [path.join(ROOT, 'scripts/util.js')], bundle: true, write: false, format: 'iife', globalName: 'util', logLevel: 'silent' });
