@@ -200,6 +200,24 @@ test('저장소가 연결되지 않았을 때 토큰 값을 콘솔에 남기지 
   }
 });
 
+test('버전이 바뀐 뒤 처음 다시 제출해도 같은 코드면 완료로 표시하고, 링크의 브랜치를 안다', async () => {
+  const { directory, fileName } = solved('baekjoon', '');
+  for (const [label, branchFails, expected] of [
+    ['재구축에서 브랜치를 읽었다', false, 'main'],
+    ['재구축에서 브랜치를 읽지 못했다', true, 'HEAD'], // github.com 의 /tree/HEAD/ 는 기본 브랜치를 보여 준다
+  ]) {
+    const server = new FakeGithub({ files: { [`${directory}/${fileName}`]: 'print(1)\n' } });
+    const route = server.route;
+    if (branchFails) server.route = async (req) => (req.url === API ? jsonResponse(500, { message: 'Server Error' }) : route(req));
+    const { sandbox } = loadPlatform(server, 'baekjoon', { stats: { version: '0.9.0', branches: { [HOOK]: 'main' }, submission: {} } });
+    await settle();
+    const urls = [];
+    await sandbox.uploadUnlessSame(solved('baekjoon', 'print(1)\n'), (branches, dir) => urls.push(sandbox.uploadedTreeUrl(branches, dir)), () => assert.fail('같은 코드는 다시 올리지 않는다'));
+    assert.equal(urls.length, 1, label);
+    assert.ok(urls[0].startsWith(`https://github.com/${HOOK}/tree/${expected}/`), `${label}: ${urls[0]}`);
+  }
+});
+
 test('백준 수동 업로드: 2667번처럼 추가 영역이 없는 문제도 파싱한 코드와 README를 올린다', async () => {
   const server = new FakeGithub();
   const { sandbox } = loadPlatform(server, 'baekjoon');

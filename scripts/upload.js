@@ -42,7 +42,9 @@ export async function uploadUnlessSame(bojData, markUploaded, uploadOne) {
   // 캐시에 없으면(레포에서 지운 파일일 수도 있다) 원격 파일과 비교한다
   const uploadedSHA = isNull(cachedSHA) && !(await getKeepSolutionVersionsOption()) ? (await getFile(hook, token, path))?.sha : cachedSHA;
   if (uploadedSHA === calcSHA) {
-    markUploaded(stats.branches, bojData.directory);
+    // 위에서 읽은 stats 는 재구축 전의 값이라 브랜치가 비어 있을 수 있다. 브랜치를 끝내 모르면 HEAD(기본 브랜치)로 링크한다.
+    const branch = (await getStats())?.branches?.[hook] ?? 'HEAD';
+    markUploaded({ [hook]: branch }, bojData.directory);
     console.log('같은 코드가 이미 올라가 있어 업로드를 건너뜁니다.');
     return;
   }
