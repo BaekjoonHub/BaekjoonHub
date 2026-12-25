@@ -1,5 +1,5 @@
 import { isNull, log, uploadFailureReason } from '../util.js';
-import { Toast, ToastType } from '../toast.js';
+import { Toast } from '../toast.js';
 import { getToken, getHook } from '../storage.js';
 import { uploadUnlessSame, uploadOrThrow } from '../upload.js';
 import { checkEnable } from '../enable.js';
@@ -108,7 +108,7 @@ async function checkSubmission(id) {
     const bojData = await makeData(details);
     log('bojData', bojData);
     await uploadUnlessSame(bojData, (branches, directory, committed) => {
-      if (committed) new Toast(`LeetCode ${bojData.problemId}번 풀이를 GitHub 에 올렸습니다.`, ToastType.Succes, 5000);
+      if (committed) Toast.raiseSuccess(`LeetCode ${bojData.problemId}번 풀이를 GitHub 에 올렸습니다.`);
     }, uploadOrThrow);
   } catch (error) {
     console.error('[BaekjoonHub] LeetCode 업로드 중 오류가 발생했습니다.', error);

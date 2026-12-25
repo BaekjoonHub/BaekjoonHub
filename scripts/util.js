@@ -220,7 +220,7 @@ export function uploadedTreeUrl(branches, directory) {
 }
 
 /**
- * 업로드 실패를 알릴 때 보여 줄 이유입니다(정올·DOJ·LeetCode·Codeforces). 토큰 만료는 고치는 방법으로 알린다.
+ * 업로드 실패를 알릴 때 보여 줄 이유입니다. 토큰 만료는 고치는 방법으로 알린다.
  * @param {any} error
  * @returns {string}
  */

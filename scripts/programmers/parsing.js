@@ -1,7 +1,6 @@
 import { toPathSegment, getDateString, isEmpty, isNull } from '../util.js';
 import { extensionFromFileLabel } from '../utils/languageExtension.js';
 import { buildDirectory } from '../utils/directory.js';
-import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 
 /*
   문제가 맞았다면 문제 관련 데이터를 파싱하는 함수의 모음입니다.
@@ -87,12 +86,10 @@ async function makeData(origin) {
   // 레슨 페이지의 og:url / twitter:url 은 모두 사이트 루트(https://programmers.co.kr/)를 가리키므로 문제 번호로 만든다
   const link = `https://school.programmers.co.kr/learn/courses/30/lessons/${problemId}`;
   const directory = await buildDirectory('programmers', {
-    platform: PLATFORM_FOLDERS.programmers,
     level,
     id: problemId,
     title: toPathSegment(title),
     language,
-    _defaultDir: `${PLATFORM_FOLDERS.programmers}/${level}/${problemId}. ${toPathSegment(title)}`,
   });
   const levelWithLv = `${level}`.includes('lv') ? level : `lv${level}`.replace('lv', 'level ');
   const message = `[${levelWithLv}] Title: ${title}${isNull(runtime) ? '' : `, Time: ${runtime}, Memory: ${memory}`} -BaekjoonHub`;

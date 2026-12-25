@@ -1,26 +1,20 @@
 export const I18N = (() => {
   // 저장소를 만들거나 연결한 뒤의 안내(welcome.success.*)에 넣는 지원 사이트 링크
-  const SITE_LINKS = {
-    en: '<a href="https://acmicpc.net/">BOJ</a> · ' +
-      '<a href="https://school.programmers.co.kr/">Programmers</a> · ' +
-      '<a href="https://swexpertacademy.com/">SWEA</a> · ' +
-      '<a href="https://jungol.co.kr/">JUNGOL</a> · ' +
-      '<a href="https://doj.kr/">DOJ</a> · ' +
-      '<a href="https://leetcode.com/">LeetCode</a> · ' +
-      '<a href="https://codeforces.com/">Codeforces</a>',
-    ko: '<a href="https://acmicpc.net/">백준</a> · ' +
-      '<a href="https://school.programmers.co.kr/">프로그래머스</a> · ' +
-      '<a href="https://swexpertacademy.com/">SWEA</a> · ' +
-      '<a href="https://jungol.co.kr/">정올</a> · ' +
-      '<a href="https://doj.kr/">DOJ</a> · ' +
-      '<a href="https://leetcode.com/">LeetCode</a> · ' +
-      '<a href="https://codeforces.com/">Codeforces</a>',
-  };
+  const SITES = [
+    { url: 'https://acmicpc.net/', en: 'BOJ', ko: '백준' },
+    { url: 'https://school.programmers.co.kr/', en: 'Programmers', ko: '프로그래머스' },
+    { url: 'https://swexpertacademy.com/', en: 'SWEA', ko: 'SWEA' },
+    { url: 'https://jungol.co.kr/', en: 'JUNGOL', ko: '정올' },
+    { url: 'https://doj.kr/', en: 'DOJ', ko: 'DOJ' },
+    { url: 'https://leetcode.com/', en: 'LeetCode', ko: 'LeetCode' },
+    { url: 'https://codeforces.com/', en: 'Codeforces', ko: 'Codeforces' },
+  ];
+  const siteLinks = (lang) => SITES.map((site) => `<a href="${site.url}">${site[lang]}</a>`).join(' · ');
 
   const translations = {
     en: {
       // welcome.html
-      'welcome.subtitle': 'Automatically sync your code from Baekjoon to GitHub',
+      'welcome.subtitle': 'Automatically upload your accepted solutions to GitHub',
       'welcome.wantMore': 'Want more features?',
       'welcome.requestFeature': 'Request a feature!',
       'welcome.starOnGithub': 'Star <span class="star-logo-name">Baekjoon</span><span class="text-brand">Hub</span> on GitHub',
@@ -65,10 +59,10 @@ export const I18N = (() => {
       'welcome.error.creating400': 'Error creating ${name} - Bad POST request, make sure you\'re not overriding any existing scripts',
       'welcome.error.creating403': 'Error creating ${name} - Forbidden access to repository. Try again later!',
       'welcome.error.creating422': 'Error creating ${name} - A repository with this name may already exist. Choose "Use an existing repository" instead.',
-      'welcome.success.created': 'Successfully created <a target="blank" href="${url}">${name}</a>.<br/>Start solving on ' + SITE_LINKS.en + '!',
+      'welcome.success.created': 'Successfully created <a target="blank" href="${url}">${name}</a>.<br/>Start solving on ' + siteLinks('en') + '!',
       'welcome.error.linking403': 'Error linking <a target="blank" href="https://github.com/${name}">${name}</a> to BaekjoonHub. <br> Forbidden action. Please make sure you have the right access to this repository.',
       'welcome.error.linking404': 'Error linking <a target="blank" href="https://github.com/${name}">${name}</a> to BaekjoonHub. <br> Resource not found. Make sure you enter the right repository name.',
-      'welcome.success.linked': 'Successfully linked <a target="blank" href="${url}">${name}</a> to BaekjoonHub.<br/>Start solving on ' + SITE_LINKS.en + '!',
+      'welcome.success.linked': 'Successfully linked <a target="blank" href="${url}">${name}</a> to BaekjoonHub.<br/>Start solving on ' + siteLinks('en') + '!',
       'welcome.error.noRepoName': 'Enter a name for the repository.',
       'welcome.error.noRepoSelected': 'Select a repository first.',
       'welcome.error.invalidRepo': 'That does not look like a repository. Use owner/name or a GitHub URL.',
@@ -118,7 +112,7 @@ export const I18N = (() => {
       'welcome.platform.codeforces': 'Codeforces',
 
       // popup (popup.html, popup.js)
-      'popup.caption': 'Sync your code from BOJ to GitHub',
+      'popup.caption': 'Upload your accepted solutions to GitHub',
       'popup.status.needAuth': 'Connect your GitHub account to get started.',
       'popup.status.needRepo': 'Choose a repository for your solutions.',
       'popup.action.start': 'Get started',
@@ -133,7 +127,7 @@ export const I18N = (() => {
     },
     ko: {
       // welcome.html
-      'welcome.subtitle': '백준에서 푼 코드, GitHub에 자동으로 올려보세요',
+      'welcome.subtitle': '맞은 풀이, GitHub에 자동으로 올려보세요',
       'welcome.wantMore': '더 필요한 기능이 있나요?',
       'welcome.requestFeature': '여기서 요청해주세요!',
       'welcome.starOnGithub': 'GitHub에서 <span class="star-logo-name">Baekjoon</span><span class="text-brand">Hub</span>에 Star⭐ 한 번 부탁드려요',
@@ -178,10 +172,10 @@ export const I18N = (() => {
       'welcome.error.creating400': '${name} 생성 중 문제가 생겼어요. 기존 스크립트와 충돌이 없는지 확인해주세요.',
       'welcome.error.creating403': '${name} 저장소에 접근이 거부됐어요. 잠시 후 다시 시도해주세요!',
       'welcome.error.creating422': '${name} 저장소가 이미 있는 것 같아요. "기존 저장소 연결"을 선택해보세요.',
-      'welcome.success.created': '<a target="blank" href="${url}">${name}</a> 저장소가 만들어졌어요!<br/>' + SITE_LINKS.ko + '에서 문제를 풀어보세요!',
+      'welcome.success.created': '<a target="blank" href="${url}">${name}</a> 저장소가 만들어졌어요!<br/>' + siteLinks('ko') + '에서 문제를 풀어보세요!',
       'welcome.error.linking403': '<a target="blank" href="https://github.com/${name}">${name}</a> 연결에 실패했어요. <br> 이 저장소에 대한 접근 권한이 있는지 확인해주세요.',
       'welcome.error.linking404': '<a target="blank" href="https://github.com/${name}">${name}</a> 연결에 실패했어요. <br> 저장소를 찾을 수 없어요. 이름을 다시 확인해주세요.',
-      'welcome.success.linked': '<a target="blank" href="${url}">${name}</a> 저장소가 연결됐어요!<br/>' + SITE_LINKS.ko + '에서 문제를 풀어보세요!',
+      'welcome.success.linked': '<a target="blank" href="${url}">${name}</a> 저장소가 연결됐어요!<br/>' + siteLinks('ko') + '에서 문제를 풀어보세요!',
       'welcome.error.noRepoName': '저장소 이름을 입력해주세요.',
       'welcome.error.noRepoSelected': '저장소를 먼저 선택해주세요.',
       'welcome.error.invalidRepo': '저장소 형식이 올바르지 않아요. 소유자/이름 또는 GitHub 주소로 입력해주세요.',
@@ -231,7 +225,7 @@ export const I18N = (() => {
       'welcome.platform.codeforces': 'Codeforces',
 
       // popup (popup.html, popup.js)
-      'popup.caption': '백준 코드를 GitHub에 동기화',
+      'popup.caption': '맞은 풀이를 GitHub에 업로드',
       'popup.status.needAuth': 'GitHub 계정 연결이 필요해요.',
       'popup.status.needRepo': '풀이를 올릴 저장소를 선택해주세요.',
       'popup.action.start': '시작하기',

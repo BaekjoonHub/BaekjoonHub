@@ -266,7 +266,7 @@ function waitForElement(selectors, timeoutMs = 8000) {
 async function beginUpload(bojData) {
   log('bojData', bojData);
   /* 파싱 결과가 유효할 때만 로딩 UI를 띄우고 업로드를 진행한다.
-     파싱 실패 시 로딩 UI 없이 조용히 종료한다 (프로그래머스와 동일한 동작). */
+     파싱 실패 시 로딩 UI 없이 콘솔에만 남기고 끝낸다. */
   if (isNotEmpty(bojData)) {
     startUpload(bojData.problemId);
     const stats = await getStats();

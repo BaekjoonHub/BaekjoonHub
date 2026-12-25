@@ -1,67 +1,44 @@
-import { log } from './util.js';
-
-export const ToastType = {
+const ToastType = {
     Danger : "#eb3b5a",
-    Succes : "#00b894",
+    Success : "#00b894",
 }
 
-  
 export class Toast {
     /** @param {{href: string, text: string}} [link] - 글 뒤에 붙일 링크 (새 탭에서 연다) */
-    constructor(message,color,time,link){
-        log('Constructor', message)
-        this.message = message;
-        this.color = color;
-        this.time = time;
-        this.element = null;
-        var element = document.createElement('div');
+    constructor(message, color, time, link) {
+        const element = document.createElement("div");
         element.className = "toast-notification";
-        this.element = element;
-        var countElements = document.getElementsByClassName("toast-notification");
+        element.style.opacity = 0.8;
+        element.style.marginBottom = (document.getElementsByClassName("toast-notification").length * 55) + "px";
+        element.style.backgroundColor = color;
 
-        element.style.opacity=0.8;
-
-        element.style.marginBottom = (countElements.length * 55) + "px";
-
-        element.style.backgroundColor = this.color;
-
-        var message = document.createElement("div");
-        message.className = "message-container";
-        message.textContent = this.message;
+        const container = document.createElement("div");
+        container.className = "message-container";
+        container.textContent = message;
         if (link) {
             const anchor = document.createElement("a");
             anchor.href = link.href;
             anchor.target = "_blank";
             anchor.textContent = link.text;
             anchor.style.cssText = "color:inherit;text-decoration:underline;"; // 사이트의 링크 색 대신 토스트 글자색
-            message.append(" ", anchor);
+            container.append(" ", anchor);
         }
-
-        element.appendChild(message);
-
-        var close = document.createElement("div");
-        close.className = "close-notification";
-
-        var icon = document.createElement("i");
-        icon.className = "lni lni-close";
-
-        close.appendChild(icon);
-
-        element.append(close);
-
+        element.appendChild(container);
         document.body.appendChild(element);
 
-        setTimeout(function() {
-            element.remove();
-        }, this.time);
-
-        element.addEventListener("click",()=>{
-            element.remove();
-        })
+        this.element = element;
+        setTimeout(() => element.remove(), time);
+        element.addEventListener("click", () => element.remove());
     }
 
+    /** 실패·주의를 알리는 토스트 */
     static raiseToast(message, duration = 5000, link) {
-        return new Toast(message, ToastType.Danger, duration, link)
+        return new Toast(message, ToastType.Danger, duration, link);
+    }
+
+    /** 성공을 알리는 토스트 */
+    static raiseSuccess(message) {
+        return new Toast(message, ToastType.Success, 5000);
     }
 }
 

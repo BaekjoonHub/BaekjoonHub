@@ -23,9 +23,15 @@ function source(file) {
     .join('\n');
 }
 
-/** 순수 함수 모듈을 테스트와 같은 realm 에서 평가해 이름으로 꺼낸다 (vm 컨텍스트에서 만든 객체는 deepEqual 에서 프로토타입이 달라 실패한다) */
-function evaluate(files, names) {
-  return new Function(`${files.map(source).join('\n')}\nreturn { ${names.join(', ')} };`)();
+/** 모듈을 테스트와 같은 realm 에서 평가해 이름으로 꺼낸다. globals: 모듈이 import 하는 이름의 스텁 (vm 컨텍스트에서 만든 객체는 deepEqual 에서 프로토타입이 달라 실패한다) */
+function evaluate(files, names, globals = {}) {
+  return new Function(...Object.keys(globals), `${files.map(source).join('\n')}\nreturn { ${names.join(', ')} };`)(...Object.values(globals));
 }
 
-module.exports = { source, evaluate, IMPORT_LINE, EXPORT_LINE };
+/** 진짜 buildDirectory. 스토리지만 스텁이다: template(경로 템플릿)과 orgOption(정리 방식)을 주지 않으면 기본 설정이다 */
+function directoryBuilder(template, orgOption) {
+  const globals = { getObjectFromLocalStorage: async () => template, getOrgOption: async () => orgOption };
+  return evaluate(['scripts/utils/pathNormalize.js', 'scripts/utils/pathTemplate.js', 'scripts/utils/directory.js'], ['buildDirectory'], globals).buildDirectory;
+}
+
+module.exports = { source, evaluate, directoryBuilder, IMPORT_LINE, EXPORT_LINE };

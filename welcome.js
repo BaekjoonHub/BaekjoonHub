@@ -2,9 +2,9 @@ import { I18N } from './scripts/i18n.js';
 import { oAuth2 } from './scripts/oauth2.js';
 import { isRateLimited } from './scripts/Github.js';
 import { parseRepoInput } from './scripts/utils/repoInput.js';
-import { PLATFORM_FOLDERS, dirTemplateKey, expandTemplate } from './scripts/utils/pathTemplate.js';
+import { PLATFORM_FOLDERS, DEFAULT_DIR_TEMPLATE, dirTemplateKey, expandTemplate } from './scripts/utils/pathTemplate.js';
 
-const REPO_DESCRIPTION = 'This is an auto push repository for Baekjoon Online Judge created with [BaekjoonHub](https://github.com/BaekjoonHub/BaekjoonHub).';
+const REPO_DESCRIPTION = 'This is an auto push repository for algorithm problem solutions created with [BaekjoonHub](https://github.com/BaekjoonHub/BaekjoonHub).';
 const MANUAL = '__manual__';
 const VIEWS = ['auth', 'repo', 'done'];
 
@@ -15,7 +15,7 @@ let banner = null; // [i18n key, params]: 이번에 만들거나 연결한 저�
 let reposLoaded = false;
 
 const ghHeaders = (token) => ({ Authorization: `token ${token}`, Accept: 'application/vnd.github.v3+json' });
-const ghFetch = (token, path, init) => fetch(`https://api.github.com${path}`, { ...init, headers: ghHeaders(token) });
+const ghFetch = (token, path, init) => fetch(`https://api.github.com${path}`, { ...init, headers: { ...ghHeaders(token), ...init?.headers } });
 
 /**
  * 빈 레포에 README.md 를 생성한다.
@@ -31,9 +31,9 @@ const ghFetch = (token, path, init) => fetch(`https://api.github.com${path}`, { 
  * 사이의 동시 생성 race 로 떨어지는 422 도 무시한다.
  */
 const initializeEmptyRepoWelcome = async (token, hook, branch) => {
-  const headers = { ...ghHeaders(token), 'content-type': 'application/json' };
-  const probeUrl = `https://api.github.com/repos/${hook}/contents/README.md?ref=${encodeURIComponent(branch)}`;
-  const probe = await fetch(probeUrl, { headers });
+  const readmePath = `/repos/${hook}/contents/README.md`;
+  const headers = { 'content-type': 'application/json' };
+  const probe = await ghFetch(token, `${readmePath}?ref=${encodeURIComponent(branch)}`, { headers });
   if (probe.ok) {
     // README 이미 존재 — 초기화 불필요.
     return;
@@ -46,7 +46,7 @@ const initializeEmptyRepoWelcome = async (token, hook, branch) => {
 
   const repoName = hook.split('/')[1];
   const readmeContent = btoa(unescape(encodeURIComponent(`# ${repoName}\n${REPO_DESCRIPTION}\n`)));
-  const res = await fetch(`https://api.github.com/repos/${hook}/contents/README.md`, {
+  const res = await ghFetch(token, readmePath, {
     method: 'PUT', headers, body: JSON.stringify({ message: 'Initial commit - BaekjoonHub', content: readmeContent, branch }),
   });
   if (!res.ok) {
@@ -218,7 +218,6 @@ $id('repo_select').addEventListener('change', updateManual);
 function linked(res, key) {
   chrome.storage.local.set({
     mode_type: 'commit',
-    repo: res.html_url,
     BaekjoonHub_hook: res.full_name,
     stats: { version: chrome.runtime.getManifest().version, submission: {} },
   }, () => {
@@ -322,10 +321,8 @@ const TEMPLATE_PREVIEW_VARS = {
   codeforces:  { level: '800', id: '4A', title: 'Watermelon', language: 'C++' },
 };
 
-const TEMPLATE_DEFAULT = '${platform}/${level}/${id}. ${title}';
-
 function updateTemplatePreview(platform) {
-  const template = $id(`tmpl_${platform}`).value || TEMPLATE_DEFAULT;
+  const template = $id(`tmpl_${platform}`).value || DEFAULT_DIR_TEMPLATE;
   const result = expandTemplate(template, { platform: PLATFORM_FOLDERS[platform], ...TEMPLATE_PREVIEW_VARS[platform] });
   $id(`tmpl_preview_${platform}`).textContent = `➜ ${result}`;
 }
@@ -349,6 +346,7 @@ $id('keepVersionsBox').addEventListener('change', (e) => chrome.storage.local.se
 
 TEMPLATE_PLATFORMS.forEach((platform) => {
   const input = $id(`tmpl_${platform}`);
+  input.placeholder = DEFAULT_DIR_TEMPLATE;
   // 입력할 때마다 저장한다: change 는 포커스를 잃을 때만 생겨, 입력 직후 탭을 닫으면 저장되지 않는다
   input.addEventListener('input', () => {
     updateTemplatePreview(platform);

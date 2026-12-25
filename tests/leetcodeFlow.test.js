@@ -5,7 +5,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const { source } = require('./helpers/source.js');
+const { source, directoryBuilder } = require('./helpers/source.js');
 
 const ACCEPTED = {
   runtimeDisplay: '3 ms',
@@ -56,7 +56,7 @@ function loadLeetcode(details, { hook = 'owner/repo' } = {}) {
     checkEnable: async () => true,
     getToken: async () => 'token',
     getHook: async () => hook,
-    buildDirectory: async (platform, variables) => variables._defaultDir,
+    buildDirectory: directoryBuilder(),
     uploadUnlessSame: async (bojData) => uploaded.push(bojData),
     uploadOrThrow: async () => {},
     Toast: class {
@@ -64,9 +64,8 @@ function loadLeetcode(details, { hook = 'owner/repo' } = {}) {
         toasts.push(message);
       }
     },
-    ToastType: {},
   });
-  for (const file of ['scripts/util.js', 'scripts/utils/pathTemplate.js', 'scripts/leetcode/variables.js', 'scripts/leetcode/parsing.js', 'scripts/leetcode/leetcode.js']) {
+  for (const file of ['scripts/util.js', 'scripts/leetcode/variables.js', 'scripts/leetcode/parsing.js', 'scripts/leetcode/leetcode.js']) {
     vm.runInContext(source(file), context, { filename: file });
   }
   /** 사이트가 새로 고침 없이 주소를 바꾼 것처럼 한다 */

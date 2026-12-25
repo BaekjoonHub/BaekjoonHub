@@ -1,5 +1,5 @@
 import { normalizeLanguageName } from './pathNormalize.js';
-import { dirTemplateKey, expandTemplate } from './pathTemplate.js';
+import { PLATFORM_FOLDERS, DEFAULT_DIR_TEMPLATE, dirTemplateKey, expandTemplate } from './pathTemplate.js';
 import { getOrgOption, getObjectFromLocalStorage } from '../storage.js';
 
 /* 풀이를 올릴 폴더 경로. 플랫폼의 parsing.js 가 buildDirectory 로 만든다. */
@@ -37,13 +37,17 @@ export async function isLanguageInPath(platform) {
 }
 
 /**
- * 풀이를 올릴 폴더 경로. 템플릿이 있으면 variables 의 값으로 채우고(expandTemplate),
- * 없으면 variables._defaultDir 을 쓰되 언어별 정리 옵션이 켜져 있으면 앞에 언어 폴더를 둔다.
+ * 풀이를 올릴 폴더 경로. 사용자가 정한 템플릿이 있으면 그것을, 없으면 DEFAULT_DIR_TEMPLATE 을 값으로 채운다.
+ * 언어별 정리 옵션은 템플릿이 없을 때만 앞에 언어 폴더를 둔다.
+ * @param {string} platform - PLATFORM_FOLDERS 의 키
+ * @param {{level: string, levelFull?: string, id: string, title: string, language: string}} variables - 템플릿 변수의 값. title 은 toPathSegment 를 거친 것이고, ${platform} 은 여기서 채운다
+ * @returns {Promise<string>}
  */
 export async function buildDirectory(platform, variables) {
   // 언어 폴더명 표준화(#346): 플랫폼별 원시 표기(Python3/PyPy3 등)를 'Python' 으로 통일. 템플릿과 언어별 정리 양쪽에 적용된다.
-  if (typeof variables.language === 'string') variables = { ...variables, language: normalizeLanguageName(variables.language) };
+  const values = { ...variables, platform: PLATFORM_FOLDERS[platform], language: normalizeLanguageName(variables.language) };
   const template = await getDirectoryTemplate(platform);
-  if (template) return expandTemplate(template, variables);
-  return (await getOrgOption()) === 'language' ? `${variables.language}/${variables._defaultDir}` : variables._defaultDir;
+  if (template) return expandTemplate(template, values);
+  const directory = expandTemplate(DEFAULT_DIR_TEMPLATE, values);
+  return (await getOrgOption()) === 'language' ? `${values.language}/${directory}` : directory;
 }

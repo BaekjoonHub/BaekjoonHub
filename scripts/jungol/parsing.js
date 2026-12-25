@@ -1,6 +1,5 @@
 import { isNull, toPathSegment, solvedTierName, getDateString } from '../util.js';
 import { buildDirectory } from '../utils/directory.js';
-import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 import { jungolLanguage } from './variables.js';
 
 /*
@@ -191,13 +190,11 @@ export async function makeData(detail) {
   const levelFull = solvedTierName(detail.problemInfo.fTier ?? detail.problemInfo.tier?.tier);
   const level = levelFull.split(' ')[0];
   const directory = await buildDirectory('jungol', {
-    platform: PLATFORM_FOLDERS.jungol,
     level,
     levelFull,
     id: problemId,
     title: safeTitle,
     language,
-    _defaultDir: `${PLATFORM_FOLDERS.jungol}/${level}/${problemId}. ${safeTitle}`,
   });
   const message = `[${levelFull}] Title: ${title}, Time: ${detail.m_time} ms, Memory: ${detail.m_memory} KB -BaekjoonHub`;
   const fileName = `${safeTitle}.${extension}`;

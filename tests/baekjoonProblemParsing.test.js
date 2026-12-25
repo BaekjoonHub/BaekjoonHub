@@ -7,7 +7,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const { source, evaluate } = require('./helpers/source.js');
+const { source, evaluate, directoryBuilder } = require('./helpers/source.js');
 
 const { PROBLEM_CACHE_FORMAT } = evaluate(['scripts/baekjoon/storage.js'], ['PROBLEM_CACHE_FORMAT']);
 
@@ -82,7 +82,7 @@ function load(extra = {}) {
     setTimeout, // 요청 사이의 간격(fetchBoj)
     location: new URL(`${ORIGIN}/problem/1000`),
     Date,
-    buildDirectory: async (platform, variables) => variables._defaultDir,
+    buildDirectory: directoryBuilder(),
     getProblemFromStats: async () => null,
     updateProblemsFromStats: () => {},
     getSubmitCodeFromStats: async () => 'print(1)',

@@ -2,15 +2,10 @@ import { CLIENT_ID, REDIRECT_URL } from './oauth2.js';
 
 /* GitHub 인증을 마치고 돌아온 콜백 주소(REDIRECT_URL)에서 code 를 토큰으로 바꿔 background 에 넘긴다. 시작은 oauth2.js 가 한다. */
 
-const localAuth = {
-  /**
-   * Initialize
-   */
-  init() {
-    this.ACCESS_TOKEN_URL = 'https://github.com/login/oauth/access_token';
-    this.CLIENT_SECRET = '934b2bfc3bb3ad239bc67bdfa81a378b1616dd1e';
-  },
+const ACCESS_TOKEN_URL = 'https://github.com/login/oauth/access_token';
+const CLIENT_SECRET = '934b2bfc3bb3ad239bc67bdfa81a378b1616dd1e';
 
+const localAuth = {
   /**
    * Parses Access Code
    *
@@ -34,7 +29,7 @@ const localAuth = {
     const that = this;
     const data = new FormData();
     data.append('client_id', CLIENT_ID);
-    data.append('client_secret', this.CLIENT_SECRET);
+    data.append('client_secret', CLIENT_SECRET);
     data.append('code', code);
 
     const xhr = new XMLHttpRequest();
@@ -49,7 +44,7 @@ const localAuth = {
         }
       }
     });
-    xhr.open('POST', this.ACCESS_TOKEN_URL, true);
+    xhr.open('POST', ACCESS_TOKEN_URL, true);
     xhr.send(data);
   },
 
@@ -90,7 +85,6 @@ const localAuth = {
   },
 };
 
-localAuth.init(); // load params.
 const link = window.location.href;
 
 /* Check for open pipe */

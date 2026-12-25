@@ -5,7 +5,7 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { evaluate } = require('./helpers/source.js');
+const { evaluate, directoryBuilder } = require('./helpers/source.js');
 
 const { languageSegmentIndex, languagePrefix, languageNext, isLanguageInPath } = evaluate(['scripts/utils/pathTemplate.js', 'scripts/utils/directory.js'], ['languageSegmentIndex', 'languagePrefix', 'languageNext', 'isLanguageInPath']);
 
@@ -50,4 +50,18 @@ test('languageNext: ${language} 다음 조각이 리터럴이면 그 값, ${plat
   assert.deepEqual(languageNext('${language}/solutions/${id}', '백준'), ['solutions']);
   assert.equal(languageNext('${platform}/${language}/${level}/${id}.${title}', '백준'), null);
   assert.equal(languageNext('${platform}/${language}', '백준'), null);
+});
+
+test('buildDirectory: 템플릿이 없으면 기본 경로이고(번호 뒤는 U+2005), 언어별 정리면 앞에 언어 폴더가 붙는다', async () => {
+  const variables = { level: 'Gold', id: '1000', title: '제목', language: 'Python3' };
+  const folders = { baekjoon: '백준', programmers: '프로그래머스', swea: 'SWEA', jungol: '정올', doj: 'DOJ', leetcode: 'LeetCode', codeforces: 'Codeforces' };
+  for (const [platform, folder] of Object.entries(folders)) {
+    assert.equal(await directoryBuilder(undefined, 'platform')(platform, variables), `${folder}/Gold/1000.\u2005제목`);
+    assert.equal(await directoryBuilder(undefined, 'language')(platform, variables), `Python/${folder}/Gold/1000.\u2005제목`);
+  }
+});
+
+test('buildDirectory: 템플릿이 있으면 언어별 정리 옵션을 보지 않고, 모르는 변수는 빈 문자열이 된다', async () => {
+  const build = directoryBuilder('풀이/${platform}/${levelFull}/${language}/${id}${none}', 'language');
+  assert.equal(await build('baekjoon', { level: 'Gold', levelFull: 'Gold V', id: '1000', title: '제목', language: 'C++17' }), '풀이/백준/Gold V/C++/1000');
 });

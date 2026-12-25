@@ -10,7 +10,7 @@
 const { test, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const { source, evaluate } = require('./helpers/source.js');
+const { source, evaluate, directoryBuilder } = require('./helpers/source.js');
 
 const { FakeGithub, loadPlatform, solved, settle, HOOK, VERSION } = require('./helpers/versionHarness.js');
 
@@ -258,7 +258,7 @@ test('백준 수동 업로드: 2667번처럼 추가 영역이 없는 문제도 �
     PROBLEM_CACHE_FORMAT,
     getSubmitCodeFromStats: async () => '// source placeholder\n',
     getSolvedACFromStats: async () => ({ titleKo: '단지번호붙이기', level: 6, tags: [] }),
-    buildDirectory: async (_platform, variables) => variables._defaultDir,
+    buildDirectory: directoryBuilder(),
   });
   for (const file of ['scripts/baekjoon/variables.js', 'scripts/baekjoon/parsing.js']) {
     vm.runInContext(source(file), sandbox, { filename: file });

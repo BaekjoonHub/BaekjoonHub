@@ -14,7 +14,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const vm = require('node:vm');
 const crypto = require('node:crypto');
-const { source, evaluate } = require('./helpers/source.js');
+const { source, evaluate, directoryBuilder } = require('./helpers/source.js');
 
 const { normalizePath } = evaluate(['scripts/utils/pathNormalize.js'], ['normalizePath']);
 
@@ -155,7 +155,7 @@ function loadBulk(respond, rows, submission = {}) {
     getProblemFromStats: async () => null,
     getSolvedACFromStats: async () => undefined,
     updateSolvedACFromStats: () => {},
-    buildDirectory: async (platform, variables) => variables._defaultDir,
+    buildDirectory: directoryBuilder(),
     getSaveExamplesOption: async () => false,
     recordUploadInStats: async () => { calls.push('recorded'); },
   });

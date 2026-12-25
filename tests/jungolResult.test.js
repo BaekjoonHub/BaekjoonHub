@@ -5,7 +5,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
-const { source } = require('./helpers/source.js');
+const { source, directoryBuilder } = require('./helpers/source.js');
 
 const ME = { id: 7, handle: 'me' };
 const DETAIL = {
@@ -39,13 +39,13 @@ function loadJungol(pages) {
     setTimeout: (fn) => fn(), // 다시 보기 전의 기다림을 건너뛴다
     chrome: { runtime: { id: 'test' } },
   });
-  for (const file of ['scripts/util.js', 'scripts/utils/pathTemplate.js', 'scripts/jungol/variables.js', 'scripts/jungol/parsing.js', 'scripts/jungol/jungol.js']) {
+  for (const file of ['scripts/util.js', 'scripts/jungol/variables.js', 'scripts/jungol/parsing.js', 'scripts/jungol/jungol.js']) {
     vm.runInContext(source(file), context, { filename: file });
   }
   Object.assign(context, {
     checkEnable: async () => true,
     getHook: async () => 'owner/repo',
-    buildDirectory: async (platform, variables) => variables._defaultDir,
+    buildDirectory: directoryBuilder(),
     fetchLoaded: async (url) => {
       fetched.push(url);
       return nodes(pages[url].shift());
@@ -55,7 +55,6 @@ function loadJungol(pages) {
     Toast: class {
       static raiseToast() {}
     },
-    ToastType: {},
   });
   return { context, fetched, uploaded, errors };
 }
