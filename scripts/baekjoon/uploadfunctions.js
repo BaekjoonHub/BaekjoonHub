@@ -51,7 +51,7 @@ export async function uploadExamplesFromProblemPage(samples) {
   const token = await getToken();
   const hook = await getHook();
   if (isNull(token) || isNull(hook)) {
-    console.error('token or hook is null', token, hook);
+    console.error('GitHub 저장소가 연결되어 있지 않아 올리지 않습니다.', { hasToken: !isNull(token), hasHook: !isNull(hook) });
     return;
   }
   const { problemId, title: pageTitle } = parseProblemDescription();

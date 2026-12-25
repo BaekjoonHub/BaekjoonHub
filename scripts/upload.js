@@ -61,7 +61,8 @@ export async function uploadWithSavedAuth(commit, bojData, cb, onTokenExpired) {
   const token = await getToken();
   const hook = await getHook();
   if (isNull(token) || isNull(hook)) {
-    console.error('token or hook is null', token, hook);
+    // 토큰은 값이 아니라 있는지만 남긴다
+    console.error('GitHub 저장소가 연결되어 있지 않아 올리지 않습니다.', { hasToken: !isNull(token), hasHook: !isNull(hook) });
     return;
   }
   try {

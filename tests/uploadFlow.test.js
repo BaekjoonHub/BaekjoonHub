@@ -185,6 +185,21 @@ test('백준 수동 업로드: 토큰이나 저장소가 없으면 업로드 완
   }
 });
 
+test('저장소가 연결되지 않았을 때 토큰 값을 콘솔에 남기지 않는다', async () => {
+  for (const platform of ['baekjoon', 'programmers', 'swexpertacademy']) {
+    const { sandbox, store } = loadPlatform(new FakeGithub(), platform);
+    await settle();
+    store.set('BaekjoonHub_token', 'gho_SECRET');
+    store.delete('BaekjoonHub_hook');
+    const lines = [];
+    for (const level of ['log', 'warn', 'error']) sandbox.console[level] = (...args) => lines.push(JSON.stringify(args));
+    await sandbox.uploadOneSolveProblemOnGit(solved(platform, 'print(1)\n'), () => {});
+    assert.equal(lines.length, 1, `${platform}: 올리지 않은 이유는 남긴다`);
+    if (platform === 'baekjoon') await sandbox.uploadExamplesFromProblemPage([{ input: '1', output: '2' }]).catch(() => {});
+    assert.doesNotMatch(lines.join('\n'), /gho_SECRET/, platform);
+  }
+});
+
 test('백준 수동 업로드: 2667번처럼 추가 영역이 없는 문제도 파싱한 코드와 README를 올린다', async () => {
   const server = new FakeGithub();
   const { sandbox } = loadPlatform(server, 'baekjoon');
