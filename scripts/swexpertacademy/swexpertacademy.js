@@ -5,7 +5,7 @@ import { uploadUnlessSame } from '../upload.js';
 import { prepareUploadAllPage } from '../uploadAll.js';
 import { checkEnable } from '../enable.js';
 import { insertUploadAllButton, markUploadFailedCSS, getNickname, startUpload, markUploadedCSS } from './util.js';
-import { parseData, parseCode } from './parsing.js';
+import { SUBMISSION_INFO_SELECTORS, querySelectorFallback, parseData, parseCode } from './parsing.js';
 import { uploadOneSolveProblemOnGit, uploadAllSolvedProblem } from './uploadfunctions.js';
 
 /*
@@ -49,7 +49,7 @@ function parseAndUpload() {
     try {
       // run_at: document_end 주입이므로, 제출 정보 영역이 아직 없으면 잠시 대기한다.
       // (SWEA는 서버 렌더링이라 보통 즉시 존재하지만, DOM 변동에 대비한 안전장치)
-      await waitForElement(['#problemForm div.info', 'div.problem_box div.info', 'div.info'], 8000);
+      await waitForElement(SUBMISSION_INFO_SELECTORS, 8000);
       const bojData = await parseData();
       await beginUpload(bojData);
     } catch (error) {
@@ -240,15 +240,7 @@ function stopLoader() {
  * @returns {Promise<Element|null>}
  */
 function waitForElement(selectors, timeoutMs = 8000) {
-  const find = () => {
-    for (const s of selectors) {
-      try {
-        const el = document.querySelector(s);
-        if (el) return el;
-      } catch (e) { /* 유효하지 않은 selector 무시 */ }
-    }
-    return null;
-  };
+  const find = () => querySelectorFallback(selectors, document);
   const found = find();
   if (found) return Promise.resolve(found);
   return new Promise((resolve) => {

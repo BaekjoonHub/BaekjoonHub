@@ -57,13 +57,18 @@ export async function findData(data) {
   return null;
 }
 
+/** 대회 문제(번호가 1000 미만이거나 숫자가 아님)인가. 정책상 올리지 않는다. */
+export function isContestProblem(problemId) {
+  return !(Number(problemId) >= 1000);
+}
+
 /**
  * 제출 하나(제출 목록의 한 줄)의 문제 정보와 코드를 가져와 올릴 내용을 만듭니다. 가져오지 못하면 이유를 담아 throw 합니다.
  * @param {object} data - 제출 목록의 한 줄 { problemId, submissionId, language, … }
  * @returns {Promise<object>} data 에 문제 정보와 { directory, fileName, message, readme, code, samples } 를 더한 것
  */
 export async function findDataOfSubmission(data) {
-  if (isNaN(Number(data.problemId)) || Number(data.problemId) < 1000) throw new Error(`정책상 대회 문제는 업로드 되지 않습니다. 대회 문제가 아니라고 판단된다면 이슈로 남겨주시길 바랍니다.\n문제 ID: ${data.problemId}`);
+  if (isContestProblem(data.problemId)) throw new Error(`정책상 대회 문제는 업로드 되지 않습니다. 대회 문제가 아니라고 판단된다면 이슈로 남겨주시길 바랍니다.\n문제 ID: ${data.problemId}`);
   const info = await findProblemInfoAndSubmissionCode(data.problemId, data.submissionId);
   if (isNull(info)) throw new Error('제출 번호를 찾지 못했습니다.');
   data = { ...data, ...info };
