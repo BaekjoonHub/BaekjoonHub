@@ -153,8 +153,14 @@ async function processManualUploadQueue() {
     try {
       const bojData = await findData(data);
       if (hasUploadData(bojData)) {
-        await uploadOneSolveProblemOnGit(bojData, markUploadedCSS);
-        show('bjh-upload-success', '업로드 완료');
+        // 토큰이 만료됐으면 uploadOneSolveProblemOnGit 은 토스트로 알리고 던지지 않으므로, 완료 콜백이 불렸는지로 가른다
+        let uploaded = false;
+        await uploadOneSolveProblemOnGit(bojData, (...args) => {
+          uploaded = true;
+          markUploadedCSS(...args);
+        });
+        if (uploaded) show('bjh-upload-success', '업로드 완료');
+        else show('bjh-upload-fail', '업로드 실패: GitHub 연결을 확인해 주세요.');
       } else {
         show('bjh-upload-fail', '데이터 파싱 실패');
       }

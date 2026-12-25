@@ -1,7 +1,7 @@
 import { isNull } from '../util.js';
 import { GitHub, GitHubApiError } from '../Github.js';
 import { prepareSolutionItems } from '../utils/solutionVersions.js';
-import { getStats, saveStats } from '../storage.js';
+import { getStats, updateStats } from '../storage.js';
 import { recordUploadInStats } from '../stats.js';
 import { uploadWithSavedAuth } from '../upload.js';
 import { uploadAllSolved } from '../uploadAll.js';
@@ -64,10 +64,10 @@ async function uploadSWEA(token, hook, { code, readme, directory, fileName, mess
      백그라운드로 재검증해, 전환이 있었더라도 잘못된 브랜치 커밋을 최대 1회로 한정한다. */
   git.getDefaultBranchOnRepo().then(async (live) => {
     if (live !== default_branch) {
-      const s = await getStats();
-      if (isNull(s.branches)) s.branches = {};
-      s.branches[hook] = live;
-      await saveStats(s);
+      await updateStats((stats) => {
+        if (isNull(stats.branches)) stats.branches = {};
+        stats.branches[hook] = live;
+      });
     }
   }).catch(() => {});
 }

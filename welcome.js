@@ -1,5 +1,6 @@
 import { I18N } from './scripts/i18n.js';
 import { oAuth2 } from './scripts/oauth2.js';
+import { isRateLimited } from './scripts/Github.js';
 import { parseRepoInput } from './scripts/utils/repoInput.js';
 import { PLATFORM_FOLDERS, dirTemplateKey, expandTemplate } from './scripts/utils/pathTemplate.js';
 
@@ -132,10 +133,11 @@ async function checkConnection(token, hook) {
   try {
     const res = await ghFetch(token, `/repos/${hook}`);
     if (res.status === 401) return expire();
-    const body = res.ok ? await res.json() : {};
+    const body = res.ok ? await res.json() : await res.json().catch(() => ({}));
     const canPush = !(body.permissions && body.permissions.push === false);
     if (body.archived) set('archived', 'status-err');
     else if (res.ok && canPush) set('ok', 'status-ok');
+    else if (isRateLimited(res, body.message)) set('rateLimited');
     else if (res.ok || [403, 404].includes(res.status)) set('repoGone', 'status-err');
     else set('unknown');
   } catch (e) {
@@ -245,6 +247,7 @@ async function submitRepo(token, name, existing) {
       }
       return linked(body, existing ? 'welcome.success.linked' : 'welcome.success.created');
     }
+    if (isRateLimited(res, body.message)) return showRepoError('welcome.error.rateLimited', null, 'text');
     // 연결 오류 메시지는 HTML(저장소 링크), 생성 오류 메시지는 사용자가 친 이름이 들어가므로 TEXT.
     if (existing && [403, 404].includes(res.status)) return showRepoError(`welcome.error.linking${res.status}`, { name });
     if (!existing && [304, 400, 403, 422].includes(res.status)) return showRepoError(`welcome.error.creating${res.status}`, { name }, 'text');

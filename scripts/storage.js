@@ -1,15 +1,5 @@
 import { isNull, getVersion } from './util.js';
 
-/* stats 가 없으면 기본값으로 만든다. 버전이 바뀌었으면 브랜치 기록을 비운다
-   (업로드 기록 submission 은 다음 업로드 때 versionUpdate 가 레포 파일 목록으로 다시 만든다). */
-getStats().then((stats) => {
-  if (isNull(stats)) stats = {};
-  if (isNull(stats.version)) stats.version = '0.0.0';
-  if (isNull(stats.branches) || stats.version !== getVersion()) stats.branches = {};
-  if (isNull(stats.submission)) stats.submission = {};
-  saveStats(stats);
-});
-
 /* chrome.storage.local 의 콜백 API 를 Promise 로 감싼다. 컨텍스트가 무효가 되어 get·set 이 던지면 Promise 가 reject 된다. */
 export function getObjectFromLocalStorage(key) {
   return new Promise((resolve) => chrome.storage.local.get(key, (value) => resolve(value[key])));
@@ -45,7 +35,7 @@ export async function getKeepSolutionVersionsOption() {
   return (await getObjectFromLocalStorage('bjhKeepSolutionVersions')) === true;
 }
 
-export function saveStats(stats) {
+function saveStats(stats) {
   return saveObjectInLocalStorage({ stats });
 }
 
@@ -68,3 +58,11 @@ export function updateStats(change) {
   statsUpdating = run.catch(() => {});
   return run;
 }
+
+/* stats 가 없으면 기본값으로 만든다. 버전이 바뀌었으면 브랜치 기록을 비운다
+   (업로드 기록 submission 은 다음 업로드 때 versionUpdate 가 레포 파일 목록으로 다시 만든다). */
+updateStats((stats) => {
+  if (isNull(stats.version)) stats.version = '0.0.0';
+  if (isNull(stats.branches) || stats.version !== getVersion()) stats.branches = {};
+  if (isNull(stats.submission)) stats.submission = {};
+});

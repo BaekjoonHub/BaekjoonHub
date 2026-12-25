@@ -142,13 +142,12 @@ function finishMultiLoader(message, options = {}) {
 
 /**
  * 전체 업로드 버튼을 붙이기 전에 부릅니다(프로그래머스·SWEA). 캐시 버전이 다르면 레포 파일 목록으로 다시 만든다.
- * @returns {Promise<boolean>} 기능이 꺼져 있거나 stats 가 없으면 false (버튼을 붙이지 않는다)
+ * 설치하고 처음 연 페이지에서는 stats 를 만드는 저장(storage.js)이 아직 끝나지 않아 비어 있을 수 있다.
+ * @returns {Promise<boolean>} 기능이 꺼져 있으면 false (버튼을 붙이지 않는다)
  */
 export async function prepareUploadAllPage() {
   if (!(await checkEnable())) return false;
-  const stats = await getStats();
-  if (isNull(stats)) return false;
-  if (stats.version !== getVersion()) await versionUpdate();
+  if ((await getStats())?.version !== getVersion()) await versionUpdate();
   return true;
 }
 

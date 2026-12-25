@@ -185,6 +185,65 @@ test('백준 수동 업로드: 토큰이나 저장소가 없으면 업로드 완
   }
 });
 
+test('저장소가 연결되지 않았을 때 토큰 값을 콘솔에 남기지 않는다', async () => {
+  for (const platform of ['baekjoon', 'programmers', 'swexpertacademy']) {
+    const { sandbox, store } = loadPlatform(new FakeGithub(), platform);
+    await settle();
+    store.set('BaekjoonHub_token', 'gho_SECRET');
+    store.delete('BaekjoonHub_hook');
+    const lines = [];
+    for (const level of ['log', 'warn', 'error']) sandbox.console[level] = (...args) => lines.push(JSON.stringify(args));
+    await sandbox.uploadOneSolveProblemOnGit(solved(platform, 'print(1)\n'), () => {});
+    assert.equal(lines.length, 1, `${platform}: 올리지 않은 이유는 남긴다`);
+    if (platform === 'baekjoon') await sandbox.uploadExamplesFromProblemPage([{ input: '1', output: '2' }]).catch(() => {});
+    assert.doesNotMatch(lines.join('\n'), /gho_SECRET/, platform);
+  }
+});
+
+test('버전이 바뀐 뒤 처음 다시 제출해도 같은 코드면 완료로 표시하고, 링크의 브랜치를 안다', async () => {
+  const { directory, fileName } = solved('baekjoon', '');
+  for (const [label, branchFails, expected] of [
+    ['재구축에서 브랜치를 읽었다', false, 'main'],
+    ['재구축에서 브랜치를 읽지 못했다', true, 'HEAD'], // github.com 의 /tree/HEAD/ 는 기본 브랜치를 보여 준다
+  ]) {
+    const server = new FakeGithub({ files: { [`${directory}/${fileName}`]: 'print(1)\n' } });
+    const route = server.route;
+    if (branchFails) server.route = async (req) => (req.url === API ? jsonResponse(500, { message: 'Server Error' }) : route(req));
+    const { sandbox } = loadPlatform(server, 'baekjoon', { stats: { version: '0.9.0', branches: { [HOOK]: 'main' }, submission: {} } });
+    await settle();
+    const urls = [];
+    await sandbox.uploadUnlessSame(solved('baekjoon', 'print(1)\n'), (branches, dir) => urls.push(sandbox.uploadedTreeUrl(branches, dir)), () => assert.fail('같은 코드는 다시 올리지 않는다'));
+    assert.equal(urls.length, 1, label);
+    assert.ok(urls[0].startsWith(`https://github.com/${HOOK}/tree/${expected}/`), `${label}: ${urls[0]}`);
+  }
+});
+
+test('백준 수동 업로드: 토큰이 만료됐으면 안내하고, 버튼은 업로드 완료가 아니라 실패로 바뀐다', async () => {
+  const { sandbox } = loadPlatform({ route: async () => jsonResponse(401, { message: 'Bad credentials' }) }, 'baekjoon');
+  await settle();
+  const toasts = [];
+  sandbox.Toast = { raiseToast: (message) => toasts.push(message) };
+  sandbox.findData = async () => solved('baekjoon', 'print(1)\n');
+  const button = makeButton();
+  sandbox.__item = { data: {}, button };
+  await vm.runInContext('manualUploadQueue.push(__item); processManualUploadQueue();', sandbox);
+  assert.deepEqual([...button.classes].sort(), ['bjh-manual-upload-btn', 'bjh-upload-fail']);
+  assert.match(button.title, /업로드 실패/);
+  assert.equal(toasts.length, 1);
+  assert.match(toasts[0], /토큰이 만료/);
+});
+
+test('백준 예제 업로드: 토큰이나 저장소가 없으면 요청 없이 던져, 버튼이 업로드 완료로 바뀌지 않는다', async () => {
+  for (const missing of ['BaekjoonHub_token', 'BaekjoonHub_hook']) {
+    const server = new FakeGithub();
+    const { sandbox, store } = loadPlatform(server, 'baekjoon');
+    await settle();
+    store.delete(missing);
+    await assert.rejects(sandbox.uploadExamplesFromProblemPage([{ input: '1', output: '2' }]), /연결되어 있지 않습니다/, missing);
+    assert.deepEqual(server.requests, [], missing);
+  }
+});
+
 test('백준 수동 업로드: 2667번처럼 추가 영역이 없는 문제도 파싱한 코드와 README를 올린다', async () => {
   const server = new FakeGithub();
   const { sandbox } = loadPlatform(server, 'baekjoon');
@@ -280,6 +339,86 @@ test('백준 수동 업로드: 이미 올라간 제출의 버튼을 누르면 �
   sandbox.findData = async () => solved('baekjoon', 'print(1)\n', { readme: '# new readme\n' }); // 같은 코드, 새 README
   await press();
   assert.equal(server.history().length, 3, 'README 가 바뀌면 같은 코드여도 커밋한다');
+});
+
+test('저장소 이름이 난이도 폴더와 같아도(Easy, Gold, 1, D3, 800) 업로드 기록의 키에 저장소 이름이 남는다', async () => {
+  const { sandbox, store } = loadPlatform(new FakeGithub(), 'baekjoon');
+  await settle();
+  const folder = '백준/Gold/1000. A+B';
+  const hooks = ['me/algorithm', 'me/Easy', 'me/Gold', 'me/1', 'me/D3', 'me/800', 'Gold/Silver', 'me/Codeforces'];
+  for (const hook of hooks) await sandbox.recordUploadInStats(hook, 'main', [{ path: `${folder}/a.py`, type: 'blob', sha: `sha-${hook}` }]);
+  const { submission, folders } = store.get('stats');
+  for (const hook of hooks) {
+    const [owner, repo] = hook.split('/');
+    assert.deepEqual(submission[owner][repo], { 백준: { '1000.A+B': { 'a.py': `sha-${hook}` } } }, hook);
+    assert.equal(folders[`${hook}/백준/1000.A+B`], folder, hook);
+    assert.ok(await sandbox.getStatsSHAfromPath(hook), `${hook}: 저장소의 기록을 찾아, 업로드마다 다시 만들지 않는다`);
+    assert.equal(await sandbox.getStatsSHAfromPath(`${hook}/백준/Silver/1000. A+B/a.py`), `sha-${hook}`, `${hook}: 티어가 바뀐 폴더는 여전히 같은 키다`);
+  }
+  // Codeforces 라는 이름의 저장소에서 바로 아래의 난이도 폴더는 예전처럼 접힌다 (이미 저장된 키를 바꾸지 않는다)
+  await sandbox.recordUploadInStats('me/Codeforces', 'main', [{ path: '800/4A. Watermelon/a.cpp', type: 'blob', sha: 'sha-4A' }]);
+  assert.equal(await sandbox.getStatsSHAfromPath('me/Codeforces/900/4A. Watermelon/a.cpp'), 'sha-4A');
+  // 난이도 폴더가 Codeforces 폴더 바로 위에 있고 저장소 이름도 숫자일 때
+  await sandbox.recordUploadInStats('me/800', 'main', [{ path: 'Codeforces/4A. Watermelon/a.cpp', type: 'blob', sha: 'sha-4A' }]);
+  assert.equal(store.get('stats').submission.me['800'].Codeforces['4A.Watermelon']['a.cpp'], 'sha-4A');
+});
+
+describe('같은 탭에서 stats 저장이 겹쳐도 서로의 변경을 지우지 않는다', () => {
+  const other = [{ path: '백준/other.py', type: 'blob', mode: '100644', sha: 'sha-other' }];
+  const ticks = async (n) => { for (let i = 0; i < n; i += 1) await new Promise((resolve) => setImmediate(resolve)); };
+  const recorded = (loaded) => loaded.sandbox.getObjectDatafromPath(loaded.store.get('stats').submission, `${HOOK}/백준/other.py`);
+  // 겹치는 시점은 정할 수 없으므로, 두 번째 저장을 조금씩 늦춰 가며 모두 확인한다
+  const DELAYS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+
+  test('캐시 재구축과 업로드 기록', async () => {
+    for (const delay of DELAYS) {
+      const server = makeServer({ tree: [{ path: '백준/a.py', type: 'blob', sha: 'sha-a' }] });
+      let loaded = null;
+      let recording = null;
+      const route = async (req) => {
+        if (req.url === API) recording = ticks(delay).then(() => loaded.sandbox.recordUploadInStats(HOOK, 'main', other));
+        return server.route(req);
+      };
+      loaded = await load({ route }, { version: '1.0.0', branches: {}, submission: {} });
+      await loaded.sandbox.updateLocalStorageStats({ version: VERSION });
+      await recording;
+      assert.equal(recorded(loaded), 'sha-other', `${delay}: 업로드 기록이 남는다`);
+      assert.equal(loaded.sandbox.getObjectDatafromPath(loaded.store.get('stats').submission, `${HOOK}/백준/a.py`), 'sha-a', `${delay}: 재구축한 기록이 남는다`);
+      assert.equal(loaded.store.get('stats').version, VERSION, `${delay}: 재구축한 버전이 남는다`);
+    }
+  });
+
+  test('stats 를 처음 만드는 저장과 업로드 기록', async () => {
+    for (const delay of DELAYS) {
+      const loaded = loadPlatform(makeServer(), 'swexpertacademy', { stats: null });
+      await ticks(delay);
+      await loaded.sandbox.recordUploadInStats(HOOK, 'main', other);
+      await settle();
+      assert.equal(recorded(loaded), 'sha-other', `${delay}: 업로드 기록이 남는다`);
+      assert.equal(loaded.store.get('stats').version, '0.0.0', `${delay}: 처음 만든 버전이 남는다`);
+    }
+  });
+
+  test('설치하고 처음 연 페이지에서 stats 를 만들기 전에 읽어도 전체 업로드 버튼을 붙인다', async () => {
+    for (const delay of DELAYS) {
+      const { sandbox } = loadPlatform(new FakeGithub(), 'programmers', { stats: null });
+      sandbox.checkEnable = () => ticks(delay).then(() => true);
+      assert.equal(await sandbox.prepareUploadAllPage(), true, `${delay}`);
+    }
+  });
+
+  test('SWEA 업로드 뒤의 브랜치 재확인과 업로드 기록', async () => {
+    for (const delay of DELAYS) {
+      const server = makeServer({ branches: { old: 'c0', trunk: 'c0' }, defaultBranch: 'trunk' });
+      const loaded = await load(server, { version: VERSION, branches: { [HOOK]: 'old' }, submission: {} });
+      await loaded.sandbox.uploadOneSolveProblemOnGit(SWEA_DATA, () => {});
+      await ticks(delay);
+      await loaded.sandbox.recordUploadInStats(HOOK, null, other);
+      await settle();
+      assert.equal(recorded(loaded), 'sha-other', `${delay}: 업로드 기록이 남는다`);
+      assert.equal(loaded.store.get('stats').branches[HOOK], 'trunk', `${delay}: 새 기본 브랜치가 남는다`);
+    }
+  });
 });
 
 describe('updateLocalStorageStats — 레포 파일 목록으로 캐시 재구축', () => {

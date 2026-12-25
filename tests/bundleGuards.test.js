@@ -226,11 +226,8 @@ describe('업로드 소스 가드', () => {
       const code = codeOf(file);
       if (committingFiles.includes(file)) assert.match(code, /recordUploadInStats\s*\(/, `${file}`);
       // 업로드 시작 전에 읽은 stats 를 업로드가 끝난 뒤 통째로 저장하면 그 사이 다른 탭의 기록을 덮는다.
-      // 직접 저장은 바로 앞(몇 줄 안)에서 새로 읽은 경우만 허용한다 (SWEA 의 브랜치 재확인).
-      for (const match of code.matchAll(/saveStats\s*\(/g)) {
-        const before = code.slice(Math.max(0, match.index - 200), match.index);
-        assert.match(before, /await getStats\(\)/, `${file}: 저장 직전에 다시 읽지 않은 saveStats`);
-      }
+      // 저장 직전에 다시 읽고 한 줄로 세우는 updateStats(storage.js) 만 저장한다.
+      assert.doesNotMatch(code, /saveStats\s*\(/, `${file}: updateStats 를 거치지 않은 saveStats`);
     }
     const upload = codeOf('scripts/upload.js');
     // versionUpdate 가 재구축 결과에 버전을 붙여 다시 저장하면 그 사이 다른 탭의 기록을 덮고, 재구축에 실패해도 버전이 기록된다
