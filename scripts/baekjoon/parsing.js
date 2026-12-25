@@ -1,5 +1,6 @@
 import { isNull, isEmpty, preProcessEmptyObj, toPathSegment, parseNumberFromString, getDateString, unescapeHtml, log, solvedTierName } from '../util.js';
 import { buildDirectory } from '../utils/directory.js';
+import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 import { RESULT_CATEGORY, getLanguageExtension } from './variables.js';
 import { fetchBoj } from './fetch.js';
 import { PROBLEM_CACHE_FORMAT, updateProblemsFromStats, getProblemFromStats, getSubmitCodeFromStats, updateSubmitCodeFromStats, getSolvedACFromStats, updateSolvedACFromStats } from './storage.js';
@@ -83,13 +84,13 @@ export function buildBojDirectory(problemId, title, level, language) {
   const tier = level.replace(/ .*/, '');
   const safeTitle = toPathSegment(title);
   return buildDirectory('baekjoon', {
-    platform: '백준',
+    platform: PLATFORM_FOLDERS.baekjoon,
     level: tier,
     levelFull: level,
     id: problemId,
     title: safeTitle,
     language,
-    _defaultDir: `백준/${tier}/${problemId}. ${safeTitle}`, // 번호 뒤는 U+2005 (제목의 공백을 바꾸는 문자와 같다)
+    _defaultDir: `${PLATFORM_FOLDERS.baekjoon}/${tier}/${problemId}. ${safeTitle}`, // 번호 뒤는 U+2005 (제목의 공백을 바꾸는 문자와 같다)
   });
 }
 

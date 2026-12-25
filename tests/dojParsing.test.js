@@ -9,7 +9,7 @@ const vm = require('node:vm');
 const { source } = require('./helpers/source.js');
 
 const context = vm.createContext({ console: { warn() {} }, TextEncoder, TextDecoder, atob, buildDirectory: async (platform, variables) => variables._defaultDir });
-for (const file of ['scripts/util.js', 'scripts/doj/variables.js', 'scripts/doj/parsing.js']) {
+for (const file of ['scripts/util.js', 'scripts/utils/pathTemplate.js', 'scripts/doj/variables.js', 'scripts/doj/parsing.js']) {
   vm.runInContext(source(file), context, { filename: file });
 }
 context.getDateString = (date) => `DATE ${date.getTime()}`; // util.js 가 선언한 뒤에 바꾼다

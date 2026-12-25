@@ -5,6 +5,7 @@ import { getToken, getHook } from '../storage.js';
 import { recordUploadInStats } from '../stats.js';
 import { uploadWithSavedAuth, upload, samplesToFileEntries } from '../upload.js';
 import { uploadAllSolved } from '../uploadAll.js';
+import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 import { findUsername, findUniqueResultTableListByUsername, findDataOfSubmission, parseProblemDescription, getSolvedACById, buildBojDirectory, pickProblemTitle } from './parsing.js';
 
 /**
@@ -30,7 +31,7 @@ export async function uploadOneSolveProblemOnGit(bojData, cb) {
  */
 export function uploadAllSolvedProblem() {
   return uploadAllSolved({
-    folder: '백준',
+    folder: PLATFORM_FOLDERS.baekjoon,
     zipName: 'baekjoon',
     poolLimit: 2,
     note: '받은 문제는 일주일 동안 저장되어, 멈추거나 이 탭을 닫아도 다시 요청하지 않습니다.',

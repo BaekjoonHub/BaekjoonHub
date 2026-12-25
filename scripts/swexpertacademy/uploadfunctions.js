@@ -5,6 +5,7 @@ import { getStats, saveStats } from '../storage.js';
 import { recordUploadInStats } from '../stats.js';
 import { uploadWithSavedAuth } from '../upload.js';
 import { uploadAllSolved } from '../uploadAll.js';
+import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 import { markUploadFailedCSS } from './util.js';
 import { findAllSolvedProblemsSWEA, fetchSWEASubmissionCode } from './parsing.js';
 
@@ -76,7 +77,7 @@ async function uploadSWEA(token, hook, { code, readme, directory, fileName, mess
  */
 export function uploadAllSolvedProblem() {
   return uploadAllSolved({
-    folder: 'SWEA',
+    folder: PLATFORM_FOLDERS.swea,
     zipName: 'swexpertacademy',
     // 문제당 요청이 2번이라, 브라우저의 호스트당 연결 제한(6) 안에서 4문제씩 가져온다
     poolLimit: 4,

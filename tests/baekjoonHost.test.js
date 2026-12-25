@@ -55,7 +55,7 @@ function load() {
       return { ok: body !== undefined, status: body === undefined ? 404 : 200, text: async () => body };
     },
   });
-  for (const file of ['scripts/util.js', 'scripts/upload.js', 'scripts/uploadAll.js', 'scripts/baekjoon/util.js', 'scripts/baekjoon/fetch.js', 'scripts/baekjoon/parsing.js']) {
+  for (const file of ['scripts/util.js', 'scripts/utils/pathTemplate.js', 'scripts/upload.js', 'scripts/uploadAll.js', 'scripts/baekjoon/util.js', 'scripts/baekjoon/fetch.js', 'scripts/baekjoon/parsing.js']) {
     vm.runInContext(source(file), context, { filename: file });
   }
   return { context, requested, pages };

@@ -66,7 +66,7 @@ function loadLeetcode(details, { hook = 'owner/repo' } = {}) {
     },
     ToastType: {},
   });
-  for (const file of ['scripts/util.js', 'scripts/leetcode/variables.js', 'scripts/leetcode/parsing.js', 'scripts/leetcode/leetcode.js']) {
+  for (const file of ['scripts/util.js', 'scripts/utils/pathTemplate.js', 'scripts/leetcode/variables.js', 'scripts/leetcode/parsing.js', 'scripts/leetcode/leetcode.js']) {
     vm.runInContext(source(file), context, { filename: file });
   }
   /** 사이트가 새로 고침 없이 주소를 바꾼 것처럼 한다 */

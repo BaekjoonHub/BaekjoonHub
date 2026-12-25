@@ -36,7 +36,7 @@ function loadLoader(state, { existing = false, url = PAGE, username = 'tester1' 
     findHtmlDocumentByUrl: async (url) => { state.fetched.push(url); throw new Error('페이지를 다시 받으면 안 된다'); },
     findData: async () => { state.calls.push('findData'); return {}; }, // 빈 값이면 beginUpload 는 아무것도 올리지 않는다
   });
-  for (const file of ['scripts/util.js', 'scripts/baekjoon/variables.js', 'scripts/baekjoon/util.js']) vm.runInContext(source(file), context, { filename: file });
+  for (const file of ['scripts/util.js', 'scripts/utils/pathTemplate.js', 'scripts/baekjoon/variables.js', 'scripts/baekjoon/util.js']) vm.runInContext(source(file), context, { filename: file });
   context.startUpload = () => state.calls.push('startUpload'); // util.js 가 진짜 startUpload 를 선언하므로 로드한 뒤에 바꾼다
   vm.runInContext(source('scripts/baekjoon/baekjoon.js'), context, { filename: 'baekjoon.js' });
 }

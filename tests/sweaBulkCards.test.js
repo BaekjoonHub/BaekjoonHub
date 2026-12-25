@@ -203,7 +203,7 @@ function bulkContext(results) {
     }),
     location: { reload() {} },
   });
-  for (const file of ['util.js', 'upload.js', 'uploadAll.js', 'swexpertacademy/uploadfunctions.js']) vm.runInContext(readSource(`scripts/${file}`), ctx);
+  for (const file of ['util.js', 'utils/pathTemplate.js', 'upload.js', 'uploadAll.js', 'swexpertacademy/uploadfunctions.js']) vm.runInContext(readSource(`scripts/${file}`), ctx);
   return { ctx, commits, recorded, finished, progress: () => progress };
 }
 

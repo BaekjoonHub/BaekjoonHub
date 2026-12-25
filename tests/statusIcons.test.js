@@ -86,7 +86,7 @@ test('문제 페이지 상단 탭에는 아이콘을 붙이지 않고, 본문의
     getStats: async () => stats,
     getHook: async () => 'tester/repo',
   });
-  vm.runInContext(source('scripts/uploadAll.js'), context, { filename: 'uploadAll.js' });
+  for (const file of ['scripts/utils/pathTemplate.js', 'scripts/uploadAll.js']) vm.runInContext(source(file), context, { filename: file });
   const src = source('scripts/baekjoon/statusicons.js');
   // 파일 끝의 자동 실행 한 줄을 빼고 로드해서 끝날 때까지 기다린다
   vm.runInContext(src.slice(0, src.lastIndexOf('injectUploadStatusIcons();')), context, { filename: 'statusicons.js' });

@@ -93,7 +93,7 @@ function load(extra = {}) {
     PROBLEM_CACHE_FORMAT,
     ...extra,
   });
-  for (const file of ['scripts/util.js', 'scripts/upload.js', 'scripts/uploadAll.js', 'scripts/baekjoon/variables.js', 'scripts/baekjoon/util.js', 'scripts/baekjoon/fetch.js', 'scripts/baekjoon/parsing.js']) {
+  for (const file of ['scripts/util.js', 'scripts/utils/pathTemplate.js', 'scripts/upload.js', 'scripts/uploadAll.js', 'scripts/baekjoon/variables.js', 'scripts/baekjoon/util.js', 'scripts/baekjoon/fetch.js', 'scripts/baekjoon/parsing.js']) {
     vm.runInContext(source(file), context, { filename: file });
   }
   return context;

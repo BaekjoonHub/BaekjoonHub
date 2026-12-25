@@ -7,7 +7,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { evaluate } = require('./helpers/source.js');
 
-const { languageSegmentIndex, languagePrefix, languageNext, isLanguageInPath } = evaluate(['scripts/utils/directory.js'], ['languageSegmentIndex', 'languagePrefix', 'languageNext', 'isLanguageInPath']);
+const { languageSegmentIndex, languagePrefix, languageNext, isLanguageInPath } = evaluate(['scripts/utils/pathTemplate.js', 'scripts/utils/directory.js'], ['languageSegmentIndex', 'languagePrefix', 'languageNext', 'isLanguageInPath']);
 
 function stub(template, orgOption) {
   globalThis.getObjectFromLocalStorage = async () => template;

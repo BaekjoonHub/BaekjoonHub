@@ -2,6 +2,7 @@ import { uploadedTreeUrl, parseNumberFromString, isNull } from '../util.js';
 import { Toast } from '../toast.js';
 import { getStats, getHook } from '../storage.js';
 import { uploadAllIcon, confirmUploadAll, extractUploadedProblemIds } from '../uploadAll.js';
+import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 import { uploadState } from './variables.js';
 
 /**
@@ -116,7 +117,7 @@ export function insertUploadAllButton(uploadAll) {
 async function describeBulkUpload() {
   const solved = new Set([...document.querySelectorAll('.problem-list a.result-ac')].map((link) => link.textContent.trim()));
   if (solved.size === 0) return undefined;
-  const uploaded = extractUploadedProblemIds(await getStats(), await getHook(), '백준');
+  const uploaded = extractUploadedProblemIds(await getStats(), await getHook(), PLATFORM_FOLDERS.baekjoon);
   const left = [...solved].filter((id) => !uploaded.has(id)).length;
   return `새로 올릴 문제는 약 ${left}개입니다. 맞은 문제 ${solved.size}개 중 ${solved.size - left}개는 이미 올라가 있습니다.`;
 }
@@ -125,7 +126,7 @@ async function describeBulkUpload() {
  * v1.7.2 까지의 업로드가 백준의 403 응답을 풀이로 올린 문제가 있으면(extractUploadedProblemIds), 고치는 방법을 알립니다.
  */
 export async function noticeBlockedUploads() {
-  const count = extractUploadedProblemIds(await getStats(), await getHook(), '백준', true).size;
+  const count = extractUploadedProblemIds(await getStats(), await getHook(), PLATFORM_FOLDERS.baekjoon, true).size;
   if (count > 0) Toast.raiseToast(`백준이 요청을 막았을 때 잘못 올라간 풀이 ${count}개를 찾았습니다. '전체제출 업로드'를 누르면 다시 올립니다.`, 15000);
 }
 

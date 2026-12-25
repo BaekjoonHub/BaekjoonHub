@@ -1,7 +1,8 @@
 import { isNull, log } from '../util.js';
 import { normalizeLanguageName } from './pathNormalize.js';
 import { getOrgOption, getObjectFromLocalStorage, saveObjectInLocalStorage } from '../storage.js';
-import { PLATFORM_FOLDERS, getDirectoryTemplate, languageSegmentIndex, languagePrefix, languageNext } from './directory.js';
+import { PLATFORM_FOLDERS } from './pathTemplate.js';
+import { getDirectoryTemplate, languageSegmentIndex, languagePrefix, languageNext } from './directory.js';
 
 /**
  * 언어 폴더 마이그레이션 유틸 (#346, #423).

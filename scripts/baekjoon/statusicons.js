@@ -3,6 +3,7 @@ import { getStats, getHook } from '../storage.js';
 import { updateLocalStorageStats } from '../stats.js';
 import { extractUploadedProblemIds } from '../uploadAll.js';
 import { checkEnable } from '../enable.js';
+import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 
 /**
  * 백준 페이지에서 이미 GitHub에 업로드된 문제 옆에 체크 아이콘을 표시합니다.
@@ -25,7 +26,7 @@ async function injectUploadStatusIcons() {
     }
   }
 
-  const uploadedIds = extractUploadedProblemIds(stats, hook, '백준');
+  const uploadedIds = extractUploadedProblemIds(stats, hook, PLATFORM_FOLDERS.baekjoon);
   if (uploadedIds.size === 0) return;
 
   const links = document.querySelectorAll('a[href]');

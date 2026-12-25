@@ -1,6 +1,7 @@
 import { I18N } from './scripts/i18n.js';
 import { oAuth2 } from './scripts/oauth2.js';
 import { parseRepoInput } from './scripts/utils/repoInput.js';
+import { PLATFORM_FOLDERS, dirTemplateKey, expandTemplate } from './scripts/utils/pathTemplate.js';
 
 const REPO_DESCRIPTION = 'This is an auto push repository for Baekjoon Online Judge created with [BaekjoonHub](https://github.com/BaekjoonHub/BaekjoonHub).';
 const MANUAL = '__manual__';
@@ -308,36 +309,34 @@ function flashSaved() {
   savedTimer = setTimeout(() => { el.textContent = ''; }, 1500);
 }
 
-const TEMPLATE_PLATFORMS = ['baekjoon', 'programmers', 'swea', 'jungol', 'doj', 'leetcode', 'codeforces'];
-const templateKey = (platform) => `BaekjoonHub_dirTemplate_${platform}`;
+const TEMPLATE_PLATFORMS = Object.keys(PLATFORM_FOLDERS);
 
 const TEMPLATE_PREVIEW_VARS = {
-  baekjoon:    { platform: '백준', level: 'Gold', levelFull: 'Gold V', id: '1000', title: 'A＋B', language: 'Python' },
-  programmers: { platform: '프로그래머스', level: '2', id: '12345', title: '타겟 넘버', language: 'JavaScript' },
-  swea:        { platform: 'SWEA', level: 'D4', id: '1234', title: '문제제목', language: 'Java' },
-  jungol:      { platform: '정올', level: 'Bronze', levelFull: 'Bronze V', id: '1000', title: '두 정수 더하기', language: 'C++' },
-  doj:         { platform: 'DOJ', level: 'Silver', levelFull: 'Silver V', id: '1', title: '레몬 게임', language: 'C++' },
-  leetcode:    { platform: 'LeetCode', level: 'Easy', id: '1', title: 'Two Sum', language: 'Python' },
-  codeforces:  { platform: 'Codeforces', level: '800', id: '4A', title: 'Watermelon', language: 'C++' },
+  baekjoon:    { level: 'Gold', levelFull: 'Gold V', id: '1000', title: 'A＋B', language: 'Python' },
+  programmers: { level: '2', id: '12345', title: '타겟 넘버', language: 'JavaScript' },
+  swea:        { level: 'D4', id: '1234', title: '문제제목', language: 'Java' },
+  jungol:      { level: 'Bronze', levelFull: 'Bronze V', id: '1000', title: '두 정수 더하기', language: 'C++' },
+  doj:         { level: 'Silver', levelFull: 'Silver V', id: '1', title: '레몬 게임', language: 'C++' },
+  leetcode:    { level: 'Easy', id: '1', title: 'Two Sum', language: 'Python' },
+  codeforces:  { level: '800', id: '4A', title: 'Watermelon', language: 'C++' },
 };
 
 const TEMPLATE_DEFAULT = '${platform}/${level}/${id}. ${title}';
 
 function updateTemplatePreview(platform) {
   const template = $id(`tmpl_${platform}`).value || TEMPLATE_DEFAULT;
-  const vars = TEMPLATE_PREVIEW_VARS[platform];
-  const result = template.replace(/\$\{(\w+)\}/g, (match, key) => (vars.hasOwnProperty(key) ? vars[key] : ''));
+  const result = expandTemplate(template, { platform: PLATFORM_FOLDERS[platform], ...TEMPLATE_PREVIEW_VARS[platform] });
   $id(`tmpl_preview_${platform}`).textContent = `➜ ${result}`;
 }
 
 function loadSettings() {
-  const keys = ['BaekjoonHub_OrgOption', 'bjhSaveExamples', 'bjhKeepSolutionVersions', ...TEMPLATE_PLATFORMS.map(templateKey)];
+  const keys = ['BaekjoonHub_OrgOption', 'bjhSaveExamples', 'bjhKeepSolutionVersions', ...TEMPLATE_PLATFORMS.map(dirTemplateKey)];
   chrome.storage.local.get(keys, (d) => {
     $id('org_option').value = d.BaekjoonHub_OrgOption === 'language' ? 'language' : 'platform';
     $id('examplesBox').checked = d.bjhSaveExamples === true;
     $id('keepVersionsBox').checked = d.bjhKeepSolutionVersions === true;
     TEMPLATE_PLATFORMS.forEach((platform) => {
-      $id(`tmpl_${platform}`).value = d[templateKey(platform)] || '';
+      $id(`tmpl_${platform}`).value = d[dirTemplateKey(platform)] || '';
       updateTemplatePreview(platform);
     });
   });
@@ -353,8 +352,8 @@ TEMPLATE_PLATFORMS.forEach((platform) => {
   input.addEventListener('input', () => {
     updateTemplatePreview(platform);
     const value = input.value.trim();
-    if (value) chrome.storage.local.set({ [templateKey(platform)]: value }, flashSaved);
-    else chrome.storage.local.remove(templateKey(platform), flashSaved);
+    if (value) chrome.storage.local.set({ [dirTemplateKey(platform)]: value }, flashSaved);
+    else chrome.storage.local.remove(dirTemplateKey(platform), flashSaved);
   });
 });
 
@@ -363,7 +362,7 @@ $id('tmpl_reset').addEventListener('click', () => {
     $id(`tmpl_${platform}`).value = '';
     updateTemplatePreview(platform);
   });
-  chrome.storage.local.remove(TEMPLATE_PLATFORMS.map(templateKey), flashSaved);
+  chrome.storage.local.remove(TEMPLATE_PLATFORMS.map(dirTemplateKey), flashSaved);
 });
 
 /* --- Dark/Light theme --- */

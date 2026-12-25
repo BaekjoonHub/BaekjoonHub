@@ -1,6 +1,7 @@
 import { toPathSegment, getDateString, isEmpty, isNull } from '../util.js';
 import { extensionFromFileLabel } from '../utils/languageExtension.js';
 import { buildDirectory } from '../utils/directory.js';
+import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 
 /*
   문제가 맞았다면 문제 관련 데이터를 파싱하는 함수의 모음입니다.
@@ -87,12 +88,12 @@ function parsePassedPerformance(texts) {
 async function makeData(origin) {
   const { problemId, level, result_message, division, language_extension, title, runtime, memory, code, language, link, submissionTime } = origin;
   const directory = await buildDirectory('programmers', {
-    platform: '프로그래머스',
+    platform: PLATFORM_FOLDERS.programmers,
     level,
     id: problemId,
     title: toPathSegment(title),
     language,
-    _defaultDir: `프로그래머스/${level}/${problemId}. ${toPathSegment(title)}`,
+    _defaultDir: `${PLATFORM_FOLDERS.programmers}/${level}/${problemId}. ${toPathSegment(title)}`,
   });
   const levelWithLv = `${level}`.includes('lv') ? level : `lv${level}`.replace('lv', 'level ');
   const message = `[${levelWithLv}] Title: ${title}${isNull(runtime) ? '' : `, Time: ${runtime}, Memory: ${memory}`} -BaekjoonHub`;

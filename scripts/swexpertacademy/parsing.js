@@ -1,6 +1,7 @@
 import { isNull, isEmpty, log, toPathSegment } from '../util.js';
 import { resolveLanguageExtension } from '../utils/languageExtension.js';
 import { buildDirectory } from '../utils/directory.js';
+import { PLATFORM_FOLDERS } from '../utils/pathTemplate.js';
 import { updateProblemData, getProblemData, getProblemDataByContestProbId } from './storage.js';
 import { languages } from './variables.js';
 import { getNickname } from './util.js';
@@ -227,12 +228,12 @@ async function makeData(origin) {
   * */
   const lang = (language === language.toUpperCase()) ? language.substring(0, 1) + language.substring(1).toLowerCase() : language
   const directory = await buildDirectory('swea', {
-    platform: 'SWEA',
+    platform: PLATFORM_FOLDERS.swea,
     level,
     id: problemId,
     title: toPathSegment(title),
     language: lang,
-    _defaultDir: `SWEA/${level}/${problemId}. ${toPathSegment(title)}`,
+    _defaultDir: `${PLATFORM_FOLDERS.swea}/${level}/${problemId}. ${toPathSegment(title)}`,
   });
   const message = `[${level}] Title: ${title}, Time: ${runtime}, Memory: ${memory} -BaekjoonHub`;
   const fileName = `${toPathSegment(title)}.${extension}`;
