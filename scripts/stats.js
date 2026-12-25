@@ -2,7 +2,7 @@ import { isNull, calculateBlobSHA, log } from './util.js';
 import { GitHub, GitHubApiError, GitHubTimeoutError } from './Github.js';
 import { normalizePath } from './utils/pathNormalize.js';
 import { runLanguageFolderMigrationIfNeeded } from './utils/languageMigration.js';
-import { getStats, getHook, getToken, saveStats, updateStats } from './storage.js';
+import { getStats, getHook, getToken, updateStats } from './storage.js';
 
 /* 업로드 기록 캐시(stats.submission): 레포에 올라간 파일의 경로별 blob sha.
    저장소 읽기·쓰기와 stats 를 고쳐 쓰는 줄 세우기(updateStats)는 storage.js 에 있다. */
@@ -211,29 +211,29 @@ export async function updateLocalStorageStats({ version = null } = {}) {
     log('getDefaultBranchOnRepo failed', e);
   }
 
-  const stats = (await getStats()) || {};
-  if (isNull(stats.submission)) stats.submission = {};
-  if (isNull(stats.branches)) stats.branches = {};
-  if (!isNull(tree_items)) {
-    // GitHub tree 기반으로 submission 캐시를 재구축 (삭제된 파일 정리)
-    const rebuilt = {};
-    const rebuiltFolders = {};
-    tree_items.forEach((item) => {
-      updateObjectDatafromPath(rebuilt, `${hook}/${item.path}`, item.sha);
-      recordFolder(rebuiltFolders, hook, item.path);
-    });
-    flattenSubmission(stats.submission).forEach((sha, path) => {
-      if (before.get(path) !== sha) updateObjectDatafromPath(rebuilt, path, sha);
-    });
-    Object.entries(stats.folders || {}).forEach(([key, folder]) => {
-      if (JSON.stringify(beforeFolders[key]) !== JSON.stringify(folder)) rebuiltFolders[key] = folder;
-    });
-    stats.submission = rebuilt;
-    stats.folders = rebuiltFolders;
-    if (!isNull(version)) stats.version = version;
-  }
-  if (!isNull(default_branch)) stats.branches[hook] = default_branch;
-  await saveStats(stats);
+  const stats = await updateStats((stats) => {
+    if (isNull(stats.submission)) stats.submission = {};
+    if (isNull(stats.branches)) stats.branches = {};
+    if (!isNull(tree_items)) {
+      // GitHub tree 기반으로 submission 캐시를 재구축 (삭제된 파일 정리)
+      const rebuilt = {};
+      const rebuiltFolders = {};
+      tree_items.forEach((item) => {
+        updateObjectDatafromPath(rebuilt, `${hook}/${item.path}`, item.sha);
+        recordFolder(rebuiltFolders, hook, item.path);
+      });
+      flattenSubmission(stats.submission).forEach((sha, path) => {
+        if (before.get(path) !== sha) updateObjectDatafromPath(rebuilt, path, sha);
+      });
+      Object.entries(stats.folders || {}).forEach(([key, folder]) => {
+        if (JSON.stringify(beforeFolders[key]) !== JSON.stringify(folder)) rebuiltFolders[key] = folder;
+      });
+      stats.submission = rebuilt;
+      stats.folders = rebuiltFolders;
+      if (!isNull(version)) stats.version = version;
+    }
+    if (!isNull(default_branch)) stats.branches[hook] = default_branch;
+  });
   log('update stats', stats);
   return stats;
 }

@@ -363,6 +363,56 @@ test('저장소 이름이 난이도 폴더와 같아도(Easy, Gold, 1, D3, 800) 
   assert.equal(store.get('stats').submission.me['800'].Codeforces['4A.Watermelon']['a.cpp'], 'sha-4A');
 });
 
+describe('같은 탭에서 stats 저장이 겹쳐도 서로의 변경을 지우지 않는다', () => {
+  const other = [{ path: '백준/other.py', type: 'blob', mode: '100644', sha: 'sha-other' }];
+  const ticks = async (n) => { for (let i = 0; i < n; i += 1) await new Promise((resolve) => setImmediate(resolve)); };
+  const recorded = (loaded) => loaded.sandbox.getObjectDatafromPath(loaded.store.get('stats').submission, `${HOOK}/백준/other.py`);
+  // 겹치는 시점은 정할 수 없으므로, 두 번째 저장을 조금씩 늦춰 가며 모두 확인한다
+  const DELAYS = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+
+  test('캐시 재구축과 업로드 기록', async () => {
+    for (const delay of DELAYS) {
+      const server = makeServer({ tree: [{ path: '백준/a.py', type: 'blob', sha: 'sha-a' }] });
+      let loaded = null;
+      let recording = null;
+      const route = async (req) => {
+        if (req.url === API) recording = ticks(delay).then(() => loaded.sandbox.recordUploadInStats(HOOK, 'main', other));
+        return server.route(req);
+      };
+      loaded = await load({ route }, { version: '1.0.0', branches: {}, submission: {} });
+      await loaded.sandbox.updateLocalStorageStats({ version: VERSION });
+      await recording;
+      assert.equal(recorded(loaded), 'sha-other', `${delay}: 업로드 기록이 남는다`);
+      assert.equal(loaded.sandbox.getObjectDatafromPath(loaded.store.get('stats').submission, `${HOOK}/백준/a.py`), 'sha-a', `${delay}: 재구축한 기록이 남는다`);
+      assert.equal(loaded.store.get('stats').version, VERSION, `${delay}: 재구축한 버전이 남는다`);
+    }
+  });
+
+  test('stats 를 처음 만드는 저장과 업로드 기록', async () => {
+    for (const delay of DELAYS) {
+      const loaded = loadPlatform(makeServer(), 'swexpertacademy', { stats: null });
+      await ticks(delay);
+      await loaded.sandbox.recordUploadInStats(HOOK, 'main', other);
+      await settle();
+      assert.equal(recorded(loaded), 'sha-other', `${delay}: 업로드 기록이 남는다`);
+      assert.equal(loaded.store.get('stats').version, '0.0.0', `${delay}: 처음 만든 버전이 남는다`);
+    }
+  });
+
+  test('SWEA 업로드 뒤의 브랜치 재확인과 업로드 기록', async () => {
+    for (const delay of DELAYS) {
+      const server = makeServer({ branches: { old: 'c0', trunk: 'c0' }, defaultBranch: 'trunk' });
+      const loaded = await load(server, { version: VERSION, branches: { [HOOK]: 'old' }, submission: {} });
+      await loaded.sandbox.uploadOneSolveProblemOnGit(SWEA_DATA, () => {});
+      await ticks(delay);
+      await loaded.sandbox.recordUploadInStats(HOOK, null, other);
+      await settle();
+      assert.equal(recorded(loaded), 'sha-other', `${delay}: 업로드 기록이 남는다`);
+      assert.equal(loaded.store.get('stats').branches[HOOK], 'trunk', `${delay}: 새 기본 브랜치가 남는다`);
+    }
+  });
+});
+
 describe('updateLocalStorageStats — 레포 파일 목록으로 캐시 재구축', () => {
   const OLD = { tester: { algorithm: { 백준: { 'a.py': 'sha-a-old', 'deleted.py': 'sha-deleted' } } } };
   const OLD_STATS = { version: '1.0.0', branches: {}, submission: OLD };
