@@ -104,7 +104,7 @@
 ## 백준허브란?(What is BaekjoonHub?)
 
 <p>
-  백준 허브는 LeetCode의 개인 풀이를 github에 자동 푸시해주는 <a href="https://github.com/QasimWani/LeetHub">LeetHub</a>에서 영감을 받아 만든 프로젝트입니다. <a href="https://acmicpc.net/">백준</a>, <a href="https://programmers.co.kr/">프로그래머스</a>, <a href="https://jungol.co.kr/">정올</a>, <a href="https://doj.kr/">DOJ</a>, <a href="https://leetcode.com/">LeetCode</a>, <a href="https://codeforces.com/">Codeforces</a>를 통해 알고리즘 공부를 하시는 분들이 더욱 쉽게 코드를 저장하고 관리할 수 있게 하도록 만들었으며, 오픈소스 프로젝트로 여러분의 조언과 참여를 환영합니다.<br/>
+  백준 허브는 LeetCode의 개인 풀이를 github에 자동 푸시해주는 <a href="https://github.com/QasimWani/LeetHub">LeetHub</a>에서 영감을 받아 만든 프로젝트입니다. <a href="https://acmicpc.net/">백준</a>, <a href="https://programmers.co.kr/">프로그래머스</a>, <a href="https://swexpertacademy.com/">SW Expert Academy</a>, <a href="https://jungol.co.kr/">정올</a>, <a href="https://doj.kr/">DOJ</a>, <a href="https://leetcode.com/">LeetCode</a>, <a href="https://codeforces.com/">Codeforces</a>를 통해 알고리즘 공부를 하시는 분들이 더욱 쉽게 코드를 저장하고 관리할 수 있게 하도록 만들었으며, 오픈소스 프로젝트로 여러분의 조언과 참여를 환영합니다.<br/>
 </p>
 <p>
   BaekjoonHub is a chrome extension that automatically pushes your code to GitHub when you pass all tests on a <a href="https://acmicpc.net/">Baekjoon Online Judge</a> problem. This project was based off of <a href="https://github.com/QasimWani/LeetHub">LeetHub</a>, a similar extension for Leetcode.
@@ -123,7 +123,7 @@
   <li>"GitHub로 계속하기" 버튼을 누르고 인증을 완료하면 같은 탭에서 저장소 선택 화면이 표시됩니다.</li>
   <li>Repository를 새로 만들거나(비공개/공개 선택, 기본값은 비공개) 기존 Repository를 목록에서 골라 연결합니다. organization 저장소도 목록에 나오며, 목록에 없으면 <code>소유자/이름</code> 또는 GitHub 주소로 직접 입력할 수 있습니다.</li>
   <li>"만들고 연결하기" 또는 "연결하기" 버튼을 누르면 연동이 완료되고 완료 안내가 표시됩니다. "확인"을 누르면 설정 탭이 닫힙니다.</li>
-  <li>완료 안내의 "세부 설정으로 이동"(또는 백준허브 아이콘 → 설정)을 누르면 나오는 업로드 설정에서 디렉토리 구조를 플랫폼별 또는 언어별로 바꿀 수 있습니다.</li>
+  <li>완료 안내의 "세부 설정으로 이동"(또는 백준허브 아이콘 → 설정)을 누르면 나오는 업로드 설정에서 디렉토리 구조를 플랫폼별 또는 언어별로 바꾸거나, 플랫폼마다 저장 경로 템플릿을 정하거나, 백준 예제 입출력도 함께 저장하게 할 수 있습니다.</li>
   <li>같은 문제를 다시 풀 때 서로 다른 풀이를 <code>이름_002.py</code>, <code>이름_003.py</code> 처럼 번호를 붙여 파일로 모두 남기는 옵션이 있습니다. (업로드 설정에서 켤 수 있으며 기본값은 꺼짐, 똑같은 코드는 다시 올리지 않습니다)</li>
   <li>이후 제출화면이 감지되면 자동으로 업로드됩니다.</li>
 </ol>
@@ -189,13 +189,15 @@
 
 | 플랫폼 | 문제 메타 정보 | 사용자 제출 정보 |
 | --- | --- | --- |
-| 백준 | 문제 제목, 문제 아이디, 문제 링크, 문제 등급, 문제 설명, 사용 언어, 문제 분류 | 코드, 사용한 메모리, 실행 시간 |
-| 프로그래머스 | 문제 제목, 문제 아이디, 문제 링크, 문제 등급, 사용 언어 | 코드, 사용한 메모리, 실행 시간 |
-| SW Expert Academy | 문제 제목, 문제 아이디, 문제 링크, 문제 등급, 사용 언어 | 코드, 사용한 메모리, 실행 시간, 코드 길이 |
-| 정올 | 문제 제목, 문제 아이디, 문제 링크, 문제 등급, 사용 언어 | 코드, 사용한 메모리, 실행 시간 |
-| DOJ | 문제 제목, 문제 아이디, 문제 링크, 문제 등급, 사용 언어 | 코드, 사용한 메모리, 실행 시간 |
-| LeetCode | 문제 제목, 문제 아이디, 문제 링크, 문제 등급, 사용 언어, 문제 분류 | 코드, 사용한 메모리, 실행 시간 |
-| Codeforces | 문제 제목, 문제 아이디, 문제 링크, 문제 등급, 사용 언어, 문제 분류 | 코드, 사용한 메모리, 실행 시간 |
+| 백준 | 문제 제목, 문제 아이디, 문제 링크, 문제 등급, 문제 설명, 사용 언어, 문제 분류, 예제 입출력(업로드 설정에서 켰을 때) | 코드, 사용한 메모리, 실행 시간, 제출 일자 |
+| 프로그래머스 | 문제 제목, 문제 아이디, 문제 링크, 문제 등급, 사용 언어, 구분 | 코드, 사용한 메모리, 실행 시간, 채점 결과, 제출 일자 |
+| SW Expert Academy | 문제 제목, 문제 아이디, 문제 링크, 문제 등급, 사용 언어 | 코드, 사용한 메모리, 실행 시간, 코드 길이, 제출 일자 |
+| 정올 | 문제 제목, 문제 아이디, 문제 링크, 문제 등급, 사용 언어 | 코드, 사용한 메모리, 실행 시간, 제출 일자 |
+| DOJ | 문제 제목, 문제 아이디, 문제 링크, 문제 등급, 사용 언어 | 코드, 사용한 메모리, 실행 시간, 제출 일자 |
+| LeetCode | 문제 제목, 문제 아이디, 문제 링크, 문제 등급, 사용 언어, 문제 분류 | 코드, 사용한 메모리, 실행 시간, 제출 일자 |
+| Codeforces | 문제 제목, 문제 아이디, 문제 링크, 문제 등급, 사용 언어, 문제 분류 | 코드, 사용한 메모리, 실행 시간, 제출 일자 |
+
+"전체제출 업로드"로 올린 풀이에는 프로그래머스는 사용한 메모리·실행 시간·채점 결과·제출 일자가, SW Expert Academy 는 제출 일자가 없습니다.
 
 <br />
 <br />
